@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+/* Bind Tailwind's `dark:` variant to the data-theme set by shared/services/theme.ts. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Semantic design tokens (light). Consumed as Tailwind utilities: bg-app-bg, text-app-fg,
+   bg-app-primary, border-app-border, text-app-muted, bg-app-surface. */
+@theme {
+  --color-app-bg: #f6f7f9;
+  --color-app-surface: #ffffff;
+  --color-app-fg: #1a1a1a;
+  --color-app-muted: #6b7280;
+  --color-app-primary: #4f46e5;
+  --color-app-primary-fg: #ffffff;
+  --color-app-border: #e6e8eb;
+  --color-app-danger: #dc2626;
+  --color-app-success: #16a34a;
+
+  --radius-app: 0.75rem;
+}
+
+/* Dark overrides for the same tokens. */
+:root[data-theme='dark'] {
+  --color-app-bg: #0f172a;
+  --color-app-surface: #111c33;
+  --color-app-fg: #e2e8f0;
+  --color-app-muted: #94a3b8;
+  --color-app-primary: #818cf8;
+  --color-app-primary-fg: #0f172a;
+  --color-app-border: #1e293b;
+  --color-app-danger: #f87171;
+  --color-app-success: #4ade80;
+}
+
+html,
+body {
+  min-height: 100vh;
+}
+
+body {
+  margin: 0;
+  background: var(--color-app-bg);
+  color: var(--color-app-fg);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
