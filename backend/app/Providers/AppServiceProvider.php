@@ -9,31 +9,49 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        // Unauthenticated reads.
-        RateLimiter::for('api-public', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        RateLimiter::for('api-public', function (Request $request) {
+            return Limit::perMinute(120)->by($request->ip());
+        });
 
-        // Authenticated traffic, keyed per user so one user cannot exhaust another's budget.
-        RateLimiter::for('api-private', fn (Request $request) => Limit::perMinute(60)->by((string) optional($request->user())->id ?: $request->ip()));
+        RateLimiter::for('api-private', function (Request $request) {
+            return Limit::perMinute(60)->by((string) optional($request->user())->id ?: $request->ip());
+        });
 
-        // Login: key by email + IP, not IP alone, so one attacker cannot lock out
-        // every user behind a shared NAT.
         RateLimiter::for('auth-login', function (Request $request) {
             $key = sprintf('auth-login:%s|%s', $request->input('email'), $request->ip());
 
-            return Limit::perMinute(5)->by($key);
+            return Limit::perMinute(5)
+                ->by($key)
+                ->response(function () {
+                    return response()->json([
+                        'type' => 'https://corex.app/problems/rate-limit-exceeded',
+                        'title' => 'Demasiados intentos de inicio de sesión',
+                        'status' => 429,
+                        'detail' => 'Demasiados intentos de inicio de sesión. Intenta de nuevo en un minuto.',
+                        'retry_after' => 60,
+                    ], 429, ['Content-Type' => 'application/problem+json', 'Retry-After' => '60']);
+                });
+        });
+
+        RateLimiter::for('auth-register', function (Request $request) {
+            return Limit::perMinute(3)
+                ->by($request->ip())
+                ->response(function () {
+                    return response()->json([
+                        'type' => 'https://corex.app/problems/rate-limit-exceeded',
+                        'title' => 'Demasiados intentos de registro',
+                        'status' => 429,
+                        'detail' => 'Demasiados intentos de registro. Intenta de nuevo en un minuto.',
+                        'retry_after' => 60,
+                    ], 429, ['Content-Type' => 'application/problem+json', 'Retry-After' => '60']);
+                });
         });
     }
 }

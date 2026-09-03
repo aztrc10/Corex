@@ -1,0 +1,305 @@
+<?php
+
+namespace App\Http\Controllers\api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Resources\UserResource;
+use App\Models\User;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Endpoint;
+use Dedoc\Scramble\Attributes\Example;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
+
+#[Group('Auth', 'Registro, inicio y cierre de sesión con tokens de Sanctum.')]
+class AuthController extends Controller
+{
+    private function tokenExpiration(bool $remember = false): ?Carbon
+    {
+        $expirationMinutes = $remember
+            ? config('sanctum.token_expiration_remember', 10080)
+            : config('sanctum.token_expiration_default', 480);
+
+        return $expirationMinutes ? now()->addMinutes((int) $expirationMinutes) : null;
+    }
+
+    private function expiresInMinutes(bool $remember = false): int
+    {
+        return $remember
+            ? (int) config('sanctum.token_expiration_remember', 10080)
+            : (int) config('sanctum.token_expiration_default', 480);
+    }
+
+    #[Endpoint(
+        title: 'Registrar cuenta',
+        description: 'Crea un usuario con rol `user` y devuelve un token de acceso. Límite actual: 3 registros por minuto por IP. El token usa la expiración corta por defecto.'
+    )]
+    #[BodyParameter('name', 'Nombre del usuario.', required: true, example: 'Jane Doe')]
+    #[BodyParameter('username', 'Nombre de usuario único (opcional).', required: false, example: 'janedoe')]
+    #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'buyer@example.com')]
+    #[BodyParameter('password', 'Contraseña (mínimo 8 caracteres).', required: true, example: 'password123')]
+    #[BodyParameter('password_confirmation', 'Confirmación de la contraseña.', required: true, example: 'password123')]
+    #[ScrambleResponse(
+        status: 201,
+        description: 'Cuenta creada exitosamente.',
+        examples: [new Example([
+            'message' => 'Cuenta creada exitosamente.',
+            'data' => [
+                'id' => 1,
+                'name' => 'Jane Doe',
+                'username' => 'janedoe',
+                'email' => 'buyer@example.com',
+                'role' => 'user',
+                'last_login_at' => null,
+                'created_at' => '2026-09-02T00:00:00.000000Z',
+            ],
+            'meta' => [
+                'token' => '1|token_generado',
+                'expires_at' => '2026-09-02T08:00:00Z',
+                'expires_in_minutes' => 480,
+            ],
+        ], 'Registro exitoso')]
+    )]
+    #[ScrambleResponse(
+        status: 422,
+        description: 'Error de validación del registro.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/validation-error',
+            'title' => 'Los datos enviados no son válidos',
+            'status' => 422,
+            'detail' => 'Revisa los campos del registro e inténtalo de nuevo.',
+            'errors' => [
+                'email' => ['El campo correo ya ha sido registrado.'],
+            ],
+        ], 'Error de validación')]
+    )]
+    #[ScrambleResponse(
+        status: 429,
+        description: 'Límite de registros excedido.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/rate-limit-exceeded',
+            'title' => 'Demasiados intentos de registro',
+            'status' => 429,
+            'detail' => 'Demasiados intentos de registro. Intenta de nuevo en un minuto.',
+            'retry_after' => 60,
+        ], 'Rate limit de registro')]
+    )]
+    public function register(RegisterRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        $user = User::create([
+            'name' => $data['name'],
+            'username' => $data['username'] ?? null,
+            'email' => $data['email'],
+            'password' => $data['password'],
+            'role' => 'user',
+        ]);
+
+        $expiresAt = $this->tokenExpiration();
+        $token = $user->createToken($request->userAgent() ?: 'api-client', ['*'], $expiresAt)->plainTextToken;
+
+        return response()->json([
+            'message' => 'Cuenta creada exitosamente.',
+            'data' => new UserResource($user),
+            'meta' => [
+                'token' => $token,
+                'expires_at' => $expiresAt,
+                'expires_in_minutes' => $this->expiresInMinutes(),
+            ],
+        ], Response::HTTP_CREATED);
+    }
+
+    #[Endpoint(
+        title: 'Iniciar sesión',
+        description: 'Autentica a un usuario por correo y contraseña. Límite actual: 5 intentos por minuto por combinación correo/IP. Si el mismo dispositivo vuelve a iniciar sesión, el token previo de ese device_name se revoca y se reemplaza por uno nuevo. La expiración normal del token es corta y solo se extiende si remember=true.'
+    )]
+    #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'buyer@example.com')]
+    #[BodyParameter('password', 'Contraseña del usuario.', required: true, example: 'password123')]
+    #[BodyParameter('device_name', 'Nombre del dispositivo o cliente que usará el token.', required: false, example: 'postman')]
+    #[BodyParameter('remember', 'Si es true, extiende la duración del token. Si es false o no se envía, usa expiración corta por defecto.', required: false, example: false)]
+    #[ScrambleResponse(
+        status: 200,
+        description: 'Inicio de sesión exitoso.',
+        examples: [new Example([
+            'message' => 'Inicio de sesión exitoso.',
+            'data' => [
+                'id' => 1,
+                'name' => 'Jane Doe',
+                'username' => 'janedoe',
+                'email' => 'buyer@example.com',
+                'role' => 'user',
+                'last_login_at' => '2026-09-02T08:00:00.000000Z',
+                'created_at' => '2026-09-02T00:00:00.000000Z',
+            ],
+            'meta' => [
+                'token' => '2|token_generado',
+                'expires_at' => '2026-09-02T16:00:00Z',
+                'expires_in_minutes' => 480,
+            ],
+        ], 'Login exitoso')]
+    )]
+    #[ScrambleResponse(
+        status: 401,
+        description: 'Credenciales inválidas.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/invalid-credentials',
+            'title' => 'Credenciales inválidas',
+            'status' => 401,
+            'detail' => 'Las credenciales no son correctas.',
+        ], 'Credenciales inválidas')]
+    )]
+    #[ScrambleResponse(
+        status: 422,
+        description: 'Error de validación del login.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/validation-error',
+            'title' => 'Los datos enviados no son válidos',
+            'status' => 422,
+            'detail' => 'Revisa los campos del inicio de sesión e inténtalo de nuevo.',
+            'errors' => [
+                'email' => ['El campo correo debe ser un correo válido.'],
+            ],
+        ], 'Error de validación')]
+    )]
+    #[ScrambleResponse(
+        status: 429,
+        description: 'Límite de intentos de login excedido.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/rate-limit-exceeded',
+            'title' => 'Demasiados intentos de inicio de sesión',
+            'status' => 429,
+            'detail' => 'Demasiados intentos de inicio de sesión. Intenta de nuevo en un minuto.',
+            'retry_after' => 60,
+        ], 'Rate limit de login')]
+    )]
+    public function login(LoginRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        $user = User::where('email', $data['email'])->first();
+
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
+            Log::warning('auth.login_failed', [
+                'email' => $data['email'],
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json([
+                'type' => 'https://corex.app/problems/invalid-credentials',
+                'title' => 'Credenciales inválidas',
+                'status' => 401,
+                'detail' => 'Las credenciales no son correctas.',
+            ], Response::HTTP_UNAUTHORIZED, ['Content-Type' => 'application/problem+json']);
+        }
+
+        $user->forceFill([
+            'last_login_at' => now(),
+        ])->save();
+
+        $deviceName = $data['device_name'] ?? ($request->userAgent() ?: 'api-client');
+        $remember = (bool) ($data['remember'] ?? false);
+
+        $user->tokens()->where('name', $deviceName)->delete();
+
+        $expiresAt = $this->tokenExpiration($remember);
+        $token = $user->createToken($deviceName, ['*'], $expiresAt)->plainTextToken;
+
+        Log::info('auth.login_success', [
+            'user_id' => $user->id,
+            'device_name' => $deviceName,
+            'remember' => $remember,
+            'ip' => $request->ip(),
+        ]);
+
+        return response()->json([
+            'message' => 'Inicio de sesión exitoso.',
+            'data' => new UserResource($user),
+            'meta' => [
+                'token' => $token,
+                'expires_at' => $expiresAt,
+                'expires_in_minutes' => $this->expiresInMinutes($remember),
+            ],
+        ]);
+    }
+
+    #[Endpoint(
+        title: 'Cerrar sesión',
+        description: 'Revoca el token de acceso con el que se autenticó la petición.'
+    )]
+    #[ScrambleResponse(
+        status: 200,
+        description: 'Sesión cerrada correctamente.',
+        examples: [new Example([
+            'message' => 'Sesión cerrada correctamente.',
+        ], 'Logout exitoso')]
+    )]
+    #[ScrambleResponse(
+        status: 401,
+        description: 'El token no fue enviado o ya no es válido.',
+        examples: [new Example([
+            'message' => 'No autenticado.',
+        ], 'Sin token válido')]
+    )]
+    public function logout(Request $request): JsonResponse
+    {
+        $token = $request->user()->currentAccessToken();
+
+        Log::info('auth.logout', [
+            'user_id' => $request->user()->id,
+            'token_id' => $token?->id,
+            'token_name' => $token?->name,
+            'ip' => $request->ip(),
+        ]);
+
+        $token?->delete();
+
+        return response()->json([
+            'message' => 'Sesión cerrada correctamente.',
+        ]);
+    }
+
+    #[Endpoint(
+        title: 'Usuario autenticado',
+        description: 'Devuelve el perfil del usuario dueño del token.'
+    )]
+    #[ScrambleResponse(
+        status: 200,
+        description: 'Perfil del usuario autenticado.',
+        examples: [new Example([
+            'data' => [
+                'id' => 1,
+                'name' => 'Jane Doe',
+                'username' => 'janedoe',
+                'email' => 'buyer@example.com',
+                'role' => 'user',
+                'last_login_at' => '2026-09-02T08:00:00.000000Z',
+                'created_at' => '2026-09-02T00:00:00.000000Z',
+            ],
+        ], 'Usuario autenticado')]
+    )]
+    #[ScrambleResponse(
+        status: 401,
+        description: 'El token no fue enviado o ya no es válido.',
+        examples: [new Example([
+            'message' => 'No autenticado.',
+        ], 'Sin token válido')]
+    )]
+    public function me(Request $request): UserResource
+    {
+        return new UserResource($request->user());
+    }
+}

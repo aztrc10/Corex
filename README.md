@@ -215,3 +215,11 @@ curl -i http://127.0.0.1:8000/up          # 1. framework alive
 curl -s http://127.0.0.1:8000/api/ping     # 2. API + database
 curl -s http://127.0.0.1:5173/api/ping     # 3. the Vite proxy
 ```
+
+### Documentación automática de API
+
+La documentación OpenAPI la genera **Scramble** a partir de los atributos del controlador. Por defecto
+solo es accesible en entorno local (`APP_ENV=local`):
+
+- `http://127.0.0.1:8000/docs/api`
+- `http://127.0.0.1:8000/docs/api.json`
