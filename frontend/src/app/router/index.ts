@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import { authTokenStorage } from '@/shared/services/storage'
+import { authGuard } from '@/app/router/guards'
 import EmptyLayout from '@/app/layouts/EmptyLayout.vue'
+import AuthLayout from '@/app/layouts/AuthLayout.vue'
 
 const routes = [
   {
@@ -15,8 +16,24 @@ const routes = [
       },
     ],
   },
-  // Auth routes (AuthLayout, guestOnly) and app routes (AppLayout, requiresAuth)
-  // are added when those features land.
+  {
+    path: '/auth',
+    component: AuthLayout,
+    meta: { guestOnly: true },
+    children: [
+      {
+        path: 'login',
+        name: 'login',
+        component: () => import('@/features/auth/pages/LoginPage.vue'),
+      },
+      {
+        path: 'register',
+        name: 'register',
+        component: () => import('@/features/auth/pages/RegisterPage.vue'),
+      },
+    ],
+  },
+  // App routes (AppLayout, requiresAuth) are added when those features land.
   { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
 ]
 
@@ -25,20 +42,6 @@ const router = createRouter({
   routes,
 })
 
-// Single centralized guard. Reads the token from storage (not the store) so a
-// hard refresh works before any store has hydrated.
-router.beforeEach((to) => {
-  const authed = Boolean(authTokenStorage.get())
-  const requiresAuth = to.matched.some((r) => r.meta.requiresAuth)
-  const guestOnly = to.matched.some((r) => r.meta.guestOnly)
-
-  if (requiresAuth && !authed) {
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
-  if (guestOnly && authed) {
-    return { name: 'home' }
-  }
-  return true
-})
+router.beforeEach(authGuard)
 
 export default router

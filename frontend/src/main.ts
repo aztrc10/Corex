@@ -6,18 +6,19 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from '@/app/router'
 import { initTheme } from '@/shared/services/theme'
-import { restoreSession } from '@/shared/services/session'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const app = createApp(App)
 
-app.use(createPinia())
+const pinia = createPinia()
+app.use(pinia)
 app.use(router)
 
 initTheme()
 
-// Resolve auth state before mount so the app never renders unknown.
-// Trade-off: if the backend is down the app never mounts — check the
-// network tab for the first request rather than the components.
-restoreSession().finally(() => {
+// Rehydrate the session before mount (validate token via /auth/me, populate the
+// store) so the app never renders in an unknown auth state.
+const authStore = useAuthStore(pinia)
+authStore.bootstrap().finally(() => {
   app.mount('#app')
 })

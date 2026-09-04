@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import { onUnmounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/stores/authStore'
+import { extractValidationErrors } from '@/shared/utils/http'
+import { safeInternalRedirect } from '@/shared/utils/redirect'
+import BaseInput from '@/shared/components/ui/BaseInput.vue'
+import BaseButton from '@/shared/components/ui/BaseButton.vue'
+import BaseSwitch from '@/shared/components/ui/BaseSwitch.vue'
+import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
+
+const route = useRoute()
+const router = useRouter()
+const store = useAuthStore()
+
+const form = reactive({
+  email: '',
+  password: '',
+  remember: false,
+})
+
+const fieldErrors = ref<Record<string, string[]>>({})
+const notice = ref('')
+
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+onUnmounted(() => clearTimeout(noticeTimer))
+
+function fieldError(field: string): string {
+  return fieldErrors.value[field]?.[0] ?? ''
+}
+
+// Transient info notice that clears itself after 5s.
+function showNotice(message: string) {
+  notice.value = message
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => (notice.value = ''), 5000)
+}
+
+// Clear a field's error (and the general one) as soon as the user edits it.
+function clearFieldError(field: string) {
+  if (fieldErrors.value[field]) {
+    const next = { ...fieldErrors.value }
+    delete next[field]
+    fieldErrors.value = next
+  }
+  if (store.error) store.error = ''
+}
+
+async function submit() {
+  fieldErrors.value = {}
+  try {
+    await store.login({ email: form.email, password: form.password, remember: form.remember })
+    router.push(safeInternalRedirect(route.query.redirect) ?? { name: 'home' })
+  } catch (error) {
+    fieldErrors.value = extractValidationErrors(error)
+  }
+}
+</script>
+
+<template>
+  <div class="mx-auto flex w-full max-w-md flex-col lg:mx-0">
+    <span class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]" />
+
+    <div class="mb-6 flex flex-col gap-1.5">
+      <h1 class="text-3xl font-semibold tracking-tight text-on-surface">Bienvenido de nuevo</h1>
+      <p class="text-sm text-on-surface-variant">
+        Reanuda tu entrenamiento y mantén tu <span class="font-medium text-on-surface">retención algorítmica</span> al día con FSRS.
+      </p>
+    </div>
+
+    <AlertMessage v-if="notice" :message="notice" variant="info" class="mb-4" />
+    <AlertMessage v-if="store.error" :message="store.error" variant="danger" class="mb-4" />
+
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+      <BaseInput
+        id="email"
+        v-model="form.email"
+        name="email"
+        type="email"
+        label="Correo electrónico"
+        placeholder="nombre@empresa.io"
+        autocomplete="username"
+        :disabled="store.loading"
+        :error="fieldError('email')"
+        required
+        @update:model-value="clearFieldError('email')"
+      />
+
+      <BaseInput
+        id="password"
+        v-model="form.password"
+        name="password"
+        type="password"
+        label="Contraseña"
+        placeholder="Tu contraseña"
+        autocomplete="current-password"
+        :disabled="store.loading"
+        :error="fieldError('password')"
+        required
+        @update:model-value="clearFieldError('password')"
+      />
+
+      <div class="flex items-center justify-between">
+        <BaseSwitch v-model="form.remember" label="Recordarme" :disabled="store.loading" />
+        <button
+          type="button"
+          class="text-xs text-on-surface-variant underline-offset-2 transition-colors hover:text-primary hover:underline"
+          @click="showNotice('La recuperación de contraseña estará disponible próximamente.')"
+        >
+          ¿Olvidaste tu contraseña?
+        </button>
+      </div>
+
+      <div class="pt-1.5">
+        <BaseButton
+          type="submit"
+          variant="primary"
+          icon="bi-arrow-right"
+          block
+          :loading="store.loading"
+        >
+          Iniciar sesión
+        </BaseButton>
+      </div>
+    </form>
+
+    <p class="mt-6 text-center text-xs text-on-surface-variant">
+      ¿No tienes cuenta?
+      <RouterLink
+        :to="{ name: 'register' }"
+        class="ml-1 font-medium text-on-surface underline transition-colors hover:text-primary"
+      >
+        Crear cuenta
+      </RouterLink>
+    </p>
+  </div>
+</template>
