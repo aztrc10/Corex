@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
@@ -24,7 +24,11 @@ const fieldErrors = ref<Record<string, string[]>>({})
 const notice = ref('')
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
-onUnmounted(() => clearTimeout(noticeTimer))
+onMounted(() => store.clearError())
+onUnmounted(() => {
+  clearTimeout(noticeTimer)
+  store.clearError()
+})
 
 function fieldError(field: string): string {
   return fieldErrors.value[field]?.[0] ?? ''
@@ -59,7 +63,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-md flex-col lg:mx-0">
+  <div class="glass-panel mx-auto flex w-full max-w-md flex-col rounded-xl p-4 sm:p-6">
     <span class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]" />
 
     <div class="mb-6 flex flex-col gap-1.5">
@@ -72,7 +76,7 @@ async function submit() {
     <AlertMessage v-if="notice" :message="notice" variant="info" class="mb-4" />
     <AlertMessage v-if="store.error" :message="store.error" variant="danger" class="mb-4" />
 
-    <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+    <form class="flex flex-col gap-4" @submit.prevent="submit">
       <BaseInput
         id="email"
         v-model="form.email"

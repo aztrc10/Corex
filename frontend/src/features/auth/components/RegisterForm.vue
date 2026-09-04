@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
@@ -24,7 +24,11 @@ const fieldErrors = ref<Record<string, string[]>>({})
 const socialNotice = ref('')
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
-onUnmounted(() => clearTimeout(noticeTimer))
+onMounted(() => store.clearError())
+onUnmounted(() => {
+  clearTimeout(noticeTimer)
+  store.clearError()
+})
 
 function fieldError(field: string): string {
   return fieldErrors.value[field]?.[0] ?? ''
@@ -65,7 +69,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-md flex-col lg:mx-0">
+  <div class="glass-panel mx-auto flex w-full max-w-md flex-col rounded-xl p-4 sm:p-6">
     <!-- Status dot -->
     <span class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]" />
 
@@ -84,7 +88,7 @@ async function submit() {
     <AlertMessage v-if="socialNotice" :message="socialNotice" variant="info" class="mb-4" />
     <AlertMessage v-if="store.error" :message="store.error" variant="danger" class="mb-4" />
 
-    <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+    <form class="flex flex-col gap-4" @submit.prevent="submit">
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <BaseInput
           id="name"
@@ -138,6 +142,7 @@ async function submit() {
           :disabled="store.loading"
           :error="fieldError('password')"
           required
+          minlength="8"
           @update:model-value="clearFieldError('password')"
         />
         <BaseInput
@@ -151,6 +156,7 @@ async function submit() {
           :disabled="store.loading"
           :error="fieldError('password_confirmation')"
           required
+          minlength="8"
           @update:model-value="clearFieldError('password_confirmation')"
         />
       </div>

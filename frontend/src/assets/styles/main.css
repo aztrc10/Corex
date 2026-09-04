@@ -34,11 +34,11 @@
   --color-on-primary: #ffffff;
   --color-primary-accent: #0050ca;
 
-  /* Telemetry accents (shared across themes) */
-  --color-telemetry-cyan: #00f0ff;
+  /* Telemetry accents — tuned to harmonise with the primary blue palette. */
+  --color-telemetry-cyan: #0066fe;
   --color-telemetry-emerald: #10b981;
   --color-telemetry-amber: #f59e0b;
-  --color-telemetry-coral: #ffaa81;
+  --color-telemetry-coral: #94a3b8;
 
   /* Feedback */
   --color-danger: #ba1a1a;
@@ -93,11 +93,15 @@
   --color-danger: #ffb4ab;
   --color-success: #10b981;
 
+  --color-telemetry-cyan: #3b82f6;
+  --color-telemetry-coral: #8b95a7;
+
   /* Crisp neon focus ring on dark. */
   --focus-ring: 0 0 0 1px var(--color-primary), 0 0 12px rgba(0, 102, 254, 0.25);
 }
 
 html,
+
 body {
   min-height: 100vh;
 }
@@ -135,6 +139,20 @@ body {
 /* Tabular numbers for any live/metric value. */
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Frosted-glass panel — lets the video background bleed through. */
+.glass-panel {
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--color-hairline);
+}
+
+/* Subtle inset well inside a glass panel (replaces opaque surface-2/3 fills). */
+.glass-well {
+  background: color-mix(in srgb, var(--color-on-surface) 5%, transparent);
+  border: 1px solid var(--color-hairline);
 }
 
 /* FSRS chart intro: stroke draws in, areas fade in, decay line flows. */
@@ -185,4 +203,39 @@ body {
   .fsrs-flow {
     animation: none;
   }
+  /* No autoplay motion: fall back to the poster still. */
+  .auth-video {
+    display: none !important;
+  }
+}
+
+/* Auth video-background scrim. Directional: darker on the form (left) side,
+   revealing the moving accent toward the right. Dark theme by default. */
+.auth-scrim {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(9, 10, 12, 0.94) 0%,
+      rgba(9, 10, 12, 0.78) 38%,
+      rgba(9, 10, 12, 0.4) 70%,
+      rgba(9, 10, 12, 0.58) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(9, 10, 12, 0.6) 0%,
+      rgba(9, 10, 12, 0.2) 32%,
+      rgba(9, 10, 12, 0.55) 100%
+    );
+}
+
+/* Light theme scrim — subtle veil on the form side; glass-panels handle readability. */
+:root:not([data-theme='dark']) .auth-scrim {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(248, 249, 255, 0.50) 0%,
+      rgba(248, 249, 255, 0.20) 40%,
+      transparent 60%,
+      transparent 100%
+    );
 }

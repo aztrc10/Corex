@@ -33,6 +33,9 @@ export const useAuthStore = defineStore('auth', {
       this.user = null
       authTokenStorage.clear()
     },
+    clearError() {
+      this.error = ''
+    },
     async register(payload: RegisterPayload) {
       this.loading = true
       this.error = ''

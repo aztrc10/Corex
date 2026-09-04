@@ -1,8 +1,13 @@
+import { ref, type Ref } from 'vue'
+
 const KEY = 'corex.theme'
 
 type Theme = 'light' | 'dark'
 
 const root = () => document.documentElement
+
+// Reactive current theme, so components (toggle, video background) react to changes.
+export const activeTheme: Ref<Theme> = ref('light')
 
 function stored(): string | null {
   try {
@@ -24,6 +29,7 @@ export function getEffectiveTheme(): Theme {
 
 function apply(theme: Theme): void {
   root().setAttribute('data-theme', theme)
+  activeTheme.value = theme
 }
 
 export function initTheme(): void {

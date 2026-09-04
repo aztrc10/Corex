@@ -1,4 +1,8 @@
 <script setup lang="ts">
+defineOptions({
+  inheritAttrs: false,
+})
+
 withDefaults(
   defineProps<{
     modelValue?: string | number
@@ -36,6 +40,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
         :disabled="disabled"
         :required="required"
         :autocomplete="autocomplete"
+        v-bind="$attrs"
         class="focus-ring w-full rounded-md border bg-surface py-2.5 text-xs text-on-surface transition placeholder:text-on-surface-variant/60 disabled:cursor-not-allowed disabled:opacity-60"
         :class="[
           error ? 'border-danger' : 'border-hairline hover:border-hairline-hover',
