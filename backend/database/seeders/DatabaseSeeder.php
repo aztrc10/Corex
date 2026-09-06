@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -20,9 +21,29 @@ class DatabaseSeeder extends Seeder
             ProblemSeeder::class,
         ]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Known accounts for manual API testing (Postman). Password: "password".
+        User::updateOrCreate(
+            ['email' => 'admin@corex.test'],
+            [
+                'name' => 'Admin Demo',
+                'username' => 'admindemo',
+                'role' => 'admin',
+                'is_active' => true,
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ],
+        );
+
+        User::updateOrCreate(
+            ['email' => 'user@corex.test'],
+            [
+                'name' => 'Azael Demo',
+                'username' => 'azaeldemo',
+                'role' => 'user',
+                'is_active' => true,
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ],
+        );
     }
 }
