@@ -11,6 +11,7 @@ use App\Models\User;
 it('registers a new user', function (): void {
     $response = $this->postJson('/api/auth/register', [
         'name' => 'Test User',
+        'username' => 'testuser',
         'email' => 'test@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
@@ -23,6 +24,7 @@ it('registers a new user', function (): void {
             'meta' => ['token', 'expires_at', 'expires_in_minutes'],
         ])
         ->assertJsonPath('data.email', 'test@example.com')
+        ->assertJsonPath('data.username', 'testuser')
         ->assertJsonPath('data.role', 'user');
 
     $this->assertDatabaseHas('users', ['email' => 'test@example.com', 'role' => 'user']);
@@ -61,7 +63,7 @@ it('rejects register with missing fields', function (): void {
     $response = $this->postJson('/api/auth/register', []);
 
     $response->assertStatus(422)
-        ->assertJsonValidationErrors(['name', 'email', 'password']);
+        ->assertJsonValidationErrors(['name', 'username', 'email', 'password']);
 });
 
 /*

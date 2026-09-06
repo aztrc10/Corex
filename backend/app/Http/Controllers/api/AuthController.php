@@ -43,7 +43,7 @@ class AuthController extends Controller
         description: 'Crea un usuario con rol `user` y devuelve un token de acceso. Límite actual: 3 registros por minuto por IP. El token usa la expiración corta por defecto.'
     )]
     #[BodyParameter('name', 'Nombre del usuario.', required: true, example: 'Jane Doe')]
-    #[BodyParameter('username', 'Nombre de usuario único (opcional).', required: false, example: 'janedoe')]
+    #[BodyParameter('username', 'Nombre de usuario único.', required: true, example: 'janedoe')]
     #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'buyer@example.com')]
     #[BodyParameter('password', 'Contraseña (mínimo 8 caracteres).', required: true, example: 'password123')]
     #[BodyParameter('password_confirmation', 'Confirmación de la contraseña.', required: true, example: 'password123')]
@@ -100,7 +100,7 @@ class AuthController extends Controller
 
         $user = User::create([
             'name' => $data['name'],
-            'username' => $data['username'] ?? null,
+            'username' => $data['username'],
             'email' => $data['email'],
             'password' => $data['password'],
             'role' => 'user',
@@ -298,8 +298,11 @@ class AuthController extends Controller
             'message' => 'No autenticado.',
         ], 'Sin token válido')]
     )]
-    public function me(Request $request): UserResource
+    public function me(Request $request): JsonResponse
     {
-        return new UserResource($request->user());
+        return response()->json([
+            'message' => 'Usuario obtenido correctamente.',
+            'data' => new UserResource($request->user()),
+        ]);
     }
 }

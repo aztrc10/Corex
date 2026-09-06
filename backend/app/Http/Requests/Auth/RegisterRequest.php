@@ -18,7 +18,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'username' => ['nullable', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')],
+            'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')],
             'email' => ['required', 'string', 'email', 'max:150', Rule::unique('users', 'email')],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
@@ -29,6 +29,7 @@ class RegisterRequest extends FormRequest
         return [
             'name.required' => 'El nombre es obligatorio.',
             'name.max' => 'El nombre no puede superar los 100 caracteres.',
+            'username.required' => 'El nombre de usuario es obligatorio.',
             'username.alpha_dash' => 'El nombre de usuario solo puede contener letras, números, guiones y guiones bajos.',
             'username.max' => 'El nombre de usuario no puede superar los 50 caracteres.',
             'username.unique' => 'Ese nombre de usuario ya está en uso.',
