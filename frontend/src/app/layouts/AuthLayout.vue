@@ -14,9 +14,7 @@ const route = useRoute()
     <header class="sticky top-0 z-50 border-b border-hairline bg-canvas/80 backdrop-blur-xl">
       <div class="flex h-16 w-full items-center justify-between px-4 sm:px-6 md:px-10">
         <RouterLink :to="{ name: 'home' }" class="flex shrink-0 items-center gap-2 sm:gap-3">
-          <span class="flex h-8 w-8 items-center justify-center rounded-md bg-primary/15 text-primary">
-            <i class="bi bi-activity" />
-          </span>
+          <img src="/media/logo.png" alt="Corex" class="h-10 w-10 rounded-md" />
           <span class="flex flex-col leading-none">
             <span class="text-base font-semibold tracking-tight text-on-surface">Corex</span>
             <span class="field-label mt-1 hidden sm:block">Retention intelligence for engineers</span>
