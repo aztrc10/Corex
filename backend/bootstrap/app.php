@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Services\Fsrs\FsrsServiceException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,5 +29,15 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return null;
+        });
+
+        // The FSRS microservice is down: nothing was saved, ask the user to retry.
+        $exceptions->render(function (FsrsServiceException $exception, Request $request) {
+            return response()->json([
+                'type' => 'https://corex.app/problems/fsrs-unavailable',
+                'title' => 'Servicio no disponible',
+                'status' => 503,
+                'detail' => 'No pudimos registrar tu reporte en este momento. Inténtalo de nuevo en unos segundos.',
+            ], 503, ['Content-Type' => 'application/problem+json']);
         });
     })->create();

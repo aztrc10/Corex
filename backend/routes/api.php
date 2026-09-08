@@ -4,6 +4,7 @@ use App\Http\Controllers\api\AdminPatternController;
 use App\Http\Controllers\api\AdminProblemController;
 use App\Http\Controllers\api\AuthController;
 use App\Http\Controllers\api\DashboardController;
+use App\Http\Controllers\api\ReportController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,11 @@ Route::prefix('/auth')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
     });
+});
+
+// === User Zone ===
+Route::middleware(['auth:sanctum', 'throttle:api-private'])->group(function () {
+    Route::post('/reports', [ReportController::class, 'store']);
 });
 
 // === Admin Zone ===

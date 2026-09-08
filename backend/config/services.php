@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'fsrs' => [
+        'url' => env('FSRS_URL', 'http://127.0.0.1:8001'),
+        'secret' => env('FSRS_SHARED_SECRET'),
+        'timeout' => env('FSRS_TIMEOUT', 5),
+    ],
+
 ];
