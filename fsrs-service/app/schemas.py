@@ -1,0 +1,61 @@
+"""Request/response shapes.
+
+Pydantic validates these automatically: if a client sends a wrong `result`, a
+missing field, or a badly-formatted date, FastAPI answers 422 on its own — we
+never write that validation by hand.
+"""
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel
+
+# The four outcomes a user can report in Corex.
+Result = Literal["failed", "hinted", "solved", "easy_solved"]
+
+# FSRS memory phases for a pattern.
+StateName = Literal["learning", "review", "relearning"]
+
+
+class CardState(BaseModel):
+    """The current FSRS memory state of ONE pattern (maps 1:1 to `pattern_states`)."""
+
+    state: StateName
+    step: int | None = None
+    stability: float
+    difficulty: float
+    due: datetime
+    last_review: datetime | None = None
+
+
+class ReviewRequest(BaseModel):
+    """What Laravel sends when a user reports an attempt on a pattern."""
+
+    result: Result
+    reviewed_at: datetime
+    review_duration_ms: int | None = None  # optional; only used for future weight tuning
+    state: CardState | None = None  # None means this pattern is being practiced for the first time
+
+
+class ReviewResponse(BaseModel):
+    """The new memory state after applying the review. Laravel persists this."""
+
+    state: StateName
+    step: int | None
+    stability: float
+    difficulty: float
+    next_review_due: datetime
+    last_review: datetime | None
+    retrievability: float
+    retrievability_before: float | None  # recall probability on arrival; null on a first review
+
+
+class RetrievabilityRequest(BaseModel):
+    """Ask for the CURRENT recall probability of a pattern (used by the roadmap)."""
+
+    state: CardState
+    at: datetime
+
+
+class RetrievabilityResponse(BaseModel):
+    retrievability: float

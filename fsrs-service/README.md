@@ -1,0 +1,83 @@
+# fsrs-service
+
+Corex's **FSRS microservice**. A tiny, stateless HTTP API that wraps
+[`py-fsrs`](https://github.com/open-spaced-repetition/py-fsrs) so the Laravel backend can compute
+spaced-repetition schedules without porting the algorithm to PHP.
+
+It knows **nothing** about users, problems, or the database. It receives how a review went plus the
+current memory state of **one pattern**, and returns the new state. Laravel owns all persistence and
+is the only caller (server-to-server).
+
+## Why three pieces
+
+- **`py-fsrs`** — the algorithm (the math). A library; it can't be called over the network.
+- **FastAPI** — the "door": exposes the algorithm as HTTP endpoints and validates input.
+- **uvicorn** — the server process that runs FastAPI and listens on the port.
+
+## Run it
+
+```bash
+cd fsrs-service
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env            # then set FSRS_SHARED_SECRET
+uvicorn app.main:app --reload --port 8001
+```
+
+## Test & lint
+
+```bash
+pytest                          # all tests (deterministic: fuzzing is off in tests)
+ruff check . && ruff format .   # lint + format
+```
+
+## Endpoints
+
+Auth: send the shared secret in the `X-FSRS-Secret` header on every call except `/health`.
+
+### `GET /health`
+```json
+{ "status": "ok", "service": "fsrs", "fsrs_version": "6.3.2" }
+```
+
+### `POST /review`
+Request (`state` is `null` the first time a pattern is practiced):
+```json
+{
+  "result": "solved",
+  "reviewed_at": "2026-09-06T10:00:00Z",
+  "review_duration_ms": 45000,
+  "state": {
+    "state": "review",
+    "step": null,
+    "stability": 4.9,
+    "difficulty": 6.8,
+    "due": "2026-09-06T10:00:00Z",
+    "last_review": "2026-09-01T10:00:00Z"
+  }
+}
+```
+Response:
+```json
+{
+  "state": "review",
+  "step": null,
+  "stability": 12.4,
+  "difficulty": 6.7,
+  "next_review_due": "2026-09-18T10:00:00Z",
+  "last_review": "2026-09-06T10:00:00Z",
+  "retrievability": 1.0
+}
+```
+
+`result` maps to an FSRS rating **inside this service**:
+`failed→Again(1)`, `hinted→Hard(2)`, `solved→Good(3)`, `easy_solved→Easy(4)`.
+
+### `POST /retrievability`
+Current recall probability of a pattern at a given moment (used by the roadmap, since retrievability
+decays with time). Request `{ "state": {...}, "at": "..." }` → `{ "retrievability": 0.87 }`.
+
+## Integration (Phase 5, not here)
+
+Laravel maps a `Report` → this contract, calls `/review`, and upserts the result into
+`pattern_states`. FastAPI's auto-generated docs are available at `/docs` while the service runs.
