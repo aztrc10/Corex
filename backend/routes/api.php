@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\api\AdminPatternController;
+use App\Http\Controllers\api\AdminPrerequisiteController;
 use App\Http\Controllers\api\AdminProblemController;
 use App\Http\Controllers\api\AuthController;
 use App\Http\Controllers\api\DashboardController;
 use App\Http\Controllers\api\ReportController;
+use App\Http\Controllers\api\RoadmapController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +34,7 @@ Route::prefix('/auth')->group(function () {
 // === User Zone ===
 Route::middleware(['auth:sanctum', 'throttle:api-private'])->group(function () {
     Route::post('/reports', [ReportController::class, 'store']);
+    Route::get('/roadmap', [RoadmapController::class, 'index']);
 });
 
 // === Admin Zone ===
@@ -49,4 +52,9 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:admin'])->prefi
     Route::get('/problems/{problem}', [AdminProblemController::class, 'show']);
     Route::patch('/problems/{problem}', [AdminProblemController::class, 'update']);
     Route::delete('/problems/{problem}', [AdminProblemController::class, 'destroy']);
+
+    Route::get('/patterns/{pattern}/prerequisites', [AdminPrerequisiteController::class, 'index']);
+    Route::post('/patterns/{pattern}/prerequisites', [AdminPrerequisiteController::class, 'store']);
+    Route::patch('/patterns/{pattern}/prerequisites/{prerequisite}', [AdminPrerequisiteController::class, 'update']);
+    Route::delete('/patterns/{pattern}/prerequisites/{prerequisite}', [AdminPrerequisiteController::class, 'destroy']);
 });
