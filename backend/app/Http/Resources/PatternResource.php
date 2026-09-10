@@ -22,6 +22,13 @@ class PatternResource extends JsonResource
             'description' => $this->description,
             'sort_order' => $this->sort_order,
             'problems_per_pattern' => $this->whenCounted('problems'),
+            'problems' => ProblemResource::collection($this->whenLoaded('problems')),
+            'prerequisites' => PatternResource::collection($this->whenLoaded('prerequisites')),
+            // The current user's memory state for this pattern (when eager-loaded, constrained to them).
+            'state' => $this->when(
+                $this->relationLoaded('states'),
+                fn () => $this->states->first() ? new PatternStateResource($this->states->first()) : null,
+            ),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
