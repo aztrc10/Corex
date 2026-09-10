@@ -96,10 +96,3 @@ def review(
 
     retrievability = scheduler.get_card_retrievability(card, reviewed_at)
     return _serialize(card, retrievability, retrievability_before)
-
-
-def retrievability(*, state: dict, at: datetime, desired_retention: float) -> float:
-    """Current probability of recalling this pattern at a given moment (for the roadmap)."""
-    scheduler = Scheduler(desired_retention=desired_retention)
-    card = _build_card(state)
-    return scheduler.get_card_retrievability(card, _as_utc(at))

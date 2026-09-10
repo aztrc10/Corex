@@ -73,10 +73,6 @@ Response:
 `result` maps to an FSRS rating **inside this service**:
 `failed→Again(1)`, `hinted→Hard(2)`, `solved→Good(3)`, `easy_solved→Easy(4)`.
 
-### `POST /retrievability`
-Current recall probability of a pattern at a given moment (used by the roadmap, since retrievability
-decays with time). Request `{ "state": {...}, "at": "..." }` → `{ "retrievability": 0.87 }`.
-
 ## Integration (Phase 5, not here)
 
 Laravel maps a `Report` → this contract, calls `/review`, and upserts the result into

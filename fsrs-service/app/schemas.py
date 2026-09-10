@@ -48,14 +48,3 @@ class ReviewResponse(BaseModel):
     last_review: datetime | None
     retrievability: float
     retrievability_before: float | None  # recall probability on arrival; null on a first review
-
-
-class RetrievabilityRequest(BaseModel):
-    """Ask for the CURRENT recall probability of a pattern (used by the roadmap)."""
-
-    state: CardState
-    at: datetime
-
-
-class RetrievabilityResponse(BaseModel):
-    retrievability: float
