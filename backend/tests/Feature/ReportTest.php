@@ -4,6 +4,7 @@ use App\Models\Pattern;
 use App\Models\PatternState;
 use App\Models\Problem;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -48,7 +49,7 @@ function reportFixtures(): array
 */
 
 it('rejects unauthenticated reports', function (): void {
-    $this->postJson('/api/reports', [])->assertStatus(401);
+    $this->postJson('/api/user/reports', [])->assertStatus(401);
 });
 
 /*
@@ -62,7 +63,7 @@ it('creates the first pattern state on a first report', function (): void {
     Http::fake(['*/review' => Http::response(fsrsResponse(['retrievability_before' => null]))]);
     [$user, $pattern, $problem] = reportFixtures();
 
-    $response = $this->actingAs($user)->postJson('/api/reports', [
+    $response = $this->actingAs($user)->postJson('/api/user/reports', [
         'problem_id' => $problem->id,
         'pattern_id' => $pattern->id,
         'result' => 'solved',
@@ -109,7 +110,7 @@ it('updates the existing pattern state and forwards it on a second report', func
         'stability' => 4.9,
     ]);
 
-    $this->actingAs($user)->postJson('/api/reports', [
+    $this->actingAs($user)->postJson('/api/user/reports', [
         'problem_id' => $problem->id,
         'pattern_id' => $pattern->id,
         'result' => 'solved',
@@ -143,13 +144,13 @@ it('reports that the schedule did not advance on a same-day repeat', function ()
         'stability' => 4.9,
     ]);
 
-    $response = $this->actingAs($user)->postJson('/api/reports', [
+    $response = $this->actingAs($user)->postJson('/api/user/reports', [
         'problem_id' => $problem->id,
         'pattern_id' => $pattern->id,
         'result' => 'solved',
     ])->assertStatus(201)->assertJsonPath('meta.schedule_advanced', false);
 
-    expect($response->json('message'))->toContain('sigue siendo');
+    expect($response->json('message'))->toContain('Practicar más problemas');
 });
 
 it('warns that a fragile pattern still needs prompt review even when it advanced', function (): void {
@@ -164,7 +165,7 @@ it('warns that a fragile pattern still needs prompt review even when it advanced
         'stability' => 0.5,
     ]);
 
-    $response = $this->actingAs($user)->postJson('/api/reports', [
+    $response = $this->actingAs($user)->postJson('/api/user/reports', [
         'problem_id' => $problem->id,
         'pattern_id' => $pattern->id,
         'result' => 'solved',
@@ -186,11 +187,11 @@ it('validates the report payload', function (): void {
     Http::fake(['*/review' => Http::response(fsrsResponse())]);
     $user = User::factory()->create();
 
-    $this->actingAs($user)->postJson('/api/reports', [])
+    $this->actingAs($user)->postJson('/api/user/reports', [])
         ->assertStatus(422)->assertJsonValidationErrors(['problem_id', 'pattern_id', 'result']);
 
     [$user2, $pattern, $problem] = reportFixtures();
-    $this->actingAs($user2)->postJson('/api/reports', [
+    $this->actingAs($user2)->postJson('/api/user/reports', [
         'problem_id' => $problem->id,
         'pattern_id' => $pattern->id,
         'result' => 'cheated',
@@ -203,7 +204,7 @@ it('rejects a problem that does not belong to the pattern', function (): void {
     $pattern = Pattern::factory()->create();
     $unlinkedProblem = Problem::factory()->create(); // never attached to the pattern
 
-    $this->actingAs($user)->postJson('/api/reports', [
+    $this->actingAs($user)->postJson('/api/user/reports', [
         'problem_id' => $unlinkedProblem->id,
         'pattern_id' => $pattern->id,
         'result' => 'solved',
@@ -217,7 +218,7 @@ it('ignores a spoofed user_id and uses the token owner', function (): void {
     [$user, $pattern, $problem] = reportFixtures();
     $other = User::factory()->create();
 
-    $this->actingAs($user)->postJson('/api/reports', [
+    $this->actingAs($user)->postJson('/api/user/reports', [
         'user_id' => $other->id,
         'problem_id' => $problem->id,
         'pattern_id' => $pattern->id,
@@ -238,7 +239,7 @@ it('returns 503 and saves nothing when the FSRS service fails', function (): voi
     Http::fake(['*/review' => Http::response('', 500)]);
     [$user, $pattern, $problem] = reportFixtures();
 
-    $this->actingAs($user)->postJson('/api/reports', [
+    $this->actingAs($user)->postJson('/api/user/reports', [
         'problem_id' => $problem->id,
         'pattern_id' => $pattern->id,
         'result' => 'solved',
@@ -249,4 +250,131 @@ it('returns 503 and saves nothing when the FSRS service fails', function (): voi
 
     $this->assertDatabaseCount('reports', 0);
     $this->assertDatabaseCount('pattern_states', 0);
+});
+
+it('renders the message date in Mexico time without changing the returned UTC date', function (): void {
+    // Freeze "now" well before the due date so the message uses an absolute date, not "en X días".
+    $this->travelTo(Carbon::parse('2026-09-01T10:00:00Z'));
+
+    // 02:00 UTC falls on the previous day (Sept 9) 20:00 in America/Mexico_City.
+    Http::fake(['*/review' => Http::response(fsrsResponse([
+        'next_review_due' => '2026-09-10T02:00:00Z',
+        'retrievability_before' => null,
+    ]))]);
+    [$user, $pattern, $problem] = reportFixtures();
+
+    $response = $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertStatus(201);
+
+    // The human-readable message uses the Mexico-local date (Sept 9)...
+    expect($response->json('message'))->toContain('9 de septiembre');
+
+    // ...but the machine-readable date returned to the client stays the real UTC value (Sept 10, 02:00).
+    expect($response->json('data.next_review_due'))->toContain('2026-09-10T02:00:00')
+        ->and($response->json('meta.next_review_due'))->toContain('2026-09-10T02:00:00');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Cooldown (freeze once the pattern is scheduled >= 12h out)
+|--------------------------------------------------------------------------
+*/
+
+it('freezes the schedule when the pattern is already scheduled far out', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern, $problem] = reportFixtures();
+
+    // Next review is 3 days away: the pattern is settled, so an early re-review is frozen.
+    $state = PatternState::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'state' => 'review',
+        'stability' => 4.9,
+        'next_review_due' => now()->addDays(3),
+        'last_review' => now()->subDays(3),
+    ]);
+
+    $response = $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ]);
+
+    $response->assertStatus(201)
+        ->assertJsonPath('meta.cooldown_active', true)
+        ->assertJsonPath('meta.schedule_advanced', false);
+    expect($response->json('message'))->toContain('no adelantamos su calendario');
+
+    // The report was saved for history...
+    $this->assertDatabaseHas('reports', [
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ]);
+    // ...but the state was NOT recalculated (stability unchanged).
+    expect($state->fresh()->stability)->toBe(4.9);
+
+    // FSRS was never called.
+    Http::assertNothingSent();
+});
+
+it('lets FSRS run on a short learning step even when the last review was moments ago', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse(['stability' => 30.0]))]);
+    [$user, $pattern, $problem] = reportFixtures();
+
+    // A learning-phase card due in 10 minutes: the student is meant to drill it, so no freeze,
+    // even though the last review was just now (the old last_review-based cooldown would block this).
+    PatternState::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'state' => 'learning',
+        'step' => 0,
+        'stability' => 4.9,
+        'next_review_due' => now()->addMinutes(10),
+        'last_review' => now(),
+    ]);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])
+        ->assertStatus(201)
+        ->assertJsonPath('meta.cooldown_active', false)
+        ->assertJsonPath('meta.schedule_advanced', true);
+
+    $this->assertDatabaseHas('pattern_states', [
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'stability' => 30.0,
+    ]);
+    Http::assertSentCount(1);
+});
+
+it('lets FSRS run when the pattern is overdue', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse(['stability' => 30.0]))]);
+    [$user, $pattern, $problem] = reportFixtures();
+
+    PatternState::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'state' => 'review',
+        'stability' => 4.9,
+        'next_review_due' => now()->subDay(),
+        'last_review' => now()->subDays(8),
+    ]);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])
+        ->assertStatus(201)
+        ->assertJsonPath('meta.cooldown_active', false)
+        ->assertJsonPath('meta.schedule_advanced', true);
+
+    Http::assertSentCount(1);
 });

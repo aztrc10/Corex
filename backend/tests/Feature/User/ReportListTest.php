@@ -1,0 +1,93 @@
+<?php
+
+use App\Models\Pattern;
+use App\Models\PatternState;
+use App\Models\Problem;
+use App\Models\Report;
+use App\Models\User;
+
+beforeEach(function (): void {
+    $this->user = User::factory()->create();
+    $this->pattern = Pattern::factory()->create();
+    $this->problem = Problem::factory()->create();
+    $this->pattern->problems()->attach($this->problem);
+});
+
+function makeReport(User $user, Pattern $pattern, Problem $problem, string $result, ?string $createdAt = null): Report
+{
+    return Report::factory()->create([
+        'user_id' => $user->id,
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => $result,
+        'created_at' => $createdAt ?? now(),
+    ]);
+}
+
+it('rejects unauthenticated access to reports', function (): void {
+    $this->getJson('/api/user/reports')->assertStatus(401);
+});
+
+it('lists only the reports of the authenticated user', function (): void {
+    makeReport($this->user, $this->pattern, $this->problem, 'solved');
+
+    $other = User::factory()->create();
+    makeReport($other, $this->pattern, $this->problem, 'failed');
+
+    $this->actingAs($this->user)->getJson('/api/user/reports')
+        ->assertOk()
+        ->assertJsonStructure([
+            'data' => [['id', 'result', 'created_at', 'problem', 'pattern']],
+            'links',
+            'meta',
+            'message',
+        ])
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.pattern.id', $this->pattern->id);
+});
+
+it('orders reports latest first by default and oldest when asked', function (): void {
+    $older = makeReport($this->user, $this->pattern, $this->problem, 'solved', now()->subDays(3)->toDateTimeString());
+    $newer = makeReport($this->user, $this->pattern, $this->problem, 'failed', now()->toDateTimeString());
+
+    $this->actingAs($this->user)->getJson('/api/user/reports')
+        ->assertOk()->assertJsonPath('data.0.id', $newer->id);
+
+    $this->actingAs($this->user)->getJson('/api/user/reports?order=oldest')
+        ->assertOk()->assertJsonPath('data.0.id', $older->id);
+});
+
+it('filters reports by date range and result', function (): void {
+    makeReport($this->user, $this->pattern, $this->problem, 'solved', '2026-09-01 10:00:00');
+    makeReport($this->user, $this->pattern, $this->problem, 'failed', '2026-09-10 10:00:00');
+
+    $this->actingAs($this->user)->getJson('/api/user/reports?from=2026-09-05&to=2026-09-15')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.result', 'failed');
+
+    $this->actingAs($this->user)->getJson('/api/user/reports?result=solved')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.result', 'solved');
+});
+
+it('enriches each report with the user current pattern state', function (): void {
+    makeReport($this->user, $this->pattern, $this->problem, 'solved');
+    PatternState::factory()->create([
+        'user_id' => $this->user->id,
+        'pattern_id' => $this->pattern->id,
+        'state' => 'review',
+        'stability' => 4.9,
+    ]);
+
+    $this->actingAs($this->user)->getJson('/api/user/reports')
+        ->assertOk()
+        ->assertJsonPath('data.0.pattern_state.state', 'review')
+        ->assertJsonPath('data.0.pattern_state.stability', 4.9)
+        ->assertJsonPath('data.0.pattern_state.strength', 'fragile');
+});
+
+it('validates the report filters', function (): void {
+    $this->actingAs($this->user)->getJson('/api/user/reports?order=sideways')
+        ->assertStatus(422)->assertJsonValidationErrors(['order']);
+
+    $this->actingAs($this->user)->getJson('/api/user/reports?from=not-a-date')
+        ->assertStatus(422)->assertJsonValidationErrors(['from']);
+});

@@ -69,6 +69,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Display Timezone
+    |--------------------------------------------------------------------------
+    |
+    | Timezone used ONLY to render human-readable dates inside user-facing
+    | messages. Storage and API timestamps stay in UTC ('timezone' above);
+    | this is presentation-only. Corex is Mexico-only for now.
+    |
+    */
+
+    'display_timezone' => env('COREX_DISPLAY_TIMEZONE', 'America/Mexico_City'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

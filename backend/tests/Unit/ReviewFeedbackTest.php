@@ -88,7 +88,22 @@ it('reports that the schedule did not advance on a same-day repeat', function ()
     $feedback = ReviewFeedback::for(4.9, 'solved', fsrsResult(['state' => 'review', 'stability' => 4.9]));
 
     expect($feedback->scheduleAdvanced)->toBeFalse()
-        ->and($feedback->message)->toContain('sigue siendo');
+        ->and($feedback->message)->toContain('Practicar más problemas');
+});
+
+it('does not count a marginal stability bump as a real advance', function (): void {
+    // 4.9 -> 4.92 is only +0.4% growth, below the 5% "real advance" threshold.
+    $feedback = ReviewFeedback::for(4.9, 'solved', fsrsResult(['state' => 'review', 'stability' => 4.92]));
+
+    expect($feedback->scheduleAdvanced)->toBeFalse()
+        ->and($feedback->message)->toContain('Practicar más problemas');
+});
+
+it('counts growth at or above the threshold as a real advance', function (): void {
+    // 4.9 -> 5.15 is ~+5.1% growth, at/above the threshold.
+    $feedback = ReviewFeedback::for(4.9, 'solved', fsrsResult(['state' => 'review', 'stability' => 5.15]));
+
+    expect($feedback->scheduleAdvanced)->toBeTrue();
 });
 
 /*
@@ -107,3 +122,32 @@ it('classifies strength by the stability thresholds', function (float $stability
     'just below solid threshold' => [20.9, 'growing'],
     'exactly at solid threshold' => [21.0, 'solid'],
 ]);
+
+/*
+|--------------------------------------------------------------------------
+| Imminent review: relative phrasing instead of a date
+|--------------------------------------------------------------------------
+*/
+
+it('phrases an imminent (sub-day) review in minutes, not a date', function (): void {
+    $feedback = ReviewFeedback::for(
+        null,
+        'solved',
+        fsrsResult(['state' => 'learning', 'stability' => 2.3, 'nextReviewDue' => now()->addMinutes(10)]),
+        'America/Mexico_City',
+    );
+
+    expect($feedback->message)->toContain('minuto'); // e.g. "en 10 minutos", not a calendar date
+});
+
+it('phrases a review days away as an absolute date', function (): void {
+    $feedback = ReviewFeedback::for(
+        null,
+        'solved',
+        fsrsResult(['nextReviewDue' => now()->addDays(11)]),
+        'America/Mexico_City',
+    );
+
+    expect($feedback->message)->toContain(' de ')       // "...el 20 de septiembre de 2026"
+        ->and($feedback->message)->not->toContain('minuto');
+});

@@ -2,23 +2,16 @@
 
 namespace App\Services\Fsrs;
 
+use Illuminate\Support\Carbon;
+
 /**
- * Builds the user-facing feedback for a report: whether the review schedule
- * advanced, how healthy the pattern currently is, and an honest but
- * encouraging message. Kept separate from the controller so the message
- * matrix and strength thresholds can be unit-tested in isolation.
+ * Builds the user-facing feedback for a report: whether the schedule advanced, how healthy the
+ * pattern is, and an encouraging message. Separate from the controller so it can be unit-tested.
  */
 final readonly class ReviewFeedback
 {
-    /**
-     * Below this stability (in days), a "review" pattern is still fragile.
-     */
-    private const FRAGILE_THRESHOLD_DAYS = 7.0;
-
-    /**
-     * At or above this stability (in days), a "review" pattern is solid.
-     */
-    private const SOLID_THRESHOLD_DAYS = 21.0;
+    /** Relative stability growth needed to count as a real advance; smaller bumps don't qualify. */
+    private const MIN_STABILITY_GROWTH_RATE = 0.05;
 
     public function __construct(
         public string $message,
@@ -26,40 +19,23 @@ final readonly class ReviewFeedback
         public bool $scheduleAdvanced,
     ) {}
 
-    public static function for(?float $previousStability, string $result, FsrsResultData $fsrsResult): self
-    {
+    public static function for(
+        ?float $previousStability,
+        string $result,
+        FsrsResultData $fsrsResult,
+        string $displayTimezone = 'UTC',
+    ): self {
         $isFirstReview = $previousStability === null;
 
-        // Spaced repetition only advances when the review lands on time: stability grows.
-        // We compare stability (not the due date, which drifts by seconds on same-day reviews).
-        $scheduleAdvanced = $isFirstReview || $fsrsResult->stability > $previousStability + 1e-6;
+        // Advances only if stability grew enough (comparing stability, not the drifting due date).
+        $scheduleAdvanced = $isFirstReview
+            || $fsrsResult->stability >= $previousStability * (1 + self::MIN_STABILITY_GROWTH_RATE);
 
-        $strength = self::strengthFor($fsrsResult->state, $fsrsResult->stability);
-        $date = $fsrsResult->nextReviewDue->isoFormat('LL');
-
-        $message = self::messageFor($isFirstReview, $result, $scheduleAdvanced, $strength, $date);
+        $strength = PatternStrength::for($fsrsResult->state, $fsrsResult->stability);
+        $when = self::humanizeDue($fsrsResult->nextReviewDue, $displayTimezone);
+        $message = self::messageFor($isFirstReview, $result, $scheduleAdvanced, $strength, $when);
 
         return new self($message, $strength, $scheduleAdvanced);
-    }
-
-    /**
-     * Health label for the pattern, independent of whether this review advanced it.
-     */
-    private static function strengthFor(string $state, float $stability): string
-    {
-        if ($state !== 'review') {
-            return 'building';
-        }
-
-        if ($stability < self::FRAGILE_THRESHOLD_DAYS) {
-            return 'fragile';
-        }
-
-        if ($stability < self::SOLID_THRESHOLD_DAYS) {
-            return 'growing';
-        }
-
-        return 'solid';
     }
 
     private static function messageFor(
@@ -67,24 +43,37 @@ final readonly class ReviewFeedback
         string $result,
         bool $scheduleAdvanced,
         string $strength,
-        string $date,
+        string $when,
     ): string {
         if ($isFirstReview) {
-            return "¡Primer repaso registrado! Empiezas a construir este patrón; tu próximo repaso es el {$date}.";
+            return "¡Primer repaso registrado! Empiezas a construir este patrón; tu próximo repaso es {$when}.";
         }
 
         if ($result === 'failed') {
-            return "Se te complicó este patrón; es normal. Lo repasarás pronto, el {$date}, para reforzarlo.";
+            return "Se te complicó este patrón; es normal. Lo repasarás pronto, {$when}, para reforzarlo.";
         }
 
         if (! $scheduleAdvanced) {
-            return "Practicar más problemas te ayuda a entenderlo, pero tu próximo repaso sigue siendo el {$date}.";
+            return "Practicar más problemas te ayuda a entenderlo, pero tu próximo repaso es el {$when}.";
         }
 
         return match ($strength) {
-            'solid' => "¡Excelente! Dominas este patrón. Tu próximo repaso es el {$date}.",
-            'fragile' => "Vas avanzando, pero este patrón todavía está frágil; conviene repasarlo pronto, el {$date}.",
-            default => "¡Bien! Vas afianzando este patrón. Tu próximo repaso es el {$date}.",
+            'solid' => "¡Excelente! Dominas este patrón. Tu próximo repaso es {$when}.",
+            'fragile' => "Vas avanzando, pero este patrón todavía está frágil; conviene repasarlo pronto, {$when}.",
+            default => "¡Bien! Vas afianzando este patrón. Tu próximo repaso es {$when}.",
         };
+    }
+
+    /**
+     * Phrase for the next review: relative ("en 10 minutos") when it's sub-day (a learning step),
+     * otherwise an absolute date. Presentation only; the API still returns the raw UTC value.
+     */
+    private static function humanizeDue(Carbon $due, string $displayTimezone): string
+    {
+        $due = $due->copy()->locale('es')->timezone($displayTimezone);
+
+        return $due->lt(now()->addDay())
+            ? $due->diffForHumans()
+            : 'el '.$due->isoFormat('LL');
     }
 }
