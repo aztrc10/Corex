@@ -24,6 +24,7 @@ class StoreProblemRequest extends FormRequest
         return [
             'problem_name' => ['required', 'string', 'max:150'],
             'url' => ['nullable', 'url', 'max:255'],
+            'description' => ['nullable', 'string'],
             'difficulty' => ['nullable', 'in:easy,medium,hard'],
         ];
     }

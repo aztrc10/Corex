@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['title', 'slug', 'url', 'difficulty'])]
+#[Fillable(['title', 'slug', 'url', 'description', 'difficulty'])]
 class Problem extends Model
 {
     /** @use HasFactory<ProblemFactory> */

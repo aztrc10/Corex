@@ -90,6 +90,7 @@ class AdminProblemController extends Controller
     #[PathParameter('pattern', 'ID o slug del patrón.', example: 1)]
     #[BodyParameter('problem_name', 'Título del problema (único).', required: true, example: 'Valid Parentheses')]
     #[BodyParameter('url', 'Enlace al problema.', required: false, example: 'https://leetcode.com/problems/valid-parentheses/')]
+    #[BodyParameter('description', 'Descripción del problema.', required: false, example: 'Dado un arreglo, encuentra dos números que sumen el objetivo.')]
     #[BodyParameter('difficulty', 'Dificultad: easy, medium o hard.', required: false, example: 'easy')]
     #[ScrambleResponse(
         status: 201,
@@ -144,6 +145,7 @@ class AdminProblemController extends Controller
             'title' => $data['problem_name'],
             'slug' => Str::slug($data['problem_name']),
             'url' => $data['url'] ?? null,
+            'description' => $data['description'] ?? null,
             'difficulty' => $data['difficulty'] ?? null,
         ]);
         $model->problems()->attach($problem);
@@ -207,6 +209,7 @@ class AdminProblemController extends Controller
     #[PathParameter('problem', 'ID o slug del problema.', example: 1)]
     #[BodyParameter('problem_name', 'Nuevo título.', required: false, example: 'Two Sum II')]
     #[BodyParameter('url', 'Nuevo enlace.', required: false)]
+    #[BodyParameter('description', 'Nueva descripción.', required: false)]
     #[BodyParameter('difficulty', 'Nueva dificultad: easy, medium o hard.', required: false, example: 'medium')]
     #[ScrambleResponse(
         status: 200,
@@ -262,7 +265,7 @@ class AdminProblemController extends Controller
             $payload['slug'] = Str::slug($data['problem_name']);
         }
 
-        foreach (['url', 'difficulty'] as $field) {
+        foreach (['url', 'description', 'difficulty'] as $field) {
             if (array_key_exists($field, $data)) {
                 $payload[$field] = $data[$field];
             }

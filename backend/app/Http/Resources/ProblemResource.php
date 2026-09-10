@@ -19,6 +19,7 @@ class ProblemResource extends JsonResource
             'problem_name' => $this->title,
             'slug' => $this->slug,
             'url' => $this->url,
+            'description' => $this->description,
             'difficulty' => $this->difficulty,
             'patterns' => PatternResource::collection($this->whenLoaded('patterns')),
             'created_at' => $this->created_at,
