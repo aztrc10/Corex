@@ -1,29 +1,47 @@
 <script setup lang="ts">
-interface Option {
-  value: string | number
-  label: string
-}
+import type { SelectOption } from '@/shared/components/ui/types'
 
-defineProps<{
-  modelValue?: string | number
-  label?: string
-  options?: Option[]
-  error?: string
-}>()
+withDefaults(
+  defineProps<{
+    modelValue?: string | number
+    label?: string
+    options?: SelectOption[]
+    placeholder?: string
+    error?: string
+    hint?: string
+    disabled?: boolean
+    id?: string
+    name?: string
+  }>(),
+  { options: () => [], disabled: false },
+)
 defineEmits<{ 'update:modelValue': [value: string] }>()
 </script>
 
 <template>
-  <div class="mb-4">
-    <label v-if="label" class="mb-1 block text-sm font-medium text-app-fg">{{ label }}</label>
-    <select
-      :value="modelValue"
-      class="w-full rounded-lg border bg-app-surface px-3 py-2 text-app-fg outline-none transition focus:ring-2 focus:ring-app-primary/40"
-      :class="error ? 'border-app-danger' : 'border-app-border focus:border-app-primary'"
-      @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
-    >
-      <option v-for="opt in options ?? []" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-    </select>
-    <p v-if="error" class="mt-1 text-sm text-app-danger">{{ error }}</p>
+  <div class="flex flex-col gap-1.5">
+    <label v-if="label" :for="id" class="field-label">{{ label }}</label>
+    <div class="relative flex items-center">
+      <select
+        :id="id"
+        :name="name"
+        :value="modelValue"
+        :disabled="disabled"
+        class="focus-ring w-full appearance-none rounded-md border bg-surface py-2.5 pl-3 pr-8 text-xs text-on-surface transition disabled:cursor-not-allowed disabled:opacity-60"
+        :class="error ? 'border-danger' : 'border-hairline hover:border-hairline-hover'"
+        @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
+      >
+        <option v-if="placeholder" value="">{{ placeholder }}</option>
+        <option v-for="opt in options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+      </select>
+      <i
+        class="bi bi-chevron-down pointer-events-none absolute right-3 text-[0.625rem] text-on-surface-variant"
+        aria-hidden="true"
+      />
+    </div>
+    <p v-if="error" class="text-xs text-danger">{{ error }}</p>
+    <p v-else-if="hint" class="text-[0.65rem] leading-relaxed text-on-surface-variant">
+      {{ hint }}
+    </p>
   </div>
 </template>
