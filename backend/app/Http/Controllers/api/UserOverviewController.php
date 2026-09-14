@@ -37,7 +37,7 @@ class UserOverviewController extends Controller
             ],
         ], 'Overview del usuario')]
     )]
-    public function index(Request $request): JsonResponse
+    public function userOverview(Request $request): JsonResponse
     {
         $user = $request->user();
 

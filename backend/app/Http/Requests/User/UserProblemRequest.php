@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Requests\Report;
+namespace App\Http\Requests\User;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Validation\Rule;
 
-class ReportFilterRequest extends FormRequest
+class UserProblemRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -15,28 +15,31 @@ class ReportFilterRequest extends FormRequest
     }
 
     /**
+     * Filters for the problem catalog index.
+     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
-            'order' => ['nullable', 'in:latest,oldest'],
-            'pattern_id' => ['nullable', 'integer', Rule::exists('patterns', 'id')],
-            'result' => ['nullable', 'in:failed,hinted,solved,easy_solved'],
+            'problem_name' => ['nullable', 'string', 'max:150'],
+            'difficulty' => ['nullable', 'in:easy,medium,hard'],
+            'pattern' => ['nullable', 'string', 'max:120'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
-            'from.date' => 'La fecha inicial no es válida.',
-            'to.date' => 'La fecha final no es válida.',
-            'to.after_or_equal' => 'La fecha final debe ser igual o posterior a la inicial.',
-            'order.in' => 'El orden debe ser latest u oldest.',
-            'pattern_id.exists' => 'El patrón seleccionado no existe.',
-            'result.in' => 'El resultado debe ser failed, hinted, solved o easy_solved.',
+            'problem_name.max' => 'El título no puede superar los 150 caracteres.',
+            'difficulty.in' => 'La dificultad debe ser easy, medium o hard.',
+            'pattern.max' => 'El patrón no puede superar los 120 caracteres.',
+            'page.integer' => 'La página debe ser un número entero.',
+            'page.min' => 'La página debe ser mayor o igual que 1.',
         ];
     }
 

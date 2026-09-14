@@ -1,15 +1,15 @@
 <?php
 
+use App\Http\Controllers\api\AdminOverviewController;
 use App\Http\Controllers\api\AdminPatternController;
 use App\Http\Controllers\api\AdminPrerequisiteController;
 use App\Http\Controllers\api\AdminProblemController;
 use App\Http\Controllers\api\AuthController;
-use App\Http\Controllers\api\DashboardController;
-use App\Http\Controllers\api\PatternController;
-use App\Http\Controllers\api\ProblemController;
 use App\Http\Controllers\api\ReportController;
 use App\Http\Controllers\api\RoadmapController;
 use App\Http\Controllers\api\UserOverviewController;
+use App\Http\Controllers\api\UserPatternController;
+use App\Http\Controllers\api\UserProblemController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -36,24 +36,25 @@ Route::prefix('/auth')->group(function () {
 
 // === User Zone ===
 Route::middleware(['auth:sanctum', 'throttle:api-private'])->prefix('/user')->group(function () {
-    Route::get('/overview', [UserOverviewController::class, 'index']);
+    Route::get('/overview', [UserOverviewController::class, 'userOverview']);
 
-    Route::post('/reports', [ReportController::class, 'store']);
     Route::get('/reports', [ReportController::class, 'index']);
+    Route::post('/reports', [ReportController::class, 'store']);
 
     Route::get('/roadmap', [RoadmapController::class, 'index']);
 
-    Route::get('/tiers', [PatternController::class, 'byTier']);
-    Route::get('/patterns', [PatternController::class, 'index']);
-    Route::get('/patterns/{pattern}', [PatternController::class, 'show']);
-    Route::get('/patterns/{pattern}/progress', [PatternController::class, 'progress']);
+    Route::get('/patterns', [UserPatternController::class, 'index']);
+    Route::get('/patterns/{pattern}', [UserPatternController::class, 'show']);
+    Route::get('/patterns/{pattern}/progress', [UserPatternController::class, 'progress']);
+    Route::get('/tiers', [UserPatternController::class, 'byTier']);
 
-    Route::get('/problems/{problem}', [ProblemController::class, 'show']);
+    Route::get('/problems', [UserProblemController::class, 'index']);
+    Route::get('/problems/{problem}', [UserProblemController::class, 'show']);
 });
 
 // === Admin Zone ===
 Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:admin'])->prefix('/admin')->group(function () {
-    Route::get('/overview', [DashboardController::class, 'adminOverview']);
+    Route::get('/overview', [AdminOverviewController::class, 'adminOverview']);
 
     Route::get('/patterns', [AdminPatternController::class, 'index']);
     Route::post('/patterns', [AdminPatternController::class, 'store']);

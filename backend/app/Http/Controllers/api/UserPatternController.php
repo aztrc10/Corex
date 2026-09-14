@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\User\UserPatternRequest;
 use App\Http\Resources\PatternResource;
 use App\Http\Resources\PatternStateResource;
 use App\Models\Pattern;
@@ -16,9 +17,10 @@ use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Str;
 
 #[Group('Patterns', 'Catálogo de patrones para el usuario, con sus problemas recomendados y su progreso.')]
-class PatternController extends Controller
+class UserPatternController extends Controller
 {
     private const NOT_FOUND_TYPE = 'https://corex.app/problems/not-found';
 
@@ -26,7 +28,10 @@ class PatternController extends Controller
         title: 'Listar patrones',
         description: 'Todos los patrones con sus problemas recomendados y el estado FSRS del usuario por patrón.'
     )]
+    #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
     #[QueryParameter('tier', 'Filtra por tier (1, 2 o 3).', required: false, example: 1)]
+    #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
+    #[QueryParameter('per_page', 'Patrones por página (1-100). Por defecto 20.', required: false, example: 100)]
     #[ScrambleResponse(
         status: 200,
         description: 'Patrones con problemas y progreso.',
@@ -42,14 +47,19 @@ class PatternController extends Controller
             'message' => 'Patrones obtenidos correctamente.',
         ], 'Listado')]
     )]
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(UserPatternRequest $request): AnonymousResourceCollection
     {
+        $filters = $request->validated();
+
         $patterns = Pattern::query()
             ->with(['problems', 'states' => fn ($query) => $query->where('user_id', $request->user()->id)])
-            ->when($request->integer('tier'), fn ($query, $tier) => $query->where('tier', $tier))
+            ->withCount('problems')
+            ->when($filters['pattern_name'] ?? null, fn ($query, $name) => $query->whereRaw('LOWER(name) LIKE ?', ['%'.Str::lower($name).'%']))
+            ->when($filters['tier'] ?? null, fn ($query, $tier) => $query->where('tier', $tier))
             ->orderBy('tier')
             ->orderBy('sort_order')
-            ->get();
+            ->paginate($filters['per_page'] ?? 20)
+            ->appends($request->only(['pattern_name', 'tier', 'per_page']));
 
         return PatternResource::collection($patterns)
             ->additional(['message' => 'Patrones obtenidos correctamente.']);

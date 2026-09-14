@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Report\ReportFilterRequest;
+use App\Http\Requests\Report\ReportRequest;
 use App\Http\Requests\Report\StoreReportRequest;
 use App\Http\Resources\PatternStateResource;
 use App\Http\Resources\ReportResource;
@@ -59,7 +59,7 @@ class ReportController extends Controller
             'message' => 'Reports obtenidos correctamente.',
         ], 'Listado paginado')]
     )]
-    public function index(ReportFilterRequest $request): AnonymousResourceCollection
+    public function index(ReportRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
         $filters = $request->validated();

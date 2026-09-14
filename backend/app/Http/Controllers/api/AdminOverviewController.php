@@ -14,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 #[Group('Admin · Overview', 'Panel del administrador. Requiere rol admin activo.')]
-class DashboardController extends Controller
+class AdminOverviewController extends Controller
 {
     #[Endpoint(
         title: 'Resumen del administrador',
