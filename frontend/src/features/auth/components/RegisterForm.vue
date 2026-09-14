@@ -61,7 +61,7 @@ async function submit() {
       password: form.password,
       password_confirmation: form.password_confirmation,
     })
-    router.push({ name: 'home' })
+    router.push({ name: 'dashboard' })
   } catch (error) {
     fieldErrors.value = extractValidationErrors(error)
   }
@@ -71,7 +71,9 @@ async function submit() {
 <template>
   <div class="glass-panel mx-auto flex w-full max-w-md flex-col rounded-xl p-4 sm:p-6">
     <!-- Status dot -->
-    <span class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]" />
+    <span
+      class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]"
+    />
 
     <div class="mb-6 flex flex-col gap-1.5">
       <h1 class="text-3xl font-semibold tracking-tight text-on-surface">Crear cuenta</h1>

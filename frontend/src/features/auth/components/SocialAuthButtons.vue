@@ -16,7 +16,9 @@ function comingSoon(provider: string) {
         class="group flex flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 py-2.5 text-on-surface transition-all duration-200 hover:border-hairline-hover hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
         @click="comingSoon('GitHub')"
       >
-        <i class="bi bi-github text-base text-on-surface-variant transition-colors group-hover:text-on-surface" />
+        <i
+          class="bi bi-github text-base text-on-surface-variant transition-colors group-hover:text-on-surface"
+        />
         <span class="text-xs font-medium">GitHub</span>
       </button>
       <button
@@ -25,7 +27,9 @@ function comingSoon(provider: string) {
         class="group flex flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 py-2.5 text-on-surface transition-all duration-200 hover:border-hairline-hover hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
         @click="comingSoon('Google')"
       >
-        <i class="bi bi-google text-base text-on-surface-variant transition-colors group-hover:text-on-surface" />
+        <i
+          class="bi bi-google text-base text-on-surface-variant transition-colors group-hover:text-on-surface"
+        />
         <span class="text-xs font-medium">Google</span>
       </button>
     </div>

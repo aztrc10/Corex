@@ -11,6 +11,8 @@ export interface User {
   created_at: string
 }
 
+export type UserRole =  'admin' | 'user'
+
 export interface RegisterPayload {
   name: string
   username?: string

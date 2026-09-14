@@ -55,7 +55,7 @@ async function submit() {
   fieldErrors.value = {}
   try {
     await store.login({ email: form.email, password: form.password, remember: form.remember })
-    router.push(safeInternalRedirect(route.query.redirect) ?? { name: 'home' })
+    router.push(safeInternalRedirect(route.query.redirect) ?? { name: 'dashboard' })
   } catch (error) {
     fieldErrors.value = extractValidationErrors(error)
   }
@@ -64,12 +64,15 @@ async function submit() {
 
 <template>
   <div class="glass-panel mx-auto flex w-full max-w-md flex-col rounded-xl p-4 sm:p-6">
-    <span class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]" />
+    <span
+      class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]"
+    />
 
     <div class="mb-6 flex flex-col gap-1.5">
       <h1 class="text-3xl font-semibold tracking-tight text-on-surface">Bienvenido de nuevo</h1>
       <p class="text-sm text-on-surface-variant">
-        Reanuda tu entrenamiento y mantén tu <span class="font-medium text-on-surface">retención algorítmica</span> al día con FSRS.
+        Reanuda tu entrenamiento y mantén tu
+        <span class="font-medium text-on-surface">retención algorítmica</span> al día con FSRS.
       </p>
     </div>
 
