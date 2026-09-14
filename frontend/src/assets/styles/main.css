@@ -16,14 +16,10 @@
   --color-surface: #ffffff;
   --color-surface-2: #eff4ff;
   --color-surface-3: #e5eeff;
-  --color-surface-raised: #ffffff;
-  --color-surface-overlay: #ffffff;
 
   /* Text & lines */
   --color-on-surface: #0b1c30;
   --color-on-surface-variant: #424655;
-  --color-outline: #727687;
-  --color-outline-variant: #c2c6d8;
   --color-hairline: #e2e8f0;
   --color-hairline-hover: #cbd5e1;
 
@@ -34,11 +30,8 @@
   --color-on-primary: #ffffff;
   --color-primary-accent: #0050ca;
 
-  /* Telemetry accents — tuned to harmonise with the primary blue palette. */
+  /* Telemetry accent — tuned to harmonise with the primary blue palette. */
   --color-telemetry-cyan: #0066fe;
-  --color-telemetry-emerald: #10b981;
-  --color-telemetry-amber: #f59e0b;
-  --color-telemetry-coral: #94a3b8;
 
   /* Feedback */
   --color-danger: #ba1a1a;
@@ -51,7 +44,6 @@
   --color-app-fg: var(--color-on-surface);
   --color-app-muted: var(--color-on-surface-variant);
   --color-app-primary: var(--color-primary);
-  --color-app-primary-fg: var(--color-on-primary);
   --color-app-border: var(--color-hairline);
   --color-app-danger: var(--color-danger);
   --color-app-success: var(--color-success);
@@ -74,13 +66,9 @@
   --color-surface: #111318;
   --color-surface-2: #1b1c1e;
   --color-surface-3: #1f2022;
-  --color-surface-raised: #161922;
-  --color-surface-overlay: #1e222d;
 
   --color-on-surface: #e3e2e5;
   --color-on-surface-variant: #c2c6d7;
-  --color-outline: #8c90a0;
-  --color-outline-variant: #424654;
   --color-hairline: rgba(255, 255, 255, 0.08);
   --color-hairline-hover: rgba(255, 255, 255, 0.18);
 
@@ -94,7 +82,6 @@
   --color-success: #10b981;
 
   --color-telemetry-cyan: #3b82f6;
-  --color-telemetry-coral: #8b95a7;
 
   /* Crisp neon focus ring on dark. */
   --focus-ring: 0 0 0 1px var(--color-primary), 0 0 12px rgba(0, 102, 254, 0.25);
