@@ -1,20 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { authGuard } from '@/app/router/guards'
-import EmptyLayout from '@/app/layouts/EmptyLayout.vue'
+import { authTokenStorage } from '@/shared/services/storage'
 import AuthLayout from '@/app/layouts/AuthLayout.vue'
+import AppLayout from '@/app/layouts/AppLayout.vue'
 
 const routes = [
   {
+    // No screen of its own: hand the visitor to wherever their session belongs.
     path: '/',
-    component: EmptyLayout,
-    children: [
-      {
-        path: '',
-        name: 'home',
-        component: () => import('@/features/health/pages/HealthPage.vue'),
-      },
-    ],
+    redirect: () => (authTokenStorage.get() ? { name: 'dashboard' } : { name: 'login' }),
   },
   {
     path: '/auth',
@@ -33,8 +28,43 @@ const routes = [
       },
     ],
   },
-  // App routes (AppLayout, requiresAuth) are added when those features land.
-  { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
+  {
+    path: '/app',
+    component: AppLayout,
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'dashboard',
+        component: () => import('@/features/user/pages/DashboardPage.vue'),
+      },
+    ],
+  },
+  {
+    path: '/admin',
+    component: AppLayout,
+    meta: { requiresAuth: true, admin: true },
+    children: [
+      { path: '', redirect: { name: 'dashboard' } },
+      {
+        path: 'patterns',
+        name: 'admin.patterns',
+        component: () => import('@/features/admin/pages/AdminPatternsPage.vue'),
+      },
+      {
+        path: 'problems',
+        name: 'admin.problems',
+        component: () => import('@/features/admin/pages/AdminProblemsPage.vue'),
+      },
+      {
+        path: 'patterns/:pattern/problems',
+        name: 'admin.pattern.problems',
+        props: true,
+        component: () => import('@/features/admin/pages/AdminPatternProblemsPage.vue'),
+      },
+    ],
+  },
+  { path: '/:pathMatch(.*)*', redirect: { name: 'login' } },
 ]
 
 const router = createRouter({

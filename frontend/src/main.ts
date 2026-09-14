@@ -12,13 +12,15 @@ const app = createApp(App)
 
 const pinia = createPinia()
 app.use(pinia)
-app.use(router)
 
 initTheme()
 
-// Rehydrate the session before mount (validate token via /auth/me, populate the
-// store) so the app never renders in an unknown auth state.
+// Rehydrate the session (validate token via /auth/me, populate the store) before
+// installing the router: installing it fires the first navigation, and the guards
+// read `user.role` to resolve role-gated routes. Mounting later is not enough —
+// a deep link to /admin would be evaluated against an empty store and bounce home.
 const authStore = useAuthStore(pinia)
 authStore.bootstrap().finally(() => {
+  app.use(router)
   app.mount('#app')
 })

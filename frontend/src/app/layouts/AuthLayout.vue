@@ -13,11 +13,13 @@ const route = useRoute()
     <!-- Header -->
     <header class="sticky top-0 z-50 border-b border-hairline bg-canvas/80 backdrop-blur-xl">
       <div class="flex h-16 w-full items-center justify-between px-4 sm:px-6 md:px-10">
-        <RouterLink :to="{ name: 'home' }" class="flex shrink-0 items-center gap-2 sm:gap-3">
+        <RouterLink :to="{ name: 'dashboard' }" class="flex shrink-0 items-center gap-2 sm:gap-3">
           <img src="/media/logo.png" alt="Corex" class="h-10 w-10 rounded-md" />
           <span class="flex flex-col leading-none">
             <span class="text-base font-semibold tracking-tight text-on-surface">Corex</span>
-            <span class="field-label mt-1 hidden sm:block">Retention intelligence for engineers</span>
+            <span class="field-label mt-1 hidden sm:block"
+              >Retention intelligence for engineers</span
+            >
           </span>
         </RouterLink>
         <nav class="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -51,7 +53,9 @@ const route = useRoute()
 
     <!-- Footer -->
     <footer class="relative z-10 w-full border-t border-hairline bg-canvas/90 py-3">
-      <div class="flex w-full items-center justify-end px-6 text-[10px] text-on-surface-variant md:px-10">
+      <div
+        class="flex w-full items-center justify-end px-6 text-[10px] text-on-surface-variant md:px-10"
+      >
         <span>© 2026 Corex</span>
       </div>
     </footer>
