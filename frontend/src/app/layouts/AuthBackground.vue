@@ -47,10 +47,7 @@ const media = computed<Media>(() => sources[activeTheme.value])
   </div>
 
   <!-- Mobile: Clean ambient glow without video -->
-  <div
-    class="pointer-events-none fixed inset-0 z-0 overflow-hidden lg:hidden"
-    aria-hidden="true"
-  >
+  <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden lg:hidden" aria-hidden="true">
     <div
       class="absolute -right-20 -top-20 h-[480px] w-[480px] rounded-full bg-primary/[0.06] blur-[100px]"
     />
