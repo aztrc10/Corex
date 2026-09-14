@@ -1,6 +1,6 @@
 """Pure unit tests for the FSRS engine (no HTTP, no FastAPI)."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fsrs import Rating
@@ -72,3 +72,20 @@ def test_retrievability_before_is_reported_with_prior_state():
 
     assert out["retrievability_before"] is not None
     assert 0.0 <= out["retrievability_before"] <= 1.0
+
+
+def test_non_utc_offset_is_treated_as_the_same_instant():
+    # 04:00 at -06:00 is the same instant as 10:00Z (NOW): the result must be identical.
+    reviewed_at = datetime(2026, 9, 6, 4, 0, 0, tzinfo=timezone(timedelta(hours=-6)))
+    from_offset = review(
+        result="solved",
+        reviewed_at=reviewed_at,
+        state=_existing_state(),
+        review_duration_ms=None,
+        desired_retention=0.9,
+        enable_fuzzing=False,
+    )
+    from_utc = _review("solved", _existing_state())
+
+    assert from_offset["stability"] == from_utc["stability"]
+    assert from_offset["next_review_due"] == from_utc["next_review_due"]

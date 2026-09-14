@@ -2,6 +2,7 @@
 
 import pytest
 
+from app import engine
 from tests.conftest import AUTH_HEADER
 
 EXPECTED_KEYS = {
@@ -64,3 +65,31 @@ def test_review_rejects_a_wrong_secret(client):
     response = client.post("/review", json=_payload(), headers={"X-FSRS-Secret": "nope"})
 
     assert response.status_code == 401
+
+
+def test_review_accepts_a_non_utc_offset(client):
+    body = _payload()
+    body["reviewed_at"] = "2026-09-06T04:00:00-06:00"  # same instant as 10:00Z
+    response = client.post("/review", json=body, headers=AUTH_HEADER)
+
+    assert response.status_code == 200
+
+
+def test_review_rejects_a_learning_state_without_a_step(client):
+    body = _payload()
+    body["state"]["state"] = "learning"
+    body["state"]["step"] = None  # invalid: learning needs a step
+    response = client.post("/review", json=body, headers=AUTH_HEADER)
+
+    assert response.status_code == 422
+
+
+def test_algorithm_errors_return_422(client, monkeypatch):
+    def _boom(**kwargs):
+        raise ValueError("bad memory state")
+
+    monkeypatch.setattr(engine, "review", _boom)
+    response = client.post("/review", json=_payload(), headers=AUTH_HEADER)
+
+    assert response.status_code == 422
+    assert "bad memory state" in response.json()["detail"]

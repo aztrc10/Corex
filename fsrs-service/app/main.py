@@ -7,7 +7,8 @@ Routes:
 
 from importlib.metadata import PackageNotFoundError, version
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from . import engine
 from .config import Settings, get_settings
@@ -20,6 +21,12 @@ except PackageNotFoundError:  # pragma: no cover - only if the package is missin
     FSRS_VERSION = "unknown"
 
 app = FastAPI(title="Corex FSRS Service", version="1.0.0")
+
+
+@app.exception_handler(ValueError)
+def handle_value_error(request: Request, exc: ValueError) -> JSONResponse:
+    # Input the algorithm rejected (a bad memory state) is a client error, not a server crash.
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
 @app.get("/health")

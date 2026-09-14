@@ -30,8 +30,10 @@ _STATE_BY_NAME: dict[str, State] = {
 
 
 def _as_utc(moment: datetime) -> datetime:
-    """FSRS needs timezone-aware UTC datetimes; assume UTC if none was given."""
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    """Return the same instant in UTC (FSRS requires timezone-aware UTC datetimes)."""
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=timezone.utc)  # naive: assume it was UTC
+    return moment.astimezone(timezone.utc)  # aware: convert to the same instant in UTC
 
 
 def _build_card(state: dict | None) -> Card:

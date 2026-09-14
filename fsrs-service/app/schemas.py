@@ -8,7 +8,7 @@ never write that validation by hand.
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 # The four outcomes a user can report in Corex.
 Result = Literal["failed", "hinted", "solved", "easy_solved"]
@@ -26,6 +26,15 @@ class CardState(BaseModel):
     difficulty: float
     due: datetime
     last_review: datetime | None = None
+
+    @model_validator(mode="after")
+    def _step_matches_state(self) -> "CardState":
+        # FSRS keeps a step index only during learning/relearning; review cards have none.
+        if self.state == "review" and self.step is not None:
+            raise ValueError("A review-state card must not carry a step.")
+        if self.state in ("learning", "relearning") and self.step is None:
+            raise ValueError("A learning/relearning card requires an integer step.")
+        return self
 
 
 class ReviewRequest(BaseModel):
