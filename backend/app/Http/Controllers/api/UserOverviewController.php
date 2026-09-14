@@ -28,7 +28,7 @@ class UserOverviewController extends Controller
         examples: [new Example([
             'message' => 'Resumen del usuario obtenido correctamente.',
             'data' => [
-                'metrics' => ['patterns_started' => 5, 'due_now' => 2, 'total_reports' => 23],
+                'metrics' => ['total_reports' => 23],
                 'strength_breakdown' => ['building' => 1, 'fragile' => 2, 'growing' => 1, 'solid' => 1],
                 'last_practiced' => [
                     'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
@@ -40,7 +40,6 @@ class UserOverviewController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $now = now();
 
         $states = PatternState::where('user_id', $user->id)->get();
 
@@ -68,10 +67,6 @@ class UserOverviewController extends Controller
             'message' => 'Resumen del usuario obtenido correctamente.',
             'data' => [
                 'metrics' => [
-                    'patterns_started' => $states->count(),
-                    'due_now' => $states->filter(
-                        fn (PatternState $state) => $state->next_review_due && $state->next_review_due->lte($now)
-                    )->count(),
                     'total_reports' => Report::where('user_id', $user->id)->count(),
                 ],
                 'strength_breakdown' => $strengthBreakdown,

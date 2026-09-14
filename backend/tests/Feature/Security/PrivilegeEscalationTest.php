@@ -58,10 +58,11 @@ it('derives the problem slug and ignores an injected slug on store', function ()
     $admin = User::factory()->admin()->create();
     $pattern = Pattern::factory()->create();
 
-    $response = $this->actingAs($admin)->postJson("/api/admin/patterns/{$pattern->id}/problems", [
+    $response = $this->actingAs($admin)->postJson('/api/admin/problems', [
         'id' => 999,
         'problem_name' => 'Valid Parentheses',
         'slug' => 'hacked-slug',
+        'pattern_ids' => [$pattern->id],
     ]);
 
     $response->assertStatus(201)
@@ -98,8 +99,10 @@ it('does not let a regular user create, update or delete a problem', function ()
     $problem = Problem::factory()->create(['title' => 'Original', 'slug' => 'original']);
     $pattern->problems()->attach($problem);
 
-    $this->actingAs($user)->postJson("/api/admin/patterns/{$pattern->id}/problems", ['problem_name' => 'Injected'])
-        ->assertStatus(403);
+    $this->actingAs($user)->postJson('/api/admin/problems', [
+        'problem_name' => 'Injected',
+        'pattern_ids' => [$pattern->id],
+    ])->assertStatus(403);
     $this->actingAs($user)->patchJson("/api/admin/problems/{$problem->id}", ['problem_name' => 'Changed'])
         ->assertStatus(403);
     $this->actingAs($user)->deleteJson("/api/admin/problems/{$problem->id}")

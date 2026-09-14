@@ -15,14 +15,31 @@ class AdminProblemRequest extends FormRequest
     }
 
     /**
-     * Filters for the pattern's problems index.
+     * Filters for the problem catalog index.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'problem_name' => ['nullable', 'string', 'max:150'],
+            'problem_name' => ['nullable', 'string','max:150'],
+            'difficulty' => ['nullable', 'in:easy,medium,hard'],
+            'pattern' => ['nullable', 'string', 'max:120'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'problem_name.max' => 'El título no puede superar los 150 caracteres.',
+            'difficulty.in' => 'La dificultad debe ser easy, medium o hard.',
+            'pattern.max' => 'El patrón no puede superar los 120 caracteres.',
+            'page.integer' => 'La página debe ser un número entero.',
+            'page.min' => 'La página debe ser mayor o igual que 1.',
         ];
     }
 

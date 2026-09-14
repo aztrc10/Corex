@@ -8,6 +8,7 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class StoreProblemRequest extends FormRequest
 {
@@ -26,6 +27,8 @@ class StoreProblemRequest extends FormRequest
             'url' => ['nullable', 'url', 'max:255'],
             'description' => ['nullable', 'string'],
             'difficulty' => ['nullable', 'in:easy,medium,hard'],
+            'pattern_ids' => ['required', 'array', 'min:1'],
+            'pattern_ids.*' => ['integer', 'distinct', Rule::exists('patterns', 'id')],
         ];
     }
 
@@ -54,6 +57,12 @@ class StoreProblemRequest extends FormRequest
             'problem_name.max' => 'El título no puede superar los 150 caracteres.',
             'url.url' => 'La URL no es válida.',
             'difficulty.in' => 'La dificultad debe ser easy, medium o hard.',
+            'pattern_ids.required' => 'Debes vincular el problema al menos a un patrón.',
+            'pattern_ids.array' => 'Los patrones deben enviarse como una lista.',
+            'pattern_ids.min' => 'Debes vincular el problema al menos a un patrón.',
+            'pattern_ids.*.integer' => 'Cada patrón debe identificarse por su ID.',
+            'pattern_ids.*.distinct' => 'No repitas el mismo patrón.',
+            'pattern_ids.*.exists' => 'Uno de los patrones seleccionados no existe.',
         ];
     }
 

@@ -23,7 +23,7 @@ class StorePatternRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'pattern_name' => ['required', 'string', 'max:100', Rule::unique(Pattern::class, 'name')],
+            'pattern_name' => ['required', 'string', 'min:8', 'max:100', Rule::unique(Pattern::class, 'name')],
             'tier' => ['required', 'integer', 'between:1,3'],
             'description' => ['nullable', 'string'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
@@ -54,6 +54,7 @@ class StorePatternRequest extends FormRequest
             'pattern_name.required' => 'El nombre del patrón es obligatorio.',
             'pattern_name.unique' => 'Ya existe un patrón con ese nombre.',
             'pattern_name.max' => 'El nombre no puede superar los 100 caracteres.',
+            'pattern_name.min' => 'El nombre es de minimo de 8 caracteres',
             'tier.required' => 'El tier es obligatorio.',
             'tier.between' => 'El tier debe ser 1, 2 o 3.',
         ];

@@ -73,7 +73,7 @@ it('treats a SQL injection payload as a literal problem filter', function (): vo
     $pattern = Pattern::factory()->create();
     $pattern->problems()->attach(Problem::factory()->count(3)->create());
 
-    $this->actingAs($admin)->getJson("/api/admin/patterns/{$pattern->id}/problems?problem_name=' OR '1'='1")
+    $this->actingAs($admin)->getJson("/api/admin/problems?pattern={$pattern->id}&problem_name=' OR '1'='1")
         ->assertOk()
         ->assertJsonCount(0, 'data');
 });

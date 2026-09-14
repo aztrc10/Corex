@@ -21,8 +21,8 @@ it('rejects unauthenticated access to every protected route', function (string $
     'patterns show' => ['get', '/api/admin/patterns/1'],
     'patterns update' => ['patch', '/api/admin/patterns/1'],
     'patterns destroy' => ['delete', '/api/admin/patterns/1'],
-    'problems index' => ['get', '/api/admin/patterns/1/problems'],
-    'problems store' => ['post', '/api/admin/patterns/1/problems'],
+    'problems index' => ['get', '/api/admin/problems'],
+    'problems store' => ['post', '/api/admin/problems'],
     'problems show' => ['get', '/api/admin/problems/1'],
     'problems update' => ['patch', '/api/admin/problems/1'],
     'problems destroy' => ['delete', '/api/admin/problems/1'],
@@ -48,8 +48,8 @@ it('forbids a regular user from every admin route', function (string $method, st
     'patterns show' => ['get', '/api/admin/patterns/1'],
     'patterns update' => ['patch', '/api/admin/patterns/1'],
     'patterns destroy' => ['delete', '/api/admin/patterns/1'],
-    'problems index' => ['get', '/api/admin/patterns/1/problems'],
-    'problems store' => ['post', '/api/admin/patterns/1/problems'],
+    'problems index' => ['get', '/api/admin/problems'],
+    'problems store' => ['post', '/api/admin/problems'],
     'problems show' => ['get', '/api/admin/problems/1'],
     'problems update' => ['patch', '/api/admin/problems/1'],
     'problems destroy' => ['delete', '/api/admin/problems/1'],
@@ -89,7 +89,7 @@ it('forbids an inactive admin on resolve-first actions of existing resources', f
 
     // These actions resolve the model first; with a real resource they reach the isActive() gate.
     $this->actingAs($admin)->getJson("/api/admin/patterns/{$pattern->id}")->assertStatus(403);
-    $this->actingAs($admin)->getJson("/api/admin/patterns/{$pattern->id}/problems")->assertStatus(403);
+    $this->actingAs($admin)->getJson('/api/admin/problems')->assertStatus(403);
     $this->actingAs($admin)->getJson("/api/admin/problems/{$problem->id}")->assertStatus(403);
 });
 

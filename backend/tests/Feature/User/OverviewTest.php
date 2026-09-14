@@ -15,8 +15,6 @@ it('returns zeroed metrics and no last pattern for a fresh user', function (): v
 
     $this->actingAs($user)->getJson('/api/user/overview')
         ->assertOk()
-        ->assertJsonPath('data.metrics.patterns_started', 0)
-        ->assertJsonPath('data.metrics.due_now', 0)
         ->assertJsonPath('data.metrics.total_reports', 0)
         ->assertJsonPath('data.last_practiced', null);
 });
@@ -27,7 +25,7 @@ it('summarizes the user metrics and their last practiced pattern', function (): 
     $problem = Problem::factory()->create();
     $pattern->problems()->attach($problem);
 
-    // An overdue state (due_now should count it) that is fragile.
+    // An overdue state that is fragile.
     PatternState::factory()->create([
         'user_id' => $user->id,
         'pattern_id' => $pattern->id,
@@ -44,8 +42,6 @@ it('summarizes the user metrics and their last practiced pattern', function (): 
 
     $this->actingAs($user)->getJson('/api/user/overview')
         ->assertOk()
-        ->assertJsonPath('data.metrics.patterns_started', 1)
-        ->assertJsonPath('data.metrics.due_now', 1)
         ->assertJsonPath('data.metrics.total_reports', 1)
         ->assertJsonPath('data.strength_breakdown.fragile', 1)
         ->assertJsonPath('data.last_practiced.pattern.id', $pattern->id)

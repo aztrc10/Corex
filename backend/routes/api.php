@@ -61,8 +61,8 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:admin'])->prefi
     Route::patch('/patterns/{pattern}', [AdminPatternController::class, 'update']);
     Route::delete('/patterns/{pattern}', [AdminPatternController::class, 'destroy']);
 
-    Route::get('/patterns/{pattern}/problems', [AdminProblemController::class, 'index']);
-    Route::post('/patterns/{pattern}/problems', [AdminProblemController::class, 'store']);
+    Route::get('/problems', [AdminProblemController::class, 'index']);
+    Route::post('/problems', [AdminProblemController::class, 'store']);
     Route::get('/problems/{problem}', [AdminProblemController::class, 'show']);
     Route::patch('/problems/{problem}', [AdminProblemController::class, 'update']);
     Route::delete('/problems/{problem}', [AdminProblemController::class, 'destroy']);
