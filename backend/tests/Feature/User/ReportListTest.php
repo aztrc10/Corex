@@ -91,3 +91,23 @@ it('validates the report filters', function (): void {
     $this->actingAs($this->user)->getJson('/api/user/reports?from=not-a-date')
         ->assertStatus(422)->assertJsonValidationErrors(['from']);
 });
+
+it('exposes the current retention of the pattern on the list and the detail', function (): void {
+    $report = makeReport($this->user, $this->pattern, $this->problem, 'solved');
+    // Reviewed exactly `stability` days ago, so retention sits at ~90%.
+    PatternState::factory()->create([
+        'user_id' => $this->user->id,
+        'pattern_id' => $this->pattern->id,
+        'state' => 'review',
+        'step' => null,
+        'stability' => 10.0,
+        'last_review' => now()->subDays(10),
+        'next_review_due' => now()->addDay(),
+    ]);
+
+    $list = $this->actingAs($this->user)->getJson('/api/user/reports')->assertOk();
+    $detail = $this->actingAs($this->user)->getJson("/api/user/reports/{$report->id}")->assertOk();
+
+    expect($list->json('data.0.pattern_state.retention'))->toEqualWithDelta(0.9, 0.01)
+        ->and($detail->json('data.pattern_state.retention'))->toEqualWithDelta(0.9, 0.01);
+});

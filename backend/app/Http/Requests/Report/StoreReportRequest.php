@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Report;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -50,12 +51,17 @@ class StoreReportRequest extends FormRequest
         });
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
             'problem_id.required' => 'El problema es obligatorio.',
+            'problem_id.integer' => 'El problema debe ser un identificador numérico.',
             'problem_id.exists' => 'El problema seleccionado no existe.',
             'pattern_id.required' => 'El patrón es obligatorio.',
+            'pattern_id.integer' => 'El patrón debe ser un identificador numérico.',
             'pattern_id.exists' => 'El patrón seleccionado no existe.',
             'result.required' => 'El resultado es obligatorio.',
             'result.in' => 'El resultado debe ser failed, hinted, solved o easy_solved.',

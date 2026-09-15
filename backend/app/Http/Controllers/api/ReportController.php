@@ -57,9 +57,10 @@ class ReportController extends Controller
                 'created_at' => '2026-09-08T00:00:00.000000Z',
                 'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy'],
                 'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
+                'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'retention' => 0.9, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
             ]],
             'links' => ['first' => '...', 'last' => '...', 'prev' => null, 'next' => null],
-            'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 1],
+            'meta' => ['current_page' => 1, 'from' => 1, 'last_page' => 1, 'per_page' => 20, 'to' => 1, 'total' => 1],
             'message' => 'Reports obtenidos correctamente.',
         ], 'Listado paginado')]
     )]
@@ -110,7 +111,7 @@ class ReportController extends Controller
             'created_at' => '2026-09-08T00:00:00.000000Z',
             'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy'],
             'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
-            'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
+            'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'retention' => 0.9, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
         ],
     ], 'Detalle')])]
     #[ScrambleResponse(status: 404, description: 'Report inexistente.', mediaType: 'application/problem+json', examples: [new Example([
@@ -129,7 +130,7 @@ class ReportController extends Controller
             : null;
 
         if (! $model) {
-            return $this->problem('El report solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            return $this->notFound('El report solicitado no existe.');
         }
 
         $model->setRelation(
@@ -180,7 +181,7 @@ class ReportController extends Controller
                 ],
             ], 'Reporte registrado'),
             new Example([
-                'message' => 'Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso es el 20 de septiembre de 2026.',
+                'message' => 'Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso sigue siendo el 20 de septiembre de 2026.',
                 'data' => [
                     'id' => 10,
                     'pattern_id' => 1,
@@ -320,15 +321,15 @@ class ReportController extends Controller
     }
 
     /**
-     * Build a standardized error response in application/problem+json.
+     * A 404 in application/problem+json.
      */
-    private function problem(string $detail, int $status, string $type): JsonResponse
+    private function notFound(string $detail): JsonResponse
     {
         return response()->json([
-            'type' => $type,
-            'title' => $status === 404 ? 'Recurso no encontrado' : 'Error',
-            'status' => $status,
+            'type' => self::NOT_FOUND_TYPE,
+            'title' => 'Recurso no encontrado',
+            'status' => 404,
             'detail' => $detail,
-        ], $status, ['Content-Type' => 'application/problem+json']);
+        ], 404, ['Content-Type' => 'application/problem+json']);
     }
 }

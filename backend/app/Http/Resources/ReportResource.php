@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Services\Fsrs\PatternStrength;
+use App\Services\Fsrs\Retrievability;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -40,6 +41,11 @@ class ReportResource extends JsonResource
                     'stability' => $this->currentPatternState->stability,
                     'difficulty' => $this->currentPatternState->difficulty,
                     'retrievability' => $this->currentPatternState->retrievability,
+                    'retention' => Retrievability::at(
+                        $this->currentPatternState->stability,
+                        $this->currentPatternState->last_review,
+                        now(),
+                    ),
                     'strength' => PatternStrength::for(
                         $this->currentPatternState->state,
                         $this->currentPatternState->stability,

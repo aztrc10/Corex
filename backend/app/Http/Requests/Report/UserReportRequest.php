@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Report;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -28,6 +29,9 @@ class UserReportRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
@@ -35,6 +39,7 @@ class UserReportRequest extends FormRequest
             'to.date' => 'La fecha final no es válida.',
             'to.after_or_equal' => 'La fecha final debe ser igual o posterior a la inicial.',
             'order.in' => 'El orden debe ser latest u oldest.',
+            'pattern_id.integer' => 'El patrón debe ser un identificador numérico.',
             'pattern_id.exists' => 'El patrón seleccionado no existe.',
             'result.in' => 'El resultado debe ser failed, hinted, solved o easy_solved.',
         ];
