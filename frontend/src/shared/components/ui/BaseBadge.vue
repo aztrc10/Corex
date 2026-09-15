@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    variant?: 'neutral' | 'primary' | 'danger' | 'success'
+    variant?: 'neutral' | 'primary' | 'danger' | 'success' | 'warning'
     shape?: 'square' | 'pill'
     icon?: string
     dot?: boolean
@@ -15,6 +15,7 @@ const variants: Record<string, string> = {
   primary: 'border-primary/30 bg-primary/10 text-primary-accent',
   danger: 'border-danger/40 bg-danger/10 text-danger',
   success: 'border-success/40 bg-success/10 text-success',
+  warning: 'border-warning/40 bg-warning/10 text-warning',
 }
 
 const dots: Record<string, string> = {
@@ -22,6 +23,7 @@ const dots: Record<string, string> = {
   primary: 'bg-telemetry-cyan',
   danger: 'bg-danger',
   success: 'bg-success',
+  warning: 'bg-warning',
 }
 </script>
 

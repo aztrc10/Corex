@@ -5,7 +5,7 @@ import BaseTable from '@/shared/components/data/BaseTable.vue'
 import type { TableColumn } from '@/shared/components/data/types'
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
-import { DIFFICULTY_LABEL } from '@/features/admin/types/admin'
+import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
 import type { Problem } from '@/features/admin/types/admin'
 import { toDisplayUrl } from '@/features/admin/utils/url'
 
@@ -40,7 +40,7 @@ const columns = computed<TableColumn[]>(() => [
     </template>
 
     <template #cell-difficulty="{ row }">
-      <BaseBadge v-if="row.difficulty">{{ DIFFICULTY_LABEL[row.difficulty] }}</BaseBadge>
+      <DifficultyBadge v-if="row.difficulty" :difficulty="row.difficulty" />
       <span v-else class="text-on-surface-variant">—</span>
     </template>
 

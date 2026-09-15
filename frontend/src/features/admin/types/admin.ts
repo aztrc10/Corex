@@ -74,9 +74,3 @@ export const DIFFICULTY_OPTIONS: { value: Difficulty; label: string }[] = [
   { value: 'medium', label: 'Media' },
   { value: 'hard', label: 'Difícil' },
 ]
-
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  easy: 'Fácil',
-  medium: 'Media',
-  hard: 'Difícil',
-}
