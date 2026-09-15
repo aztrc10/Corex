@@ -3,6 +3,7 @@
 use App\Models\Pattern;
 use App\Models\PatternState;
 use App\Models\Problem;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -377,4 +378,60 @@ it('lets FSRS run when the pattern is overdue', function (): void {
         ->assertJsonPath('meta.schedule_advanced', true);
 
     Http::assertSentCount(1);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Detail
+|--------------------------------------------------------------------------
+*/
+
+it('rejects unauthenticated access to a report', function (): void {
+    $this->getJson('/api/user/reports/1')->assertStatus(401);
+});
+
+it('shows a single report with its problem, pattern and current state', function (): void {
+    [$user, $pattern, $problem] = reportFixtures();
+
+    $report = Report::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => $problem->id,
+        'result' => 'solved',
+    ]);
+    PatternState::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'state' => 'review',
+    ]);
+
+    $this->actingAs($user)->getJson("/api/user/reports/{$report->id}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $report->id)
+        ->assertJsonPath('data.problem.id', $problem->id)
+        ->assertJsonPath('data.pattern.id', $pattern->id)
+        ->assertJsonPath('data.pattern_state.state', 'review');
+});
+
+it('returns 404 problem+json for a non-existent report', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->getJson('/api/user/reports/999999')
+        ->assertStatus(404)
+        ->assertJsonPath('type', 'https://corex.app/problems/not-found');
+});
+
+it('does not expose another user report', function (): void {
+    [$user, $pattern, $problem] = reportFixtures();
+    $other = User::factory()->create();
+
+    $report = Report::factory()->create([
+        'user_id' => $other->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => $problem->id,
+    ]);
+
+    $this->actingAs($user)->getJson("/api/user/reports/{$report->id}")
+        ->assertStatus(404)
+        ->assertJsonPath('type', 'https://corex.app/problems/not-found');
 });

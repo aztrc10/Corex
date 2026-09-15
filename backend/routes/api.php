@@ -39,6 +39,7 @@ Route::middleware(['auth:sanctum', 'throttle:api-private'])->prefix('/user')->gr
     Route::get('/overview', [UserOverviewController::class, 'userOverview']);
 
     Route::get('/reports', [ReportController::class, 'index']);
+    Route::get('/reports/{report}', [ReportController::class, 'show']);
     Route::post('/reports', [ReportController::class, 'store']);
 
     Route::get('/roadmap', [RoadmapController::class, 'index']);

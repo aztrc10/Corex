@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
-class ReportRequest extends FormRequest
+class UserReportRequest extends FormRequest
 {
     public function authorize(): bool
     {

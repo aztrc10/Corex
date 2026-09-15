@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Report\ReportRequest;
 use App\Http\Requests\Report\StoreReportRequest;
+use App\Http\Requests\Report\UserReportRequest;
 use App\Http\Resources\PatternStateResource;
 use App\Http\Resources\ReportResource;
 use App\Models\PatternState;
@@ -17,9 +17,11 @@ use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\PathParameter;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +33,8 @@ class ReportController extends Controller
      * is still recorded, but FSRS is not recalculated (reviews due sooner run normally).
      */
     private const COOLDOWN_HOURS = 12;
+
+    private const NOT_FOUND_TYPE = 'https://corex.app/problems/not-found';
 
     #[Endpoint(
         title: 'Listar mis reports',
@@ -59,7 +63,7 @@ class ReportController extends Controller
             'message' => 'Reports obtenidos correctamente.',
         ], 'Listado paginado')]
     )]
-    public function index(ReportRequest $request): AnonymousResourceCollection
+    public function index(UserReportRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
         $filters = $request->validated();
@@ -90,6 +94,55 @@ class ReportController extends Controller
 
         return ReportResource::collection($reports)
             ->additional(['message' => 'Reports obtenidos correctamente.']);
+    }
+
+    #[Endpoint(
+        title: 'Ver un report',
+        description: 'Detalle de un intento del usuario autenticado, con su problema, patrón y el estado FSRS actual del patrón.'
+    )]
+    #[PathParameter('report', 'ID del report.', example: 10)]
+    #[ScrambleResponse(status: 200, description: 'Detalle del report.', examples: [new Example([
+        'message' => 'Report obtenido correctamente.',
+        'data' => [
+            'id' => 10,
+            'result' => 'solved',
+            'review_duration' => 45000,
+            'created_at' => '2026-09-08T00:00:00.000000Z',
+            'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy'],
+            'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
+            'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
+        ],
+    ], 'Detalle')])]
+    #[ScrambleResponse(status: 404, description: 'Report inexistente.', mediaType: 'application/problem+json', examples: [new Example([
+        'type' => 'https://corex.app/problems/not-found', 'title' => 'Recurso no encontrado', 'status' => 404, 'detail' => 'El report solicitado no existe.',
+    ], 'No encontrado')])]
+    public function show(Request $request, string $report): JsonResponse
+    {
+        $user = $request->user();
+
+        $model = is_numeric($report)
+            ? Report::query()
+                ->where('user_id', $user->id)
+                ->whereKey($report)
+                ->with(['problem', 'pattern'])
+                ->first()
+            : null;
+
+        if (! $model) {
+            return $this->problem('El report solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+        }
+
+        $model->setRelation(
+            'currentPatternState',
+            PatternState::where('user_id', $user->id)
+                ->where('pattern_id', $model->pattern_id)
+                ->first(),
+        );
+
+        return response()->json([
+            'message' => 'Report obtenido correctamente.',
+            'data' => new ReportResource($model),
+        ]);
     }
 
     #[Endpoint(
@@ -264,5 +317,18 @@ class ReportController extends Controller
             'result' => $data['result'],
             'review_duration' => $data['review_duration'] ?? null,
         ]);
+    }
+
+    /**
+     * Build a standardized error response in application/problem+json.
+     */
+    private function problem(string $detail, int $status, string $type): JsonResponse
+    {
+        return response()->json([
+            'type' => $type,
+            'title' => $status === 404 ? 'Recurso no encontrado' : 'Error',
+            'status' => $status,
+            'detail' => $detail,
+        ], $status, ['Content-Type' => 'application/problem+json']);
     }
 }
