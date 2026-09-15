@@ -54,12 +54,13 @@ export const useAdminPatternsStore = defineStore('adminPatterns', {
       }
     },
 
-    /** Fetches every pattern once, for the filter and the link picker. */
+    /** Fetches patterns once, for the filter and the link picker (first page only —
+     * the backend paginates at a fixed size and does not accept per_page). */
     async loadOptions() {
       if (this.options.length > 0) return
 
       try {
-        const { data } = await patternService.list({ per_page: 100 })
+        const { data } = await patternService.list()
         this.options = data.data ?? []
       } catch {
         // A failed picker must not break the page it lives on.

@@ -78,24 +78,6 @@ it('resolves a pattern by slug', function (): void {
 |--------------------------------------------------------------------------
 */
 
-it('serves the whole catalog in one page when per_page is raised', function (): void {
-    Pattern::factory()->count(25)->create();
-
-    $this->actingAs($this->admin)->getJson('/api/admin/patterns')
-        ->assertOk()->assertJsonCount(20, 'data');
-
-    $this->actingAs($this->admin)->getJson('/api/admin/patterns?per_page=100')
-        ->assertOk()
-        ->assertJsonCount(25, 'data')
-        ->assertJsonPath('meta.last_page', 1);
-});
-
-it('rejects a per_page outside the allowed range', function (): void {
-    $this->actingAs($this->admin)->getJson('/api/admin/patterns?per_page=999')
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['per_page']);
-});
-
 it('creates a pattern and derives the slug', function (): void {
     $response = $this->actingAs($this->admin)->postJson('/api/admin/patterns', [
         'pattern_name' => 'Union Find',

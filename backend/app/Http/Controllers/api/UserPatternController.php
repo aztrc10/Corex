@@ -31,7 +31,6 @@ class UserPatternController extends Controller
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
     #[QueryParameter('tier', 'Filtra por tier (1, 2 o 3).', required: false, example: 1)]
     #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
-    #[QueryParameter('per_page', 'Patrones por página (1-100). Por defecto 20.', required: false, example: 100)]
     #[ScrambleResponse(
         status: 200,
         description: 'Patrones con problemas y progreso.',
@@ -58,8 +57,8 @@ class UserPatternController extends Controller
             ->when($filters['tier'] ?? null, fn ($query, $tier) => $query->where('tier', $tier))
             ->orderBy('tier')
             ->orderBy('sort_order')
-            ->paginate($filters['per_page'] ?? 20)
-            ->appends($request->only(['pattern_name', 'tier', 'per_page']));
+            ->paginate(20)
+            ->appends($request->only(['pattern_name', 'tier']));
 
         return PatternResource::collection($patterns)
             ->additional(['message' => 'Patrones obtenidos correctamente.']);

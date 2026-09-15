@@ -6,7 +6,6 @@ export interface PatternListParams {
   pattern_name?: string
   tier?: Tier
   page?: number
-  per_page?: number
 }
 
 export const list = (params: PatternListParams = {}) =>
