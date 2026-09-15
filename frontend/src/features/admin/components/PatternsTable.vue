@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
+
 import BaseTable from '@/shared/components/data/BaseTable.vue'
 import type { TableColumn } from '@/shared/components/data/types'
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
@@ -8,6 +10,8 @@ import type { Pattern } from '@/features/admin/types/admin'
 defineProps<{ patterns: Pattern[] }>()
 
 const emit = defineEmits<{ edit: [pattern: Pattern]; remove: [pattern: Pattern] }>()
+
+const router = useRouter()
 
 const columns: TableColumn[] = [
   { key: 'pattern_name', label: 'Nombre' },
@@ -41,6 +45,15 @@ const columns: TableColumn[] = [
 
     <template #cell-actions="{ row }">
       <div class="flex justify-end gap-2">
+        <BaseButton
+          icon-only
+          variant="ghost"
+          icon="bi-diagram-2"
+          :label="`Prerrequisitos de ${row.pattern_name}`"
+          @click="
+            router.push({ name: 'admin.pattern.prerequisites', params: { pattern: row.slug } })
+          "
+        />
         <BaseButton
           icon-only
           variant="ghost"

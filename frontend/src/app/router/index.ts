@@ -62,6 +62,12 @@ const routes = [
         props: true,
         component: () => import('@/features/admin/pages/AdminPatternProblemsPage.vue'),
       },
+      {
+        path: 'patterns/:pattern/prerequisites',
+        name: 'admin.pattern.prerequisites',
+        props: true,
+        component: () => import('@/features/admin/pages/AdminPatternPrerequisitesPage.vue'),
+      },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: { name: 'login' } },

@@ -17,10 +17,12 @@ const adminLinks = [
   { name: 'admin.problems', label: 'Problemas' },
 ]
 
-// The nested pattern-problems view belongs to the Problemas section.
-const activeNav = computed(() =>
-  route.name === 'admin.pattern.problems' ? 'admin.problems' : route.name,
-)
+// Nested views belong to the section of their parent resource.
+const NESTED_SECTION: Record<string, string> = {
+  'admin.pattern.problems': 'admin.problems',
+  'admin.pattern.prerequisites': 'admin.patterns',
+}
+const activeNav = computed(() => NESTED_SECTION[String(route.name)] ?? route.name)
 
 const ACTIVE = 'border-primary font-semibold text-primary'
 const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'

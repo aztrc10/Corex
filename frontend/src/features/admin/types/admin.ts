@@ -41,6 +41,11 @@ export interface ProblemPayload {
   difficulty?: Difficulty | null
 }
 
+/** Links a pattern to one prerequisite; the edge has no other fields. */
+export interface PrerequisitePayload {
+  prerequisite_pattern_id: number
+}
+
 /** Laravel paginator `meta`. `from`/`to` are null on an empty page. */
 export interface Pagination {
   current_page: number
