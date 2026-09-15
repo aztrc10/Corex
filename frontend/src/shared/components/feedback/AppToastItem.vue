@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
+
 import type { Toast } from '@/shared/composables/useToast'
 
 const props = defineProps<{ toast: Toast }>()
 const emit = defineEmits<{ dismiss: [] }>()
 
-const variants: Record<string, string> = {
-  success: 'border-success/40 bg-success/10 text-success',
-  danger: 'border-danger/40 bg-danger/10 text-danger',
-  info: 'border-primary/30 bg-primary/10 text-primary-accent',
+const bars: Record<string, string> = {
+  success: 'border-l-success',
+  danger: 'border-l-danger',
+  info: 'border-l-primary',
 }
+
 const icons: Record<string, string> = {
-  success: 'bi-check-circle',
-  danger: 'bi-exclamation-octagon',
-  info: 'bi-info-circle',
+  success: 'bi-check-circle text-success',
+  danger: 'bi-exclamation-octagon text-danger',
+  info: 'bi-info-circle text-primary',
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -29,15 +31,23 @@ onUnmounted(() => clearTimeout(timer))
 <template>
   <div
     role="status"
-    class="pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-md border px-4 py-3 text-xs shadow-lg"
-    :class="variants[toast.variant]"
+    class="pointer-events-auto flex w-80 max-w-[calc(100vw-2rem)] items-start gap-3 rounded-lg border border-l-3 border-hairline bg-surface px-3.5 py-3 text-on-surface shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
+    :class="bars[toast.variant]"
   >
-    <i :class="['bi', icons[toast.variant], 'mt-px shrink-0']" aria-hidden="true" />
-    <span class="flex-1">{{ toast.message }}</span>
+    <i
+      :class="['bi', icons[toast.variant], 'mt-px shrink-0 text-[0.8125rem]']"
+      aria-hidden="true"
+    />
+    <div class="min-w-0 flex-1">
+      <p class="text-[0.78125rem] font-semibold">{{ toast.message }}</p>
+      <p v-if="toast.detail" class="mt-0.5 text-[0.6875rem] text-on-surface-variant">
+        {{ toast.detail }}
+      </p>
+    </div>
     <button
       type="button"
       aria-label="Cerrar"
-      class="ml-1 shrink-0 opacity-70 transition hover:opacity-100"
+      class="mt-0.5 shrink-0 text-on-surface-variant transition hover:text-on-surface"
       @click="emit('dismiss')"
     >
       <i class="bi bi-x-lg text-[0.625rem]" aria-hidden="true" />
