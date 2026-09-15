@@ -1,14 +1,18 @@
+import type {
+  MemoryStrength,
+  PatternState,
+  PatternSummary,
+  ProblemDifficulty,
+  ReportResult,
+} from 'types/memory'
+
 export type AdminOverview = {
   active_users: number
   actual_patterns: number
   actual_problems: number
 }
 
-export type MemoryStrength = 'building' | 'fragile' | 'growing' | 'solid'
-
 export type StrengthBreakdown = Record<MemoryStrength, number>
-
-export type ReportResult = 'easy_solved' | 'solved' | 'hinted' | 'failed'
 
 export type ResultBreakdown = Record<ReportResult, number>
 
@@ -20,24 +24,6 @@ export type OverviewPattern = {
   tier: 1 | 2 | 3
   description: string | null
   sort_order: number | null
-  created_at: string
-  updated_at: string
-}
-
-/** Compact pattern shape used by the review queue and the last report. */
-export type PatternSummary = Pick<OverviewPattern, 'id' | 'pattern_name' | 'slug' | 'tier'>
-
-/** PatternStateResource: the user's FSRS memory state for one pattern. */
-export type PatternState = {
-  id: number
-  pattern_id: number
-  state: 'learning' | 'review' | 'relearning'
-  stability: number | null
-  difficulty: number | null
-  step: number | null
-  last_review: string | null
-  next_review_due: string | null
-  retrievability: number | null
   created_at: string
   updated_at: string
 }
@@ -97,7 +83,7 @@ export type LastReport = {
     problem_name: string
     slug: string
     url: string | null
-    difficulty: 'easy' | 'medium' | 'hard' | null
+    difficulty: ProblemDifficulty | null
   }
   pattern: PatternSummary
 }

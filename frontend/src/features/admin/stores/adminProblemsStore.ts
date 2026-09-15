@@ -3,14 +3,8 @@ import { defineStore } from 'pinia'
 import { normalizeApiError } from '@/shared/utils/http'
 import * as patternService from '@/features/admin/services/adminPatternService'
 import * as problemService from '@/features/admin/services/adminProblemService'
-import type {
-  Difficulty,
-  Pagination,
-  Pattern,
-  Problem,
-  ProblemPayload,
-} from '@/features/admin/types/admin'
-import type { Id, ValidationErrors } from 'types/api'
+import type { Difficulty, Pattern, Problem, ProblemPayload } from '@/features/admin/types/admin'
+import type { Id, PaginationMeta, ValidationErrors } from 'types/api'
 
 type Status = 'idle' | 'loading' | 'ok' | 'error'
 
@@ -32,7 +26,7 @@ export const useAdminProblemsStore = defineStore('adminProblems', {
     scope: 'catalog' as Scope,
     status: 'idle' as Status,
     items: [] as Problem[],
-    meta: null as Pagination | null,
+    meta: null as PaginationMeta | null,
     error: '',
     errorTitle: '',
     errorStatus: null as number | null,
@@ -107,7 +101,7 @@ export const useAdminProblemsStore = defineStore('adminProblems', {
           page: this.filters.page,
         })
         this.items = data.data ?? []
-        this.meta = (data.meta as unknown as Pagination) ?? null
+        this.meta = (data.meta as unknown as PaginationMeta) ?? null
         this.status = 'ok'
       } catch (error) {
         const normalized = normalizeApiError(

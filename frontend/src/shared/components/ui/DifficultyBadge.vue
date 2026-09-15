@@ -1,21 +1,17 @@
 <script setup lang="ts">
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
-
-type ProblemDifficulty = 'easy' | 'medium' | 'hard'
+import { DIFFICULTY_LABEL } from '@/shared/utils/memory'
+import type { ProblemDifficulty } from 'types/memory'
 
 withDefaults(defineProps<{ difficulty: ProblemDifficulty; shape?: 'square' | 'pill' }>(), {
   shape: 'square',
 })
 
-const DIFFICULTY = {
-  easy: { label: 'Fácil', variant: 'success' },
-  medium: { label: 'Media', variant: 'warning' },
-  hard: { label: 'Difícil', variant: 'danger' },
-} as const
+const VARIANT = { easy: 'success', medium: 'warning', hard: 'danger' } as const
 </script>
 
 <template>
-  <BaseBadge :variant="DIFFICULTY[difficulty].variant" :shape="shape">
-    {{ DIFFICULTY[difficulty].label }}
+  <BaseBadge :variant="VARIANT[difficulty]" :shape="shape">
+    {{ DIFFICULTY_LABEL[difficulty] }}
   </BaseBadge>
 </template>

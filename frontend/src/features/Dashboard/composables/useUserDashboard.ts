@@ -19,11 +19,9 @@ import {
   parseApiDate,
 } from '@/shared/utils/date'
 import { useDashboardStore } from '@/features/Dashboard/stores/dashboardStore'
-import type {
-  MemoryStrength,
-  PatternState,
-  ReportResult,
-} from '@/features/Dashboard/types/dashboard'
+import { percent, plural } from '@/shared/utils/format'
+import { RESULT_LABEL, STRENGTH_LABEL } from '@/shared/utils/memory'
+import type { MemoryStrength, ReportResult } from 'types/memory'
 
 const AT_RISK_RETENTION = 0.8
 const HEALTHY_RETENTION = 0.95
@@ -37,88 +35,19 @@ const CURVE_FLOOR_PADDING = 0.04
 /** The y axis floor snaps down to 5% steps (20 per unit). */
 const CURVE_FLOOR_STEPS = 20
 
-export const STATE_LABEL: Record<PatternState['state'], string> = {
-  learning: 'Aprendiendo',
-  review: 'Repaso',
-  relearning: 'Reaprendiendo',
-}
-
 // Key order is the segment order of the distribution bars.
-export const STRENGTH: Record<
-  MemoryStrength,
-  { label: string; variant: 'neutral' | 'danger' | 'primary' | 'success'; color: string }
-> = {
-  building: { label: 'En construcción', variant: 'neutral', color: chartColors.neutral },
-  fragile: { label: 'Frágil', variant: 'danger', color: chartColors.danger },
-  growing: { label: 'Creciendo', variant: 'primary', color: chartColors.series },
-  solid: { label: 'Sólido', variant: 'success', color: chartColors.success },
+const STRENGTH_COLOR: Record<MemoryStrength, string> = {
+  building: chartColors.neutral,
+  fragile: chartColors.danger,
+  growing: chartColors.series,
+  solid: chartColors.success,
 }
 
-export const RESULT: Record<
-  ReportResult,
-  { label: string; icon: string; tone: string; color: string }
-> = {
-  easy_solved: {
-    label: 'Fácil',
-    icon: 'bi-lightning-charge',
-    tone: 'bg-success/14 text-success',
-    color: chartColors.success,
-  },
-  solved: {
-    label: 'Resuelto',
-    icon: 'bi-check-lg',
-    tone: 'bg-success/14 text-success',
-    color: chartColors.series,
-  },
-  hinted: {
-    label: 'Con pista',
-    icon: 'bi-lightbulb',
-    tone: 'bg-on-surface/8 text-on-surface-variant',
-    color: chartColors.neutral,
-  },
-  failed: {
-    label: 'Fallido',
-    icon: 'bi-x-lg',
-    tone: 'bg-danger/12 text-danger',
-    color: chartColors.danger,
-  },
-}
-
-export function percent(value: number | null): string {
-  return value === null ? '—' : `${Math.round(value * 100)}%`
-}
-
-export function stabilityDays(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : `${value.toFixed(1)} d`
-}
-
-export function difficultyScore(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : value.toFixed(2)
-}
-
-/** Retention as a whole percentage (0–100), or undefined when unknown. */
-export function retentionPercent(value: number | null): number | undefined {
-  return value === null ? undefined : Math.round(value * 100)
-}
-
-/** "13:00" (minutes:seconds). */
-export function clock(ms: number | null): string {
-  if (ms === null) return '—'
-  const totalSeconds = Math.round(ms / 1000)
-
-  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`
-}
-
-/** "21 m 0 s" */
-export function duration(ms: number | null): string {
-  if (ms === null) return '—'
-  const totalSeconds = Math.round(ms / 1000)
-
-  return `${Math.floor(totalSeconds / 60)} m ${totalSeconds % 60} s`
-}
-
-export function plural(count: number, one: string, many: string): string {
-  return count === 1 ? one : many
+const RESULT_COLOR: Record<ReportResult, string> = {
+  easy_solved: chartColors.success,
+  solved: chartColors.series,
+  hinted: chartColors.neutral,
+  failed: chartColors.danger,
 }
 
 export function retentionColor(value: number | null): string {
@@ -338,11 +267,11 @@ export function useUserDashboard() {
     const breakdown = overview.value?.strength_breakdown
     if (!breakdown) return []
 
-    return (Object.keys(STRENGTH) as MemoryStrength[]).map((key) => ({
+    return (Object.keys(STRENGTH_COLOR) as MemoryStrength[]).map((key) => ({
       key,
-      label: STRENGTH[key].label,
+      label: STRENGTH_LABEL[key],
       value: breakdown[key],
-      color: STRENGTH[key].color,
+      color: STRENGTH_COLOR[key],
     }))
   })
 
@@ -368,11 +297,11 @@ export function useUserDashboard() {
     const breakdown = overview.value?.result_breakdown
     if (!breakdown) return []
 
-    return (Object.keys(RESULT) as ReportResult[]).map((key) => ({
+    return (Object.keys(RESULT_COLOR) as ReportResult[]).map((key) => ({
       key,
-      label: RESULT[key].label,
+      label: RESULT_LABEL[key],
       value: breakdown[key],
-      color: RESULT[key].color,
+      color: RESULT_COLOR[key],
     }))
   })
 

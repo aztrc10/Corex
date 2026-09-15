@@ -21,7 +21,8 @@ vi.mock('@/features/admin/services/adminProblemService', () => ({
 import * as patternService from '@/features/admin/services/adminPatternService'
 import * as problemService from '@/features/admin/services/adminProblemService'
 import { useAdminProblemsStore } from '@/features/admin/stores/adminProblemsStore'
-import type { Pagination, Pattern, Problem } from '@/features/admin/types/admin'
+import type { Pattern, Problem } from '@/features/admin/types/admin'
+import type { PaginationMeta } from 'types/api'
 
 type AnyMock = Mock<AnyMockFn>
 
@@ -50,7 +51,14 @@ const problem: Problem = {
   difficulty: 'easy',
 }
 
-const meta: Pagination = { current_page: 1, last_page: 1, per_page: 20, total: 1, from: 1, to: 1 }
+const meta: PaginationMeta = {
+  current_page: 1,
+  last_page: 1,
+  per_page: 20,
+  total: 1,
+  from: 1,
+  to: 1,
+}
 
 function apiError(status: number, data: Record<string, unknown>) {
   return { response: { status, data } }

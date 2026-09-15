@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
 import * as patternService from '@/features/admin/services/adminPatternService'
-import type { Pagination, Pattern, PatternPayload, Tier } from '@/features/admin/types/admin'
-import type { Id, ValidationErrors } from 'types/api'
+import type { Pattern, PatternPayload, Tier } from '@/features/admin/types/admin'
+import type { Id, PaginationMeta, ValidationErrors } from 'types/api'
 
 type Status = 'idle' | 'loading' | 'ok' | 'error'
 
@@ -17,7 +17,7 @@ export const useAdminPatternsStore = defineStore('adminPatterns', {
   state: () => ({
     status: 'idle' as Status,
     items: [] as Pattern[],
-    meta: null as Pagination | null,
+    meta: null as PaginationMeta | null,
     error: '',
     errorTitle: '',
     errorStatus: null as number | null,
@@ -43,7 +43,7 @@ export const useAdminPatternsStore = defineStore('adminPatterns', {
           page: this.filters.page,
         })
         this.items = data.data ?? []
-        this.meta = (data.meta as unknown as Pagination) ?? null
+        this.meta = (data.meta as unknown as PaginationMeta) ?? null
         this.status = 'ok'
       } catch (error) {
         const normalized = normalizeApiError(error, 'No se pudo cargar la lista de patrones.')

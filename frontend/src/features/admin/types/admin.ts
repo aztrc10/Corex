@@ -47,15 +47,6 @@ export interface PrerequisitePayload {
 }
 
 /** Laravel paginator `meta`. `from`/`to` are null on an empty page. */
-export interface Pagination {
-  current_page: number
-  last_page: number
-  per_page: number
-  total: number
-  from: number | null
-  to: number | null
-}
-
 export const TIER_OPTIONS: { value: Tier; label: string }[] = [
   { value: 1, label: 'Tier 1' },
   { value: 2, label: 'Tier 2' },

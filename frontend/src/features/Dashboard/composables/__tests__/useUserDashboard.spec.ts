@@ -1,14 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-import {
-  clock,
-  difficultyScore,
-  duration,
-  retentionPercent,
-  stabilityDays,
-  useUserDashboard,
-} from '@/features/Dashboard/composables/useUserDashboard'
+import { useUserDashboard } from '@/features/Dashboard/composables/useUserDashboard'
 import { useDashboardStore } from '@/features/Dashboard/stores/dashboardStore'
 import type { LastPracticed, UserOverview } from '@/features/Dashboard/types/dashboard'
 
@@ -165,22 +158,5 @@ describe('useUserDashboard', () => {
         label: 'baja a 88%',
       })
     })
-  })
-})
-
-describe('formatters', () => {
-  it('format durations, stability and difficulty', () => {
-    expect(clock(780_000)).toBe('13:00')
-    expect(duration(1_260_000)).toBe('21 m 0 s')
-    expect(stabilityDays(1.2931)).toBe('1.3 d')
-    expect(difficultyScore(5.1122)).toBe('5.11')
-    expect(retentionPercent(0.97)).toBe(97)
-  })
-
-  it('fall back when the value is missing', () => {
-    expect(clock(null)).toBe('—')
-    expect(stabilityDays(undefined)).toBe('—')
-    expect(difficultyScore(null)).toBe('—')
-    expect(retentionPercent(null)).toBeUndefined()
   })
 })

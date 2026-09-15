@@ -14,7 +14,8 @@ vi.mock('@/features/admin/services/adminPatternService', () => ({
 
 import * as patternService from '@/features/admin/services/adminPatternService'
 import { useAdminPatternsStore } from '@/features/admin/stores/adminPatternsStore'
-import type { Pagination, Pattern } from '@/features/admin/types/admin'
+import type { Pattern } from '@/features/admin/types/admin'
+import type { PaginationMeta } from 'types/api'
 
 type AnyMock = Mock<AnyMockFn>
 
@@ -35,7 +36,14 @@ const pattern: Pattern = {
   updated_at: '2026-09-05T00:00:00.000000Z',
 }
 
-const meta: Pagination = { current_page: 1, last_page: 1, per_page: 20, total: 1, from: 1, to: 1 }
+const meta: PaginationMeta = {
+  current_page: 1,
+  last_page: 1,
+  per_page: 20,
+  total: 1,
+  from: 1,
+  to: 1,
+}
 
 const page = (items = [pattern], pageMeta = meta) => ({ data: { data: items, meta: pageMeta } })
 

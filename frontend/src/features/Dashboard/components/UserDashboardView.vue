@@ -13,20 +13,19 @@ import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
 import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
+import MemoryStateBadge from '@/shared/components/ui/MemoryStateBadge.vue'
+import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
+import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import {
-  RESULT,
-  STATE_LABEL,
-  STRENGTH,
   clock,
   difficultyScore,
   duration,
   percent,
   plural,
-  retentionColor,
   retentionPercent,
   stabilityDays,
-  useUserDashboard,
-} from '@/features/Dashboard/composables/useUserDashboard'
+} from '@/shared/utils/format'
+import { retentionColor, useUserDashboard } from '@/features/Dashboard/composables/useUserDashboard'
 
 const {
   store,
@@ -153,9 +152,7 @@ onMounted(() => store.fetchUserOverview())
                 <span class="text-base font-bold tracking-tight">
                   {{ lastPracticed.pattern.pattern_name }}
                 </span>
-                <BaseBadge v-if="lastPracticed.state" shape="pill" icon="bi-arrow-repeat">
-                  {{ STATE_LABEL[lastPracticed.state.state] }}
-                </BaseBadge>
+                <MemoryStateBadge v-if="lastPracticed.state" :state="lastPracticed.state.state" />
               </div>
             </div>
             <div class="text-right">
@@ -243,16 +240,7 @@ onMounted(() => store.fetchUserOverview())
               />
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-2">
-              <span
-                class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-bold"
-                :class="RESULT[overview.last_report.result].tone"
-              >
-                <i
-                  :class="['bi', RESULT[overview.last_report.result].icon, 'text-xs']"
-                  aria-hidden="true"
-                />
-                {{ RESULT[overview.last_report.result].label }}
-              </span>
+              <ResultBadge :result="overview.last_report.result" />
               <span
                 v-if="overview.last_report.review_duration !== null"
                 class="tabular inline-flex items-center gap-1.5 rounded-md border border-hairline px-2.5 py-1.5 font-mono text-xs text-on-surface-variant"
@@ -266,14 +254,7 @@ onMounted(() => store.fetchUserOverview())
           <div class="mt-3.5 flex flex-col gap-2.5 border-t border-hairline px-4.5 py-3">
             <div class="flex items-center justify-between gap-3">
               <p class="field-label">Estado de tu memoria</p>
-              <BaseBadge
-                v-if="lastPracticed.strength"
-                :variant="STRENGTH[lastPracticed.strength].variant"
-                shape="pill"
-                dot
-              >
-                {{ STRENGTH[lastPracticed.strength].label }}
-              </BaseBadge>
+              <StrengthBadge v-if="lastPracticed.strength" :strength="lastPracticed.strength" />
             </div>
             <div class="flex items-center justify-between text-xs">
               <span class="text-on-surface-variant">Estabilidad</span>
