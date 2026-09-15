@@ -55,9 +55,19 @@ describe('dashboardStore', () => {
 
   it('unwraps the user overview with its real shape', async () => {
     const overview: UserOverview = {
-      metrics: { total_reports: 1 },
+      metrics: {
+        total_reports: 1,
+        reports_last_7_days: 1,
+        solved_without_hint: 1,
+        average_review_duration_ms: 401000,
+      },
       strength_breakdown: { building: 0, fragile: 1, growing: 0, solid: 0 },
+      reviews: { pending: 0, overdue: 0, due_this_week: 1 },
+      result_breakdown: { easy_solved: 0, solved: 1, hinted: 0, failed: 0 },
+      activity: [{ date: '2026-09-14', count: 1 }],
+      review_queue: [],
       last_practiced: null,
+      last_report: null,
     }
     getUserOverview.mockResolvedValue({ data: { data: overview } })
     const store = useDashboardStore()

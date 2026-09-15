@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue'
+import LogoutButton from '@/features/auth/components/LogoutButton.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const route = useRoute()
@@ -16,6 +17,11 @@ const adminLinks = [
   { name: 'admin.patterns', label: 'Patrones' },
   { name: 'admin.problems', label: 'Problemas' },
 ]
+
+// The user area only has its dashboard so far; more links arrive with those screens.
+const userLinks = [{ name: 'dashboard', label: 'Resumen' }]
+
+const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
 
 // Nested views belong to the section of their parent resource.
 const NESTED_SECTION: Record<string, string> = {
@@ -44,12 +50,11 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
           </RouterLink>
 
           <nav
-            v-if="isAdmin"
-            aria-label="Administración"
+            :aria-label="isAdmin ? 'Administración' : 'Navegación principal'"
             class="flex items-center gap-5 text-[0.8125rem]"
           >
             <RouterLink
-              v-for="link in adminLinks"
+              v-for="link in navLinks"
               :key="link.name"
               :to="{ name: link.name }"
               class="border-b-2 py-1.5 transition"
@@ -63,6 +68,7 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
         <div class="flex items-center gap-2.5">
           <BaseBadge v-if="isAdmin" shape="pill" icon="bi-shield-lock">Admin</BaseBadge>
           <ThemeToggle />
+          <LogoutButton />
         </div>
       </div>
     </header>

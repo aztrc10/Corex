@@ -7,7 +7,6 @@ import BaseStatCard from '@/shared/components/data/BaseStatCard.vue'
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
-import LogoutButton from '@/features/auth/components/LogoutButton.vue'
 import { useDashboardStore } from '@/features/Dashboard/stores/dashboardStore'
 
 const store = useDashboardStore()
@@ -17,11 +16,7 @@ onMounted(() => store.fetchAdminOverview())
 
 <template>
   <section class="flex flex-col gap-5">
-    <AppPageHeader title="Resumen del administrador">
-      <template #actions>
-        <LogoutButton />
-      </template>
-    </AppPageHeader>
+    <AppPageHeader title="Resumen del administrador" />
 
     <div
       v-if="store.loadingOverview || (!store.adminOverview && !store.error)"

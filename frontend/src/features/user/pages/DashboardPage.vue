@@ -25,7 +25,7 @@ const dashboardComponent = computed(() => {
 
 <template>
   <component :is="dashboardComponent" v-if="dashboardComponent" />
-  
+
   <div v-else class="flex justify-center items-center py-12">
     <p class="text-on-surface-variant">Cargando panel...</p>
   </div>
