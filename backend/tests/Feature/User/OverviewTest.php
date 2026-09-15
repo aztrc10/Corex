@@ -16,7 +16,16 @@ it('returns zeroed metrics and no last pattern for a fresh user', function (): v
     $this->actingAs($user)->getJson('/api/user/overview')
         ->assertOk()
         ->assertJsonPath('data.metrics.total_reports', 0)
-        ->assertJsonPath('data.last_practiced', null);
+        ->assertJsonPath('data.metrics.reports_last_7_days', 0)
+        ->assertJsonPath('data.metrics.solved_without_hint', 0)
+        ->assertJsonPath('data.metrics.average_review_duration_ms', null)
+        ->assertJsonPath('data.reviews', ['pending' => 0, 'overdue' => 0, 'due_this_week' => 0])
+        ->assertJsonPath('data.result_breakdown', ['easy_solved' => 0, 'solved' => 0, 'hinted' => 0, 'failed' => 0])
+        ->assertJsonCount(14, 'data.activity')
+        ->assertJsonPath('data.activity.13.count', 0)
+        ->assertJsonPath('data.review_queue', [])
+        ->assertJsonPath('data.last_practiced', null)
+        ->assertJsonPath('data.last_report', null);
 });
 
 it('summarizes the user metrics and their last practiced pattern', function (): void {
@@ -46,4 +55,106 @@ it('summarizes the user metrics and their last practiced pattern', function (): 
         ->assertJsonPath('data.strength_breakdown.fragile', 1)
         ->assertJsonPath('data.last_practiced.pattern.id', $pattern->id)
         ->assertJsonPath('data.last_practiced.state.state', 'review');
+});
+
+it('breaks reports down by result and counts those solved without a hint', function (): void {
+    $user = User::factory()->create();
+    foreach (['easy_solved', 'solved', 'hinted', 'failed', 'failed'] as $result) {
+        Report::factory()->result($result)->create(['user_id' => $user->id]);
+    }
+
+    $this->actingAs($user)->getJson('/api/user/overview')
+        ->assertOk()
+        ->assertJsonPath('data.result_breakdown', ['easy_solved' => 1, 'solved' => 1, 'hinted' => 1, 'failed' => 2])
+        ->assertJsonPath('data.metrics.total_reports', 5)
+        ->assertJsonPath('data.metrics.solved_without_hint', 2);
+});
+
+it('averages review duration over the last 30 days, skipping older and missing durations', function (): void {
+    $user = User::factory()->create();
+    Report::factory()->create(['user_id' => $user->id, 'review_duration' => 60000]);
+    Report::factory()->create(['user_id' => $user->id, 'review_duration' => 120000]);
+    Report::factory()->create(['user_id' => $user->id, 'review_duration' => null]);
+    Report::factory()->create(['user_id' => $user->id, 'review_duration' => 999999, 'created_at' => now()->subDays(40)]);
+
+    $this->actingAs($user)->getJson('/api/user/overview')
+        ->assertOk()
+        ->assertJsonPath('data.metrics.average_review_duration_ms', 90000)
+        ->assertJsonPath('data.metrics.reports_last_7_days', 3);
+});
+
+it('counts daily activity for the last 14 days, oldest first', function (): void {
+    $user = User::factory()->create();
+    Report::factory()->create(['user_id' => $user->id, 'created_at' => now()]);
+    Report::factory()->count(2)->create(['user_id' => $user->id, 'created_at' => now()->subDay()]);
+    Report::factory()->create(['user_id' => $user->id, 'created_at' => now()->subDays(20)]);
+
+    $response = $this->actingAs($user)->getJson('/api/user/overview')->assertOk();
+
+    expect(collect($response->json('data.activity'))->sum('count'))->toBe(3)
+        ->and($response->json('data.activity.13.count'))->toBe(1)
+        ->and($response->json('data.activity.12.count'))->toBe(2);
+});
+
+it('orders the review queue by due date with the current retention', function (): void {
+    $user = User::factory()->create();
+    $overdue = Pattern::factory()->create();
+    $upcoming = Pattern::factory()->create();
+
+    PatternState::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $upcoming->id,
+        'state' => 'review',
+        'step' => null,
+        'stability' => 20.0,
+        'last_review' => now(),
+        'next_review_due' => now()->addDays(5),
+    ]);
+    // Reviewed exactly `stability` days ago, so its retention sits at ~90%.
+    PatternState::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $overdue->id,
+        'state' => 'review',
+        'step' => null,
+        'stability' => 10.0,
+        'last_review' => now()->subDays(10),
+        'next_review_due' => now()->subDay(),
+    ]);
+
+    $response = $this->actingAs($user)->getJson('/api/user/overview')
+        ->assertOk()
+        ->assertJsonPath('data.review_queue.0.pattern.id', $overdue->id)
+        ->assertJsonPath('data.review_queue.1.pattern.id', $upcoming->id)
+        ->assertJsonPath('data.reviews', ['pending' => 1, 'overdue' => 1, 'due_this_week' => 2]);
+
+    expect($response->json('data.review_queue.0.retention'))->toEqualWithDelta(0.9, 0.01);
+});
+
+it('exposes the last report with its problem, attempt count and retention curve', function (): void {
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+    $problem = Problem::factory()->create(['title' => 'Two Sum', 'slug' => 'two-sum']);
+
+    PatternState::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'state' => 'review',
+        'step' => null,
+        'stability' => 10.0,
+        'last_review' => now()->subDays(2),
+        'next_review_due' => now()->addDays(8),
+    ]);
+    Report::factory()->create(['user_id' => $user->id, 'pattern_id' => $pattern->id, 'created_at' => now()->subDays(3)]);
+    Report::factory()->create(['user_id' => $user->id, 'pattern_id' => $pattern->id, 'problem_id' => $problem->id]);
+
+    $response = $this->actingAs($user)->getJson('/api/user/overview')
+        ->assertOk()
+        ->assertJsonPath('data.last_report.problem.problem_name', 'Two Sum')
+        ->assertJsonPath('data.last_practiced.attempts', 2)
+        ->assertJsonPath('data.last_practiced.strength', 'growing')
+        ->assertJsonPath('data.last_practiced.curve.desired_retention', 0.9)
+        ->assertJsonCount(16, 'data.last_practiced.curve.points');
+
+    expect($response->json('data.last_practiced.curve.points.0.retention'))->toEqual(1)
+        ->and($response->json('data.last_practiced.retention'))->toBeLessThan(1.0);
 });
