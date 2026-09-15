@@ -18,8 +18,11 @@ const adminLinks = [
   { name: 'admin.problems', label: 'Problemas' },
 ]
 
-// The user area only has its dashboard so far; more links arrive with those screens.
-const userLinks = [{ name: 'dashboard', label: 'Resumen' }]
+// Only the user screens that exist; Patrones and Problemas arrive with their own screens.
+const userLinks = [
+  { name: 'dashboard', label: 'Resumen' },
+  { name: 'reports', label: 'Reports' },
+]
 
 const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
 
@@ -27,6 +30,8 @@ const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
 const NESTED_SECTION: Record<string, string> = {
   'admin.pattern.problems': 'admin.problems',
   'admin.pattern.prerequisites': 'admin.patterns',
+  'reports.create': 'reports',
+  'reports.show': 'reports',
 }
 const activeNav = computed(() => NESTED_SECTION[String(route.name)] ?? route.name)
 

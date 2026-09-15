@@ -1,0 +1,349 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+
+import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
+import BaseButton from '@/shared/components/ui/BaseButton.vue'
+import BaseInput from '@/shared/components/ui/BaseInput.vue'
+import BaseRadioCards from '@/shared/components/ui/BaseRadioCards.vue'
+import type { RadioCardOption } from '@/shared/components/ui/types'
+import { formatDayMonthTime } from '@/shared/utils/date'
+import { clock, plural } from '@/shared/utils/format'
+import { DIFFICULTY_LABEL, RESULT_LABEL } from '@/shared/utils/memory'
+import ProblemPicker from '@/features/reports/components/ProblemPicker.vue'
+import { useReportFormStore } from '@/features/reports/stores/reportFormStore'
+import { useReportsStore } from '@/features/reports/stores/reportsStore'
+import type { ProblemOption } from '@/features/reports/types/reports'
+import { digitsOnly, durationError, toReviewDuration } from '@/features/reports/utils/duration'
+import type { ReportResult } from 'types/memory'
+
+const emit = defineEmits<{ cancel: [] }>()
+
+const form = useReportFormStore()
+const reports = useReportsStore()
+
+const RESULT_OPTIONS: RadioCardOption[] = [
+  {
+    value: 'easy_solved',
+    label: RESULT_LABEL.easy_solved,
+    description: 'Salió sin problema',
+    icon: 'bi-emoji-smile',
+  },
+  {
+    value: 'solved',
+    label: RESULT_LABEL.solved,
+    description: 'Con esfuerzo, pero solo',
+    icon: 'bi-check-lg',
+  },
+  {
+    value: 'hinted',
+    label: RESULT_LABEL.hinted,
+    description: 'Necesitaste ayuda',
+    icon: 'bi-lightbulb',
+  },
+  { value: 'failed', label: RESULT_LABEL.failed, description: 'No lo sacaste', icon: 'bi-x-lg' },
+]
+
+/** What to do about the first validation error, by the field the API attached it to. */
+const ERROR_HINT: Record<string, string> = {
+  problem_id: 'Revisa el problema y el patrón de los pasos 01 y 02.',
+  pattern_id: 'Elige uno de los patrones del paso 02.',
+  result: 'Marca cómo te fue en el paso 03.',
+  review_duration: 'Revisa la duración del paso 04.',
+}
+
+const problem = ref<ProblemOption | null>(null)
+const patternId = ref<number | null>(null)
+const result = ref<ReportResult | null>(null)
+const minutes = ref('')
+const seconds = ref('')
+// The attempt is stamped by the API when it arrives; this only tells the user which day it counts for.
+const now = new Date()
+
+function selectProblem(next: ProblemOption) {
+  problem.value = next
+  // A problem that belongs to a single pattern needs no choice.
+  patternId.value = next.patterns.length === 1 ? next.patterns[0]!.id : null
+}
+
+const patternOptions = computed<RadioCardOption[]>(
+  () =>
+    problem.value?.patterns.map((pattern) => ({
+      value: pattern.id,
+      label: pattern.pattern_name,
+      meta: `Tier ${pattern.tier}`,
+    })) ?? [],
+)
+
+const selectedPattern = computed(
+  () => problem.value?.patterns.find((pattern) => pattern.id === patternId.value) ?? null,
+)
+
+const durationProblem = computed(() => durationError(seconds.value))
+
+const reviewDuration = computed(() =>
+  durationProblem.value ? null : toReviewDuration(minutes.value, seconds.value),
+)
+
+const canSubmit = computed(
+  () =>
+    problem.value !== null &&
+    selectedPattern.value !== null &&
+    result.value !== null &&
+    !durationProblem.value,
+)
+
+const firstError = computed(() => {
+  const [field, messages] = Object.entries(form.fieldErrors)[0] ?? []
+  if (!field || !messages?.[0]) return null
+
+  return { message: messages[0], hint: ERROR_HINT[field] ?? '' }
+})
+
+/** Blocks anything but digits as it is typed; pasted text is cleaned by `digitsOnly`. */
+function allowDigitsOnly(event: InputEvent) {
+  if (event.data && /\D/.test(event.data)) event.preventDefault()
+}
+
+function fieldError(field: string): string {
+  return form.fieldErrors[field]?.[0] ?? ''
+}
+
+function submit() {
+  if (!problem.value || !selectedPattern.value || !result.value || durationProblem.value) return
+
+  form.submit(
+    {
+      problem_id: problem.value.id,
+      pattern_id: selectedPattern.value.id,
+      result: result.value,
+      review_duration: reviewDuration.value,
+    },
+    selectedPattern.value,
+  )
+}
+</script>
+
+<template>
+  <form
+    class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18.75rem]"
+    novalidate
+    @submit.prevent="submit"
+  >
+    <div class="flex min-w-0 flex-col gap-4">
+      <ProblemPicker
+        :problems="form.problems"
+        :meta="form.problemsMeta"
+        :filters="form.problemFilters"
+        :pattern-options="reports.patternOptions"
+        :status="form.problemsStatus"
+        :selected-id="problem?.id ?? null"
+        :error="fieldError('problem_id')"
+        @select="selectProblem"
+        @search="form.searchProblems($event)"
+      />
+
+      <section
+        class="rounded-lg border border-hairline bg-surface px-4.5 py-4"
+        aria-labelledby="pattern-step"
+      >
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 id="pattern-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
+            <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">02</span>
+            ¿Bajo qué patrón lo practicaste?
+          </h2>
+          <span v-if="problem" class="text-[0.6875rem] text-on-surface-variant">
+            Este problema tiene {{ problem.patterns.length }}
+            {{ plural(problem.patterns.length, 'patrón', 'patrones') }}
+          </span>
+        </div>
+        <p v-if="!problem" class="mt-3 text-xs text-on-surface-variant">
+          Primero elige un problema.
+        </p>
+        <BaseRadioCards
+          v-else
+          class="mt-3"
+          label="Patrón"
+          :options="patternOptions"
+          :model-value="patternId"
+          :error="fieldError('pattern_id')"
+          @update:model-value="patternId = Number($event)"
+        />
+      </section>
+
+      <div class="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_15.625rem]">
+        <section
+          class="rounded-lg border border-hairline bg-surface px-4.5 py-4"
+          aria-labelledby="result-step"
+        >
+          <h2 id="result-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
+            <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">03</span>
+            Resultado
+            <span class="text-[0.6875rem] font-normal text-danger">Obligatorio</span>
+          </h2>
+          <BaseRadioCards
+            class="mt-3"
+            label="Resultado"
+            layout="stacked"
+            :columns="4"
+            :options="RESULT_OPTIONS"
+            :model-value="result"
+            :error="fieldError('result')"
+            @update:model-value="result = $event as ReportResult"
+          />
+        </section>
+
+        <section
+          class="rounded-lg border border-hairline bg-surface px-4.5 py-4"
+          aria-labelledby="duration-step"
+        >
+          <h2 id="duration-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
+            <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">04</span>
+            Duración
+            <span class="text-[0.6875rem] font-normal text-on-surface-variant">Opcional</span>
+          </h2>
+          <div class="mt-3 flex items-end gap-2">
+            <BaseInput
+              id="report-minutes"
+              :model-value="minutes"
+              type="text"
+              label="Min"
+              placeholder="00"
+              inputmode="numeric"
+              maxlength="3"
+              mono
+              @beforeinput="allowDigitsOnly"
+              @update:model-value="minutes = digitsOnly($event)"
+            />
+            <span class="pb-2.5 font-mono text-on-surface-variant" aria-hidden="true">:</span>
+            <BaseInput
+              id="report-seconds"
+              :model-value="seconds"
+              type="text"
+              label="Seg"
+              placeholder="00"
+              inputmode="numeric"
+              maxlength="2"
+              mono
+              @beforeinput="allowDigitsOnly"
+              @update:model-value="seconds = digitsOnly($event)"
+            />
+          </div>
+          <p
+            class="mt-2 text-[0.6875rem]"
+            :class="
+              durationProblem || fieldError('review_duration')
+                ? 'text-danger'
+                : 'text-on-surface-variant'
+            "
+          >
+            {{
+              durationProblem ||
+              fieldError('review_duration') ||
+              'Déjalo vacío si no lo cronometraste.'
+            }}
+          </p>
+        </section>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <p class="text-xs text-on-surface-variant">
+          Se guardará como intento de hoy,
+          <span class="tabular font-mono">{{ formatDayMonthTime(now) }}</span
+          >.
+        </p>
+        <div class="flex items-center gap-2.5">
+          <BaseButton variant="ghost" @click="emit('cancel')">Cancelar</BaseButton>
+          <BaseButton
+            type="submit"
+            icon="bi-check2"
+            icon-position="leading"
+            :loading="form.saving"
+            :disabled="!canSubmit"
+          >
+            Registrar intento
+          </BaseButton>
+        </div>
+      </div>
+    </div>
+
+    <aside class="flex flex-col gap-4 lg:sticky lg:top-6">
+      <section
+        class="flex flex-col gap-2.75 rounded-lg border border-hairline bg-surface px-4 py-4"
+      >
+        <h2 class="field-label">Tu intento</h2>
+        <p class="text-[0.84375rem] leading-snug font-semibold">
+          {{ problem?.problem_name ?? 'Sin problema elegido' }}
+        </p>
+        <dl class="flex flex-col gap-2 text-[0.78125rem]">
+          <div class="flex justify-between gap-3">
+            <dt class="text-on-surface-variant">Dificultad</dt>
+            <dd>{{ problem?.difficulty ? DIFFICULTY_LABEL[problem.difficulty] : '—' }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-on-surface-variant">Patrón</dt>
+            <dd class="text-right" :class="selectedPattern ? '' : 'text-on-surface-variant'">
+              {{ selectedPattern?.pattern_name ?? 'Sin elegir' }}
+            </dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-on-surface-variant">Resultado</dt>
+            <dd :class="result ? '' : 'text-on-surface-variant'">
+              {{ result ? RESULT_LABEL[result] : 'Sin elegir' }}
+            </dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-on-surface-variant">Duración</dt>
+            <dd class="tabular font-mono">{{ clock(reviewDuration) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div
+        v-if="firstError"
+        role="alert"
+        class="flex gap-2.5 rounded-lg border border-danger/40 bg-danger/8 px-3.75 py-3.25"
+      >
+        <i
+          class="bi bi-exclamation-triangle-fill mt-0.5 text-[0.8125rem] text-danger"
+          aria-hidden="true"
+        />
+        <div>
+          <p class="text-[0.78125rem] font-semibold text-danger">{{ firstError.message }}</p>
+          <p v-if="firstError.hint" class="mt-1 text-[0.71875rem] text-on-surface-variant">
+            {{ firstError.hint }}
+          </p>
+        </div>
+      </div>
+
+      <div
+        v-if="form.serviceUnavailable"
+        role="alert"
+        class="flex gap-2.5 rounded-lg border border-hairline bg-surface px-3.75 py-3.25"
+      >
+        <i
+          class="bi bi-wifi-off mt-0.5 text-[0.8125rem] text-on-surface-variant"
+          aria-hidden="true"
+        />
+        <div>
+          <p class="text-[0.78125rem] font-semibold">No se guardó nada, inténtalo de nuevo</p>
+          <p class="mt-1 text-[0.71875rem] text-on-surface-variant">
+            El servicio no está disponible ahora mismo. Tu intento sigue en el formulario.
+          </p>
+          <BaseButton
+            class="mt-2.5"
+            variant="ghost"
+            size="sm"
+            icon="bi-arrow-clockwise"
+            icon-position="leading"
+            :loading="form.saving"
+            @click="submit"
+          >
+            Reintentar
+          </BaseButton>
+        </div>
+      </div>
+
+      <AlertMessage v-if="form.error" :message="form.error" icon="bi-exclamation-octagon" />
+    </aside>
+  </form>
+</template>

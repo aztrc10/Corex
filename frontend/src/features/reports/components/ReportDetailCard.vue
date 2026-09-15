@@ -1,0 +1,135 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
+import MemoryStateBadge from '@/shared/components/ui/MemoryStateBadge.vue'
+import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
+import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
+import { formatDayMonthTime, parseApiDate } from '@/shared/utils/date'
+import { clock, difficultyScore, percent } from '@/shared/utils/format'
+import type { ReportItem } from '@/features/reports/types/reports'
+
+const props = defineProps<{ report: ReportItem }>()
+
+const state = computed(() => props.report.pattern_state ?? null)
+const stability = computed(() => state.value?.stability?.toFixed(1) ?? '—')
+
+function dateTime(iso: string | null | undefined): string {
+  const date = parseApiDate(iso)
+
+  return date ? formatDayMonthTime(date) : '—'
+}
+</script>
+
+<template>
+  <article
+    class="mx-auto w-full max-w-[41.25rem] overflow-hidden rounded-xl border border-hairline bg-canvas"
+  >
+    <header class="border-b border-hairline bg-surface px-6 py-4.5">
+      <RouterLink
+        :to="{ name: 'reports' }"
+        class="inline-flex items-center gap-1.75 text-[0.71875rem] text-on-surface-variant transition hover:text-on-surface"
+      >
+        <i class="bi bi-chevron-left text-[0.5625rem]" aria-hidden="true" />
+        Historial
+      </RouterLink>
+      <div class="mt-2.75 flex flex-wrap items-start justify-between gap-5">
+        <div class="min-w-0">
+          <h1 class="text-[1.1875rem] leading-tight font-bold tracking-tight">
+            {{ report.problem.problem_name }}
+          </h1>
+          <div class="mt-1.75 flex flex-wrap items-center gap-2.25 text-xs text-on-surface-variant">
+            <DifficultyBadge
+              v-if="report.problem.difficulty"
+              :difficulty="report.problem.difficulty"
+              shape="pill"
+            />
+            <span>
+              {{ report.pattern.pattern_name }} ·
+              <span class="tabular font-mono">T{{ report.pattern.tier }}</span>
+            </span>
+            <a
+              v-if="report.problem.url"
+              :href="report.problem.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.25 text-primary-accent hover:underline"
+            >
+              Abrir problema
+              <i class="bi bi-box-arrow-up-right text-[0.5625rem]" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+        <div class="flex flex-col items-end gap-1.5">
+          <ResultBadge :result="report.result" />
+          <span class="tabular font-mono text-[0.71875rem] text-on-surface-variant">
+            {{ dateTime(report.created_at) }}
+          </span>
+          <span
+            v-if="report.review_duration !== null"
+            class="tabular font-mono text-[0.71875rem] text-on-surface-variant"
+          >
+            {{ clock(report.review_duration) }}
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <section class="flex flex-col gap-3 px-6 py-4.5" aria-labelledby="pattern-state-title">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="pattern-state-title" class="field-label">Estado actual del patrón</h2>
+        <span class="text-[0.71875rem] text-on-surface-variant">{{
+          report.pattern.pattern_name
+        }}</span>
+      </div>
+
+      <p v-if="!state" class="text-xs text-on-surface-variant">
+        Este patrón aún no tiene estado de memoria.
+      </p>
+      <template v-else>
+        <div class="flex flex-wrap items-center gap-2.25">
+          <StrengthBadge :strength="state.strength" />
+          <MemoryStateBadge :state="state.state" />
+        </div>
+        <dl class="grid grid-cols-3 overflow-hidden rounded-lg border border-hairline bg-surface">
+          <div class="border-r border-hairline px-3.75 py-3">
+            <dt class="field-label">Estabilidad</dt>
+            <dd class="tabular mt-1.25 font-mono text-[0.9375rem]">
+              {{ stability }} <span class="text-on-surface-variant">días</span>
+            </dd>
+          </div>
+          <div class="border-r border-hairline px-3.75 py-3">
+            <dt class="field-label">Dificultad</dt>
+            <dd class="tabular mt-1.25 font-mono text-[0.9375rem]">
+              {{ difficultyScore(state.difficulty) }}
+              <span class="text-on-surface-variant">/ 10</span>
+            </dd>
+          </div>
+          <div class="px-3.75 py-3">
+            <dt class="field-label">Retención</dt>
+            <dd class="tabular mt-1.25 font-mono text-[0.9375rem] text-telemetry-cyan">
+              {{ percent(state.retention) }}
+            </dd>
+          </div>
+        </dl>
+        <dl class="grid grid-cols-2 overflow-hidden rounded-lg border border-hairline bg-surface">
+          <div class="border-r border-hairline px-3.75 py-3">
+            <dt class="field-label">Último repaso</dt>
+            <dd class="tabular mt-1.25 font-mono text-[0.84375rem]">
+              {{ dateTime(state.last_review) }}
+            </dd>
+          </div>
+          <div class="px-3.75 py-3">
+            <dt class="field-label">Próximo repaso</dt>
+            <dd class="tabular mt-1.25 font-mono text-[0.84375rem]">
+              {{ dateTime(state.next_review_due) }}
+            </dd>
+          </div>
+        </dl>
+        <p class="text-[0.71875rem] leading-relaxed text-on-surface-variant">
+          Los valores son los del patrón hoy, no los del momento del intento.
+        </p>
+      </template>
+    </section>
+  </article>
+</template>

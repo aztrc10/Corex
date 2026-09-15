@@ -38,6 +38,22 @@ const routes = [
         name: 'dashboard',
         component: () => import('@/features/user/pages/DashboardPage.vue'),
       },
+      {
+        path: 'reports',
+        name: 'reports',
+        component: () => import('@/features/reports/pages/ReportHistoryPage.vue'),
+      },
+      {
+        path: 'reports/new',
+        name: 'reports.create',
+        component: () => import('@/features/reports/pages/ReportCreatePage.vue'),
+      },
+      {
+        path: 'reports/:report',
+        name: 'reports.show',
+        props: true,
+        component: () => import('@/features/reports/pages/ReportDetailPage.vue'),
+      },
     ],
   },
   {
