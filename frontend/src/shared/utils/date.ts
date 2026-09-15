@@ -1,0 +1,114 @@
+/**
+ * Date helpers for API timestamps. The API sends ISO 8601 UTC strings; everything here is shown in
+ * the browser's time zone. `timeZone` is only passed explicitly by tests.
+ */
+
+const MINUTE_MS = 60_000
+const HOUR_MS = 3_600_000
+const DAY_MS = 86_400_000
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+// ECMAScript only specifies millisecond precision; the API sends microseconds (`.000000Z`).
+const SUB_MILLISECOND_FRACTION = /(\.\d{3})\d+/
+
+interface LocalParts {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+}
+
+const partFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function localParts(date: Date, timeZone?: string): LocalParts {
+  const key = timeZone ?? ''
+  let formatter = partFormatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      hourCycle: 'h23',
+    })
+    partFormatters.set(key, formatter)
+  }
+
+  const parts = formatter.formatToParts(date)
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((item) => item.type === type)?.value ?? 0)
+
+  return {
+    year: part('year'),
+    month: part('month'),
+    day: part('day'),
+    // Some engines still render midnight as "24" with hourCycle h23.
+    hour: part('hour') % 24,
+    minute: part('minute'),
+  }
+}
+
+/** Parses an API timestamp; returns null when it is missing or invalid. */
+export function parseApiDate(iso: string | null | undefined): Date | null {
+  if (!iso) return null
+  const date = new Date(iso.replace(SUB_MILLISECOND_FRACTION, '$1'))
+
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** "14 sep" */
+export function formatDayMonth(date: Date, timeZone?: string): string {
+  const { day, month } = localParts(date, timeZone)
+
+  return `${day} ${MONTHS[month - 1]}`
+}
+
+/** "22:05" */
+export function formatTime(date: Date, timeZone?: string): string {
+  const { hour, minute } = localParts(date, timeZone)
+
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+/** "14 sep · 22:05" */
+export function formatDayMonthTime(date: Date, timeZone?: string): string {
+  return `${formatDayMonth(date, timeZone)} · ${formatTime(date, timeZone)}`
+}
+
+/** Whole calendar days between two instants, counted in local dates (not 24-hour blocks). */
+export function calendarDaysBetween(from: Date, to: Date, timeZone?: string): number {
+  const a = localParts(from, timeZone)
+  const b = localParts(to, timeZone)
+
+  return Math.round(
+    (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / DAY_MS,
+  )
+}
+
+export function isSameLocalDay(a: Date, b: Date, timeZone?: string): boolean {
+  return calendarDaysBetween(a, b, timeZone) === 0
+}
+
+/** "Vencido", "en 5 min", "hoy · 22:05", "mañana" or "en 3 días". */
+export function formatRelativeDue(due: Date, now: Date, timeZone?: string): string {
+  const remaining = due.getTime() - now.getTime()
+  if (remaining < 0) return 'Vencido'
+  if (remaining < HOUR_MS) return `en ${Math.max(1, Math.floor(remaining / MINUTE_MS))} min`
+
+  const days = calendarDaysBetween(now, due, timeZone)
+  if (days === 0) return `hoy · ${formatTime(due, timeZone)}`
+  if (days === 1) return 'mañana'
+
+  return `en ${days} días`
+}
+
+/** "hoy · 22:05" when the date falls today, otherwise "17 sep". */
+export function formatDueDate(due: Date, now: Date, timeZone?: string): string {
+  return isSameLocalDay(now, due, timeZone)
+    ? `hoy · ${formatTime(due, timeZone)}`
+    : formatDayMonth(due, timeZone)
+}

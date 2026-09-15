@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  calendarDaysBetween,
+  formatDayMonth,
+  formatDayMonthTime,
+  formatDueDate,
+  formatRelativeDue,
+  formatTime,
+  parseApiDate,
+} from '@/shared/utils/date'
+
+const TZ = 'America/Mexico_City'
+
+function at(iso: string): Date {
+  return parseApiDate(iso)!
+}
+
+describe('parseApiDate', () => {
+  it('parses API timestamps with microsecond precision as UTC', () => {
+    expect(parseApiDate('2026-09-15T04:00:29.000000Z')?.toISOString()).toBe(
+      '2026-09-15T04:00:29.000Z',
+    )
+    expect(parseApiDate('2026-09-15T04:00:29Z')?.toISOString()).toBe('2026-09-15T04:00:29.000Z')
+  })
+
+  it('returns null for missing or invalid values', () => {
+    expect(parseApiDate(null)).toBeNull()
+    expect(parseApiDate(undefined)).toBeNull()
+    expect(parseApiDate('')).toBeNull()
+    expect(parseApiDate('not-a-date')).toBeNull()
+  })
+})
+
+describe('formatters', () => {
+  it('shows a UTC timestamp in the local time zone', () => {
+    const lastReview = at('2026-09-15T04:00:29.000000Z')
+
+    expect(formatDayMonth(lastReview, TZ)).toBe('14 sep')
+    expect(formatTime(lastReview, TZ)).toBe('22:00')
+    expect(formatDayMonthTime(lastReview, TZ)).toBe('14 sep · 22:00')
+  })
+
+  it('counts calendar days in local dates, not 24-hour blocks', () => {
+    const lateEvening = at('2026-09-15T05:30:00Z') // 14 sep 23:30
+    const earlyMorning = at('2026-09-15T06:30:00Z') // 15 sep 00:30
+
+    expect(calendarDaysBetween(lateEvening, earlyMorning, TZ)).toBe(1)
+  })
+})
+
+describe('formatRelativeDue', () => {
+  const now = at('2026-09-15T04:00:29.000000Z') // 14 sep 22:00
+
+  it('counts minutes for a learning step that is minutes away', () => {
+    expect(formatRelativeDue(at('2026-09-15T04:05:59.000000Z'), now, TZ)).toBe('en 5 min')
+  })
+
+  it('shows the time when the review is later today', () => {
+    expect(formatRelativeDue(at('2026-09-15T05:30:00Z'), now, TZ)).toBe('hoy · 23:30')
+  })
+
+  it('says tomorrow across local midnight', () => {
+    expect(formatRelativeDue(at('2026-09-15T06:30:00Z'), now, TZ)).toBe('mañana')
+  })
+
+  it('counts calendar days for later reviews', () => {
+    const reportedAt = at('2026-09-15T03:54:00Z') // 14 sep 21:54
+    const due = at('2026-09-17T20:00:00Z') // 17 sep 14:00
+
+    expect(formatRelativeDue(due, reportedAt, TZ)).toBe('en 3 días')
+  })
+
+  it('flags reviews already past', () => {
+    expect(formatRelativeDue(at('2026-09-15T03:59:00Z'), now, TZ)).toBe('Vencido')
+  })
+})
+
+describe('formatDueDate', () => {
+  const now = at('2026-09-15T04:00:29Z')
+
+  it('adds the time when the date is today', () => {
+    expect(formatDueDate(at('2026-09-15T04:05:59Z'), now, TZ)).toBe('hoy · 22:05')
+  })
+
+  it('shows only the date otherwise', () => {
+    expect(formatDueDate(at('2026-09-17T20:00:00Z'), now, TZ)).toBe('17 sep')
+  })
+})

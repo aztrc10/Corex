@@ -37,6 +37,7 @@
   --color-danger: #ba1a1a;
   --color-on-danger: #ffffff;
   --color-success: #16a34a;
+  --color-warning: #b45309;
 
   /* Legacy app-* tokens remapped onto the role tokens so existing UI
      (layouts, Base*) adopts the Corex theme. */
@@ -82,6 +83,7 @@
   --color-danger: #ffb4ab;
   --color-on-danger: #0b1c30;
   --color-success: #10b981;
+  --color-warning: #fbbf24;
 
   --color-telemetry-cyan: #3b82f6;
 
@@ -90,7 +92,6 @@
 }
 
 html,
-
 body {
   min-height: 100vh;
 }
@@ -188,7 +189,44 @@ body {
   filter: drop-shadow(0 0 6px rgba(0, 102, 254, 0.45));
 }
 
+/* Chart entrances: the curve reveals left to right, meters fill from the left. */
+@keyframes chart-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+/* Ongoing, subtle: the projected (dashed) part of a curve drifts forward. */
+@keyframes chart-flow {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+@keyframes meter-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.chart-reveal {
+  animation: chart-reveal 0.9s ease-out both;
+}
+.chart-reveal [class*='linePath'] {
+  animation: chart-flow 1.4s linear infinite;
+}
+.meter-fill {
+  transform-origin: left;
+  animation: meter-fill 0.7s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .chart-reveal,
+  .chart-reveal [class*='linePath'],
+  .meter-fill {
+    animation: none;
+  }
   .fsrs-line {
     animation: none;
     stroke-dashoffset: 0;
@@ -227,12 +265,42 @@ body {
 
 /* Light theme scrim — subtle veil on the form side; glass-panels handle readability. */
 :root:not([data-theme='dark']) .auth-scrim {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(248, 249, 255, 0.50) 0%,
-      rgba(248, 249, 255, 0.20) 40%,
-      transparent 60%,
-      transparent 100%
-    );
+  background: linear-gradient(
+    90deg,
+    rgba(248, 249, 255, 0.5) 0%,
+    rgba(248, 249, 255, 0.2) 40%,
+    transparent 60%,
+    transparent 100%
+  );
+}
+
+/* ------------------------------ Unovis charts ------------------------------ */
+/* Unovis injects its --vis-* defaults on :root at runtime, after this stylesheet, so overrides on
+   :root lose. Declaring them on the chart wrapper wins through inheritance. The role tokens already
+   switch under [data-theme='dark'], so no dark block is needed. */
+.vis-chart {
+  --vis-font-family: var(--font-sans);
+  --vis-axis-font-family: var(--font-sans);
+  --vis-axis-tick-label-color: var(--color-on-surface-variant);
+  --vis-axis-tick-label-font-size: 10px;
+  --vis-axis-tick-label-weight: 500;
+  --vis-axis-label-color: var(--color-on-surface-variant);
+  --vis-axis-grid-color: color-mix(in srgb, var(--color-on-surface) 10%, transparent);
+  --vis-axis-domain-color: color-mix(in srgb, var(--color-on-surface) 10%, transparent);
+  --vis-axis-tick-color: color-mix(in srgb, var(--color-on-surface) 10%, transparent);
+  --vis-area-fill-opacity: 0.12;
+  /* Charts are static readouts: hover looks the same as rest. */
+  --vis-area-hover-fill-opacity: 0.12;
+  --vis-area-hover-stroke-width: 0px;
+  --vis-scatter-point-label-text-font-family: var(--font-sans);
+  --vis-scatter-point-label-text-font-size: 10px;
+  --vis-scatter-point-label-text-font-weight: 600;
+}
+
+/* Stacked segments separated by a 2px gap in the surface color. */
+.vis-chart-segmented {
+  --vis-stacked-bar-stroke-color: var(--color-surface);
+  --vis-stacked-bar-stroke-width: 2px;
+  --vis-stacked-bar-hover-stroke-color: var(--color-surface);
+  --vis-stacked-bar-hover-stroke-width: 2px;
 }
