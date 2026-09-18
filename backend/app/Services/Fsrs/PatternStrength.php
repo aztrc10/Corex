@@ -11,12 +11,12 @@ final class PatternStrength
     /**
      * Below this stability (in days), a "review" pattern is still fragile.
      */
-    private const FRAGILE_THRESHOLD_DAYS = 7.0;
+    public const FRAGILE_THRESHOLD_DAYS = 7.0;
 
     /**
      * At or above this stability (in days), a "review" pattern is solid.
      */
-    private const SOLID_THRESHOLD_DAYS = 21.0;
+    public const SOLID_THRESHOLD_DAYS = 21.0;
 
     public static function for(string $state, ?float $stability): string
     {

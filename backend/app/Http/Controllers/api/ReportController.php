@@ -170,6 +170,8 @@ class ReportController extends Controller
                     'last_review' => '2026-09-07T10:00:00.000000Z',
                     'next_review_due' => '2026-09-08T10:00:00.000000Z',
                     'retrievability' => 1.0,
+                    'retention' => 1.0,
+                    'strength' => 'fragile',
                 ],
                 'meta' => [
                     'schedule_advanced' => true,
@@ -192,6 +194,8 @@ class ReportController extends Controller
                     'last_review' => '2026-09-07T10:00:00.000000Z',
                     'next_review_due' => '2026-09-20T10:00:00.000000Z',
                     'retrievability' => 0.95,
+                    'retention' => 0.93,
+                    'strength' => 'fragile',
                 ],
                 'meta' => [
                     'schedule_advanced' => false,
