@@ -31,7 +31,7 @@ const routes = [
   {
     path: '/app',
     component: AppLayout,
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, role: 'user' },
     children: [
       {
         path: '',
@@ -76,9 +76,13 @@ const routes = [
   {
     path: '/admin',
     component: AppLayout,
-    meta: { requiresAuth: true, admin: true },
+    meta: { requiresAuth: true, role: 'admin' },
     children: [
-      { path: '', redirect: { name: 'dashboard' } },
+      {
+        path: '',
+        name: 'admin.dashboard',
+        component: () => import('@/features/admin/pages/AdminDashboardPage.vue'),
+      },
       {
         path: 'patterns',
         name: 'admin.patterns',

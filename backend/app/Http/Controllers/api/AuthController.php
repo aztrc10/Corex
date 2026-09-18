@@ -161,6 +161,17 @@ class AuthController extends Controller
         ], 'Credenciales inválidas')]
     )]
     #[ScrambleResponse(
+        status: 403,
+        description: 'La cuenta está desactivada; no se emite token.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/account-inactive',
+            'title' => 'Cuenta desactivada',
+            'status' => 403,
+            'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
+        ], 'Cuenta desactivada')]
+    )]
+    #[ScrambleResponse(
         status: 422,
         description: 'Error de validación del login.',
         mediaType: 'application/problem+json',
@@ -204,6 +215,20 @@ class AuthController extends Controller
                 'status' => 401,
                 'detail' => 'Las credenciales no son correctas.',
             ], Response::HTTP_UNAUTHORIZED, ['Content-Type' => 'application/problem+json']);
+        }
+
+        if (! $user->isActive()) {
+            Log::warning('auth.login_inactive', [
+                'user_id' => $user->id,
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json([
+                'type' => 'https://corex.app/problems/account-inactive',
+                'title' => 'Cuenta desactivada',
+                'status' => 403,
+                'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
+            ], Response::HTTP_FORBIDDEN, ['Content-Type' => 'application/problem+json']);
         }
 
         $user->forceFill([
@@ -250,8 +275,12 @@ class AuthController extends Controller
     #[ScrambleResponse(
         status: 401,
         description: 'El token no fue enviado o ya no es válido.',
+        mediaType: 'application/problem+json',
         examples: [new Example([
-            'message' => 'No autenticado.',
+            'type' => 'https://corex.app/problems/unauthenticated',
+            'title' => 'No autenticado',
+            'status' => 401,
+            'detail' => 'Tu sesión no es válida o expiró. Inicia sesión de nuevo.',
         ], 'Sin token válido')]
     )]
     public function logout(Request $request): JsonResponse
@@ -294,9 +323,24 @@ class AuthController extends Controller
     #[ScrambleResponse(
         status: 401,
         description: 'El token no fue enviado o ya no es válido.',
+        mediaType: 'application/problem+json',
         examples: [new Example([
-            'message' => 'No autenticado.',
+            'type' => 'https://corex.app/problems/unauthenticated',
+            'title' => 'No autenticado',
+            'status' => 401,
+            'detail' => 'Tu sesión no es válida o expiró. Inicia sesión de nuevo.',
         ], 'Sin token válido')]
+    )]
+    #[ScrambleResponse(
+        status: 403,
+        description: 'La cuenta está desactivada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/account-inactive',
+            'title' => 'Cuenta desactivada',
+            'status' => 403,
+            'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
+        ], 'Cuenta desactivada')]
     )]
     public function me(Request $request): JsonResponse
     {

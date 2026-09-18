@@ -6,12 +6,12 @@ export interface User {
   name: string
   username: string | null
   email: string
-  role: 'user' | 'admin'
+  role: UserRole
   last_login_at: string | null
   created_at: string
 }
 
-export type UserRole =  'admin' | 'user'
+export type UserRole = 'admin' | 'user'
 
 export interface RegisterPayload {
   name: string

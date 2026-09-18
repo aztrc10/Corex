@@ -7,10 +7,10 @@ import { authTokenStorage } from '@/shared/services/storage'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import type { User } from '@/features/auth/services/authService'
 
-type Meta = { requiresAuth?: boolean; guestOnly?: boolean; admin?: boolean }
+type Meta = { requiresAuth?: boolean; guestOnly?: boolean; role?: User['role'] }
 
 // Minimal `to` route stub: the guard only reads `matched[].meta`, `fullPath`.
-function route(meta: Meta, fullPath = '/app/dashboard'): RouteLocationNormalized {
+function route(meta: Meta, fullPath = '/app'): RouteLocationNormalized {
   return { matched: [{ meta }], meta, fullPath } as unknown as RouteLocationNormalized
 }
 
@@ -26,24 +26,43 @@ function user(role: User['role']): User {
   }
 }
 
-describe('authGuard (access control)', () => {
-  beforeEach(() => localStorage.clear())
+function signIn(role: User['role']) {
+  authTokenStorage.set('1|token')
+  useAuthStore().user = user(role)
+}
 
+const userShell: Meta = { requiresAuth: true, role: 'user' }
+const adminShell: Meta = { requiresAuth: true, role: 'admin' }
+
+beforeEach(() => {
+  localStorage.clear()
+  setActivePinia(createPinia())
+})
+
+describe('authGuard (session)', () => {
   it('blocks requiresAuth routes for anonymous visitors and keeps the redirect', () => {
-    expect(authGuard(route({ requiresAuth: true }, '/app/x'))).toEqual({
+    expect(authGuard(route(userShell, '/app/x'))).toEqual({
       name: 'login',
       query: { redirect: '/app/x' },
     })
   })
 
-  it('allows requiresAuth routes when a token is present', () => {
-    authTokenStorage.set('1|token')
+  it('allows requiresAuth routes for a resolved session', () => {
+    signIn('user')
     expect(authGuard(route({ requiresAuth: true }))).toBe(true)
   })
 
-  it('redirects authenticated visitors away from guestOnly routes', () => {
+  it('sends a token without a resolved user to login, keeping the redirect', () => {
     authTokenStorage.set('1|token')
-    expect(authGuard(route({ guestOnly: true }, '/auth/login'))).toEqual({ name: 'dashboard' })
+    expect(authGuard(route(adminShell, '/admin/patterns'))).toEqual({
+      name: 'login',
+      query: { redirect: '/admin/patterns' },
+    })
+  })
+
+  it('lets a token without a resolved user reach the login page instead of looping', () => {
+    authTokenStorage.set('1|token')
+    expect(authGuard(route({ guestOnly: true }, '/auth/login'))).toBe(true)
   })
 
   it('allows guestOnly routes for anonymous visitors', () => {
@@ -52,57 +71,41 @@ describe('authGuard (access control)', () => {
 
   it('allows public routes regardless of auth state', () => {
     expect(authGuard(route({}, '/'))).toBe(true)
-    authTokenStorage.set('1|token')
+    signIn('user')
     expect(authGuard(route({}, '/'))).toBe(true)
   })
 })
 
-describe('authGuard (admin routes)', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    setActivePinia(createPinia())
-  })
-
-  function signIn(role: User['role']) {
-    authTokenStorage.set('1|token')
-    useAuthStore().user = user(role)
-  }
-
-  it('lets an admin through', () => {
-    signIn('admin')
-    expect(authGuard(route({ requiresAuth: true, admin: true }, '/admin'))).toBe(true)
-  })
-
-  it('sends a signed-in non-admin to their own shell', () => {
+describe('authGuard (role separation)', () => {
+  it('lets a user into the user shell', () => {
     signIn('user')
-    expect(authGuard(route({ requiresAuth: true, admin: true }, '/admin'))).toEqual({
-      name: 'dashboard',
-    })
+    expect(authGuard(route(userShell, '/app/reports'))).toBe(true)
   })
 
-  it('still sends an anonymous visitor to login, keeping the redirect', () => {
-    expect(authGuard(route({ requiresAuth: true, admin: true }, '/admin/patterns'))).toEqual({
-      name: 'login',
-      query: { redirect: '/admin/patterns' },
-    })
+  it('lets an admin into the admin shell', () => {
+    signIn('admin')
+    expect(authGuard(route(adminShell, '/admin/patterns'))).toBe(true)
   })
 
-  it('lands an admin on the dashboard instead of a guestOnly route', () => {
+  it('sends an admin away from the user shell to the admin home', () => {
+    signIn('admin')
+    expect(authGuard(route(userShell, '/app/reports'))).toEqual({ name: 'admin.dashboard' })
+  })
+
+  it('sends a user away from the admin shell to the user home', () => {
+    signIn('user')
+    expect(authGuard(route(adminShell, '/admin/patterns'))).toEqual({ name: 'dashboard' })
+  })
+
+  it('lands an admin on the admin home instead of a guestOnly route', () => {
     signIn('admin')
     expect(authGuard(route({ guestOnly: true }, '/auth/login'))).toEqual({
-      name: 'dashboard',
+      name: 'admin.dashboard',
     })
   })
 
-  it('lands a non-admin on their shell instead of a guestOnly route', () => {
+  it('lands a user on the user home instead of a guestOnly route', () => {
     signIn('user')
     expect(authGuard(route({ guestOnly: true }, '/auth/login'))).toEqual({ name: 'dashboard' })
-  })
-
-  it('treats an unresolved session (token but no user) as non-admin', () => {
-    authTokenStorage.set('1|token')
-    expect(authGuard(route({ requiresAuth: true, admin: true }, '/admin'))).toEqual({
-      name: 'dashboard',
-    })
   })
 })

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 
-import { authTokenStorage } from '@/shared/services/storage'
-import { extractApiError } from '@/shared/utils/http'
+import { authTokenStorage, sessionNoticeStorage } from '@/shared/services/storage'
+import { extractApiError, isSessionRejected } from '@/shared/utils/http'
 import * as authService from '@/features/auth/services/authService'
 import type { LoginPayload, RegisterPayload, User } from '@/features/auth/services/authService'
 
@@ -36,6 +36,10 @@ export const useAuthStore = defineStore('auth', {
     clearError() {
       this.error = ''
     },
+    // Why the previous session ended, in the API's own words (read once).
+    takeSessionNotice(): string {
+      return sessionNoticeStorage.take() ?? ''
+    },
     async register(payload: RegisterPayload) {
       this.loading = true
       this.error = ''
@@ -64,15 +68,17 @@ export const useAuthStore = defineStore('auth', {
         this.loading = false
       }
     },
-    // Rehydrate on boot: resolve the user if a token exists, clear it on failure.
+    // Rehydrate on boot: resolve the user if a token exists. Only a session the API
+    // rejected clears the token; a transient failure (network, 5xx, 429) keeps it so a
+    // reload can restore the session without signing in again.
     async bootstrap() {
       if (!this.token) return
       try {
         const { data } = await authService.me()
         this.user = (data.data ?? null) as User | null
         if (!this.user) this.clearSession()
-      } catch {
-        this.clearSession()
+      } catch (error) {
+        if (isSessionRejected(error)) this.clearSession()
       }
     },
     async logout() {

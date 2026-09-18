@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { authTokenStorage } from '@/shared/services/storage'
+import { authTokenStorage, sessionNoticeStorage } from '@/shared/services/storage'
 import * as authService from '@/features/auth/services/authService'
 
 vi.mock('@/features/auth/services/authService')
@@ -20,8 +20,8 @@ const user = {
 // axios-shaped success: session token lives under meta.token, user under data.
 const sessionResponse = { data: { message: 'ok', data: user, meta: { token: '1|token' } } }
 
-function axiosError(status: number) {
-  return { response: { status, data: { detail: 'nope' } } }
+function axiosError(status: number, type?: string) {
+  return { response: { status, data: { type, detail: 'nope' } } }
 }
 
 beforeEach(() => {
@@ -116,7 +116,7 @@ describe('authStore — logout & bootstrap', () => {
     expect(authService.me).toHaveBeenCalledOnce()
   })
 
-  it('bootstrap clears a stale token when /me fails', async () => {
+  it('bootstrap clears a stale token when /me answers 401', async () => {
     authTokenStorage.set('1|stale')
     vi.mocked(authService.me).mockRejectedValue(axiosError(401))
     const store = useAuthStore()
@@ -125,6 +125,41 @@ describe('authStore — logout & bootstrap', () => {
 
     expect(store.user).toBeNull()
     expect(authTokenStorage.get()).toBeNull()
+  })
+
+  it('bootstrap clears the token of a deactivated account', async () => {
+    authTokenStorage.set('1|token')
+    vi.mocked(authService.me).mockRejectedValue(
+      axiosError(403, 'https://corex.app/problems/account-inactive'),
+    )
+    const store = useAuthStore()
+
+    await store.bootstrap()
+
+    expect(authTokenStorage.get()).toBeNull()
+  })
+
+  it.each([
+    ['a network error', { message: 'Network Error' }],
+    ['a server error', axiosError(500)],
+    ['a rate limit', axiosError(429, 'https://corex.app/problems/rate-limit-exceeded')],
+  ])('bootstrap keeps the token after %s so a reload can restore the session', async (_, error) => {
+    authTokenStorage.set('1|token')
+    vi.mocked(authService.me).mockRejectedValue(error)
+    const store = useAuthStore()
+
+    await store.bootstrap()
+
+    expect(store.user).toBeNull()
+    expect(authTokenStorage.get()).toBe('1|token')
+  })
+
+  it('hands over the reason the previous session ended exactly once', () => {
+    sessionNoticeStorage.set('Tu sesión no es válida o expiró. Inicia sesión de nuevo.')
+    const store = useAuthStore()
+
+    expect(store.takeSessionNotice()).toBe('Tu sesión no es válida o expiró. Inicia sesión de nuevo.')
+    expect(store.takeSessionNotice()).toBe('')
   })
 
   it('bootstrap does nothing without a token', async () => {

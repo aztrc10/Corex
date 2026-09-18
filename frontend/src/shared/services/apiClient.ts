@@ -1,7 +1,8 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
 import type { ApiResourceResponse, ValidationErrors } from 'types/api'
-import { authTokenStorage } from './storage'
+import { extractApiError, isSessionRejected } from '@/shared/utils/http'
+import { authTokenStorage, sessionNoticeStorage } from './storage'
 
 type ApiErrorBody = ApiResourceResponse<unknown> & { errors?: ValidationErrors }
 
@@ -30,10 +31,11 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorBody>) => {
-    if (error.response?.status === 401) {
+    if (isSessionRejected(error)) {
       authTokenStorage.clear()
 
       if (!window.location.pathname.startsWith('/auth/')) {
+        sessionNoticeStorage.set(extractApiError(error))
         const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`)
         window.location.href = `/auth/login?redirect=${redirect}`
       }

@@ -66,6 +66,8 @@ class ReportController extends Controller
     )]
     public function index(UserReportRequest $request): AnonymousResourceCollection
     {
+        $this->authorize('viewAnyReport', Report::class);
+
         $user = $request->user();
         $filters = $request->validated();
         $order = ($filters['order'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
@@ -119,6 +121,8 @@ class ReportController extends Controller
     ], 'No encontrado')])]
     public function show(Request $request, string $report): JsonResponse
     {
+        $this->authorize('viewReport', Report::class);
+
         $user = $request->user();
 
         $model = is_numeric($report)
@@ -233,6 +237,8 @@ class ReportController extends Controller
     )]
     public function store(StoreReportRequest $request, FsrsClient $fsrs): JsonResponse
     {
+        $this->authorize('createReport', Report::class);
+
         $data = $request->validated();
         $user = $request->user();
         $now = now();

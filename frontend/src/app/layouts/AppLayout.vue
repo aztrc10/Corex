@@ -6,6 +6,7 @@ import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue'
 import LogoutButton from '@/features/auth/components/LogoutButton.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { homeRouteFor } from '@/app/router/guards'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -13,7 +14,7 @@ const auth = useAuthStore()
 const isAdmin = computed(() => auth.user?.role === 'admin')
 
 const adminLinks = [
-  { name: 'dashboard', label: 'Resumen' },
+  { name: 'admin.dashboard', label: 'Resumen' },
   { name: 'admin.patterns', label: 'Patrones' },
   { name: 'admin.problems', label: 'Problemas' },
 ]
@@ -26,6 +27,7 @@ const userLinks = [
 ]
 
 const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
+const homeRoute = computed(() => homeRouteFor(auth.user?.role ?? null))
 
 // Nested views belong to the section of their parent resource.
 const NESTED_SECTION: Record<string, string> = {
@@ -50,7 +52,7 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
       >
         <div class="flex items-center gap-6">
           <RouterLink
-            :to="{ name: 'dashboard' }"
+            :to="homeRoute"
             class="flex items-center gap-2.5 text-[1.0625rem] font-bold tracking-tight"
           >
             <img src="/media/logo.png" alt="Corex" class="h-8.5 w-8.5 rounded-md" />

@@ -2,6 +2,7 @@ type ValidationErrors = Record<string, string[]>
 
 type NormalizedApiError = {
   status: number | null
+  type: string | null
   title: string
   detail: string
   fields: ValidationErrors
@@ -15,6 +16,7 @@ interface ApiErrorLike {
     status?: number
     headers?: Record<string, string>
     data?: {
+      type?: string
       message?: string
       title?: string
       error?: string
@@ -50,6 +52,7 @@ export function normalizeApiError(
 
   return {
     status: err.response?.status ?? null,
+    type: data.type ?? null,
     title: data.title || data.message || data.error || fallback,
     detail: data.detail || data.message || firstFieldError(fields) || err.message || fallback,
     fields,
@@ -63,4 +66,15 @@ export function extractApiError(error: unknown, fallback = 'Ocurrió un error in
 
 export function extractValidationErrors(error: unknown): ValidationErrors {
   return normalizeApiError(error).fields
+}
+
+/**
+ * True when the API refused the session itself: an invalid/expired token (401)
+ * or a deactivated account (403 `account-inactive`). Other failures — network,
+ * 5xx, 429, a plain 403 — leave the session untouched.
+ */
+export function isSessionRejected(error: unknown): boolean {
+  const { status, type } = normalizeApiError(error)
+
+  return status === 401 || (status === 403 && Boolean(type?.endsWith('/account-inactive')))
 }

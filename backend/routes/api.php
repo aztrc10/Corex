@@ -31,12 +31,12 @@ Route::prefix('/auth')->group(function () {
 
     Route::middleware(['auth:sanctum', 'throttle:api-private'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
-        Route::get('/me', [AuthController::class, 'me']);
+        Route::get('/me', [AuthController::class, 'me'])->middleware('role:user,admin');
     });
 });
 
 // === User Zone ===
-Route::middleware(['auth:sanctum', 'throttle:api-private'])->prefix('/user')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:user'])->prefix('/user')->group(function () {
     Route::get('/overview', [UserOverviewController::class, 'userOverview']);
 
     Route::get('/reports', [ReportController::class, 'index']);

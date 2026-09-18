@@ -11,10 +11,19 @@ use App\Models\User;
 */
 
 it('rejects unauthenticated access to every protected route', function (string $method, string $uri): void {
-    $this->json($method, $uri)->assertStatus(401);
+    $this->json($method, $uri)
+        ->assertStatus(401)
+        ->assertJsonPath('type', 'https://corex.app/problems/unauthenticated')
+        ->assertHeader('Content-Type', 'application/problem+json');
 })->with([
     'auth logout' => ['post', '/api/auth/logout'],
     'auth me' => ['get', '/api/auth/me'],
+    'user overview' => ['get', '/api/user/overview'],
+    'user reports index' => ['get', '/api/user/reports'],
+    'user reports store' => ['post', '/api/user/reports'],
+    'user reports show' => ['get', '/api/user/reports/1'],
+    'user patterns index' => ['get', '/api/user/patterns'],
+    'user schedule' => ['get', '/api/user/schedule'],
     'overview' => ['get', '/api/admin/overview'],
     'patterns index' => ['get', '/api/admin/patterns'],
     'patterns store' => ['post', '/api/admin/patterns'],
@@ -27,6 +36,13 @@ it('rejects unauthenticated access to every protected route', function (string $
     'problems update' => ['patch', '/api/admin/problems/1'],
     'problems destroy' => ['delete', '/api/admin/problems/1'],
 ]);
+
+it('returns 401 problem+json when the client sends no Accept header', function (): void {
+    $this->get('/api/user/overview')
+        ->assertStatus(401)
+        ->assertJsonPath('type', 'https://corex.app/problems/unauthenticated')
+        ->assertHeader('Content-Type', 'application/problem+json');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -57,14 +73,74 @@ it('forbids a regular user from every admin route', function (string $method, st
 
 /*
 |--------------------------------------------------------------------------
-| Inactive admin → 403 (blocked at the policy via isActive())
+| Admin → 403 (problem+json) on every user route (blocked at middleware)
 |--------------------------------------------------------------------------
-| The role:admin middleware only checks hasRole(), so an inactive admin passes
-| it; the isActive() gate lives in the policies. These cover both code paths:
-| authorize-first actions (overview, index) and resolve-first actions (show).
 */
 
-it('forbids an inactive admin on authorize-first read actions', function (string $method, string $uri): void {
+it('forbids an admin from every user route', function (string $method, string $uri): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->json($method, $uri)
+        ->assertStatus(403)
+        ->assertJsonPath('type', 'https://corex.app/problems/forbidden')
+        ->assertHeader('Content-Type', 'application/problem+json');
+})->with([
+    'overview' => ['get', '/api/user/overview'],
+    'reports index' => ['get', '/api/user/reports'],
+    'reports show' => ['get', '/api/user/reports/1'],
+    'reports store' => ['post', '/api/user/reports'],
+    'roadmap' => ['get', '/api/user/roadmap'],
+    'schedule' => ['get', '/api/user/schedule'],
+    'patterns index' => ['get', '/api/user/patterns'],
+    'patterns show' => ['get', '/api/user/patterns/1'],
+    'patterns progress' => ['get', '/api/user/patterns/1/progress'],
+    'tiers' => ['get', '/api/user/tiers'],
+    'problems index' => ['get', '/api/user/problems'],
+    'problems show' => ['get', '/api/user/problems/1'],
+]);
+
+/*
+|--------------------------------------------------------------------------
+| Inactive account → 403 account-inactive (blocked at the role middleware)
+|--------------------------------------------------------------------------
+| EnsureUserHasRole refuses a deactivated account before checking its role, so it
+| is stopped before any FormRequest or model resolution. The policies keep their
+| own isActive() check as defense in depth.
+*/
+
+it('forbids an inactive user from the user zone and /auth/me', function (string $uri): void {
+    $user = User::factory()->create(['is_active' => false]);
+
+    $this->actingAs($user)->getJson($uri)
+        ->assertStatus(403)
+        ->assertJsonPath('type', 'https://corex.app/problems/account-inactive')
+        ->assertHeader('Content-Type', 'application/problem+json');
+})->with([
+    'user overview' => '/api/user/overview',
+    'auth me' => '/api/auth/me',
+]);
+
+it('lets an inactive user log out to revoke their token', function (): void {
+    $user = User::factory()->create(['is_active' => false]);
+    $token = $user->createToken('auth')->plainTextToken;
+
+    $this->withToken($token)->postJson('/api/auth/logout')->assertOk();
+
+    expect($user->tokens()->count())->toBe(0);
+});
+
+it('forbids an inactive admin before validation and lookup run', function (): void {
+    $admin = User::factory()->admin()->create(['is_active' => false]);
+
+    $this->actingAs($admin)->postJson('/api/admin/patterns', [])
+        ->assertStatus(403)
+        ->assertJsonPath('type', 'https://corex.app/problems/account-inactive');
+    $this->actingAs($admin)->getJson('/api/admin/patterns/999999')
+        ->assertStatus(403)
+        ->assertJsonPath('type', 'https://corex.app/problems/account-inactive');
+});
+
+it('forbids an inactive admin on admin read actions', function (string $method, string $uri): void {
     $admin = User::factory()->admin()->create(['is_active' => false]);
 
     $this->actingAs($admin)->json($method, $uri)->assertStatus(403);
@@ -76,18 +152,16 @@ it('forbids an inactive admin on authorize-first read actions', function (string
 it('forbids an inactive admin from storing a pattern with a valid payload', function (): void {
     $admin = User::factory()->admin()->create(['is_active' => false]);
 
-    // A valid body passes FormRequest validation so the request reaches the isActive() gate.
     $this->actingAs($admin)->postJson('/api/admin/patterns', ['pattern_name' => 'Union Find', 'tier' => 3])
         ->assertStatus(403);
 });
 
-it('forbids an inactive admin on resolve-first actions of existing resources', function (): void {
+it('forbids an inactive admin on existing admin resources', function (): void {
     $admin = User::factory()->admin()->create(['is_active' => false]);
     $pattern = Pattern::factory()->create();
     $problem = Problem::factory()->create();
     $pattern->problems()->attach($problem);
 
-    // These actions resolve the model first; with a real resource they reach the isActive() gate.
     $this->actingAs($admin)->getJson("/api/admin/patterns/{$pattern->id}")->assertStatus(403);
     $this->actingAs($admin)->getJson('/api/admin/problems')->assertStatus(403);
     $this->actingAs($admin)->getJson("/api/admin/problems/{$problem->id}")->assertStatus(403);

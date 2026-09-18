@@ -24,7 +24,10 @@ const fieldErrors = ref<Record<string, string[]>>({})
 const notice = ref('')
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
-onMounted(() => store.clearError())
+onMounted(() => {
+  store.clearError()
+  notice.value = store.takeSessionNotice()
+})
 onUnmounted(() => {
   clearTimeout(noticeTimer)
   store.clearError()
@@ -53,6 +56,7 @@ function clearFieldError(field: string) {
 
 async function submit() {
   fieldErrors.value = {}
+  notice.value = ''
   try {
     await store.login({ email: form.email, password: form.password, remember: form.remember })
     router.push(safeInternalRedirect(route.query.redirect) ?? { name: 'dashboard' })

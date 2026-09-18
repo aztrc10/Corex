@@ -138,6 +138,22 @@ it('rejects login with non-existent email', function (): void {
 |--------------------------------------------------------------------------
 */
 
+it('rejects login for a deactivated account with 403 and issues no token', function (): void {
+    $user = User::factory()->create([
+        'email' => 'inactive@example.com',
+        'password' => 'secret123',
+        'is_active' => false,
+    ]);
+
+    $this->postJson('/api/auth/login', ['email' => 'inactive@example.com', 'password' => 'secret123'])
+        ->assertStatus(403)
+        ->assertJsonPath('type', 'https://corex.app/problems/account-inactive')
+        ->assertJsonPath('detail', 'Tu cuenta está desactivada. Contacta a un administrador.')
+        ->assertJsonMissingPath('meta.token');
+
+    expect($user->tokens()->count())->toBe(0);
+});
+
 it('revokes the previous token when logging in from the same device', function (): void {
     $user = User::factory()->create([
         'email' => 'user@example.com',

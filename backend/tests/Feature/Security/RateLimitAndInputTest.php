@@ -53,6 +53,22 @@ it('throttles register after three attempts in a minute', function (): void {
         ->assertHeader('Content-Type', 'application/problem+json');
 });
 
+it('throttles authenticated traffic after sixty requests with problem+json', function (): void {
+    $this->freezeTime();
+    $user = User::factory()->create();
+
+    for ($request = 1; $request <= 60; $request++) {
+        $this->actingAs($user)->getJson('/api/user/roadmap')->assertOk();
+    }
+
+    $this->actingAs($user)->getJson('/api/user/roadmap')
+        ->assertStatus(429)
+        ->assertJsonPath('type', 'https://corex.app/problems/rate-limit-exceeded')
+        ->assertJsonPath('title', 'Demasiadas solicitudes')
+        ->assertHeader('Retry-After', '60')
+        ->assertHeader('Content-Type', 'application/problem+json');
+});
+
 /*
 |--------------------------------------------------------------------------
 | SQL injection safety on the search filters (bound parameters)
