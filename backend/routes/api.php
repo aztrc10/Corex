@@ -10,6 +10,7 @@ use App\Http\Controllers\api\RoadmapController;
 use App\Http\Controllers\api\UserOverviewController;
 use App\Http\Controllers\api\UserPatternController;
 use App\Http\Controllers\api\UserProblemController;
+use App\Http\Controllers\api\UserScheduleController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +44,8 @@ Route::middleware(['auth:sanctum', 'throttle:api-private'])->prefix('/user')->gr
     Route::post('/reports', [ReportController::class, 'store']);
 
     Route::get('/roadmap', [RoadmapController::class, 'index']);
+
+    Route::get('/schedule', [UserScheduleController::class, 'index']);
 
     Route::get('/patterns', [UserPatternController::class, 'index']);
     Route::get('/patterns/{pattern}', [UserPatternController::class, 'show']);
