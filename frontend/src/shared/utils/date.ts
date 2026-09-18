@@ -112,3 +112,12 @@ export function formatDueDate(due: Date, now: Date, timeZone?: string): string {
     ? `hoy · ${formatTime(due, timeZone)}`
     : formatDayMonth(due, timeZone)
 }
+
+/** "hoy", "ayer" or "hace 3 días", counted in calendar days. */
+export function formatAgo(date: Date, now: Date, timeZone?: string): string {
+  const days = calendarDaysBetween(date, now, timeZone)
+  if (days <= 0) return 'hoy'
+  if (days === 1) return 'ayer'
+
+  return `hace ${days} días`
+}

@@ -1,0 +1,136 @@
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+
+import BasePagination from '@/shared/components/data/BasePagination.vue'
+import BaseTableSkeleton from '@/shared/components/data/BaseTableSkeleton.vue'
+import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
+import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
+import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
+import BaseButton from '@/shared/components/ui/BaseButton.vue'
+import PatternCardList from '@/features/patterns/components/PatternCardList.vue'
+import PatternFilters from '@/features/patterns/components/PatternFilters.vue'
+import PatternSummaryCards from '@/features/patterns/components/PatternSummaryCards.vue'
+import PatternsTable from '@/features/patterns/components/PatternsTable.vue'
+import { usePatternsStore } from '@/features/patterns/stores/patternsStore'
+
+const FIELD_LABEL: Record<string, string> = {
+  pattern_name: 'Nombre',
+  tier: 'Tier',
+  review: 'Repaso',
+  order: 'Orden',
+}
+
+const store = usePatternsStore()
+const now = new Date()
+
+onMounted(() => store.load())
+
+const subtitle = computed(() => {
+  const meta = store.meta
+  if (!meta || meta.total === 0) return ''
+
+  return `${meta.total} ${meta.total === 1 ? 'patrón' : 'patrones'} · mostrando ${meta.from}–${meta.to}`
+})
+
+const fieldError = computed(() => {
+  const [field, messages] = Object.entries(store.fieldErrors)[0] ?? []
+
+  return field && messages?.[0]
+    ? { field: FIELD_LABEL[field] ?? field, message: messages[0] }
+    : null
+})
+
+const showSkeleton = computed(
+  () => store.items.length === 0 && (store.status === 'loading' || store.status === 'idle'),
+)
+const refreshing = computed(() => store.status === 'loading' && store.items.length > 0)
+</script>
+
+<template>
+  <section class="flex flex-col gap-3.5">
+    <AppPageHeader title="Patrones" :subtitle="subtitle" />
+
+    <PatternSummaryCards v-if="store.summary" :summary="store.summary" :now="now" />
+
+    <PatternFilters
+      v-if="store.status !== 'error'"
+      :filters="store.filters"
+      :has-filters="store.hasFilters"
+      @update="store.setFilters($event)"
+      @clear="store.clearFilters()"
+    />
+
+    <AlertMessage v-if="fieldError" icon="bi-exclamation-triangle-fill">
+      <span class="font-semibold">{{ fieldError.field }}:</span> {{ fieldError.message }}
+    </AlertMessage>
+
+    <BaseTableSkeleton v-if="showSkeleton" :rows="6" message="Cargando los patrones…" />
+
+    <BaseEmptyState
+      v-else-if="store.status === 'error'"
+      icon="bi-exclamation-triangle"
+      tone="danger"
+      title="No pudimos cargar los patrones"
+      :description="store.error || 'El servicio no respondió. Inténtalo otra vez en un momento.'"
+    >
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        icon="bi-arrow-clockwise"
+        icon-position="leading"
+        @click="store.load()"
+      >
+        Reintentar
+      </BaseButton>
+    </BaseEmptyState>
+
+    <BaseEmptyState
+      v-else-if="store.isEmpty && store.hasFilters"
+      icon="bi-funnel"
+      title="Ningún patrón coincide"
+      description="Prueba con otro nombre o quita los filtros de tier y repaso."
+    >
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        icon="bi-x-lg"
+        icon-position="leading"
+        @click="store.clearFilters()"
+      >
+        Limpiar filtros
+      </BaseButton>
+    </BaseEmptyState>
+
+    <BaseEmptyState
+      v-else-if="store.isEmpty"
+      icon="bi-inboxes"
+      title="Todavía no hay patrones"
+      description="Cuando el equipo publique el catálogo, aparecerá aquí."
+    />
+
+    <div v-else :aria-busy="refreshing" :class="refreshing ? 'opacity-60 transition-opacity' : ''">
+      <PatternCardList class="md:hidden" :patterns="store.items" :now="now" />
+      <PatternsTable class="max-md:hidden" :patterns="store.items" :now="now">
+        <template #footer>
+          <BasePagination
+            v-if="store.meta"
+            :current-page="store.meta.current_page"
+            :last-page="store.meta.last_page"
+            :from="store.meta.from"
+            :to="store.meta.to"
+            :total="store.meta.total"
+            item-label="patrones"
+            @update:page="store.setFilters({ page: $event })"
+          />
+        </template>
+      </PatternsTable>
+      <BasePagination
+        v-if="store.meta && store.meta.last_page > 1"
+        class="mt-3 md:hidden"
+        :current-page="store.meta.current_page"
+        :last-page="store.meta.last_page"
+        @update:page="store.setFilters({ page: $event })"
+      />
+    </div>
+  </section>
+</template>

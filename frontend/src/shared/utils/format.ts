@@ -34,3 +34,8 @@ export function duration(ms: number | null): string {
 export function plural(count: number, one: string, many: string): string {
   return count === 1 ? one : many
 }
+
+/** "Hace 8 días" from "hace 8 días", for captions that start a sentence. */
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}

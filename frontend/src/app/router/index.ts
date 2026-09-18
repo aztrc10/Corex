@@ -39,6 +39,23 @@ const routes = [
         component: () => import('@/features/user/pages/DashboardPage.vue'),
       },
       {
+        path: 'patterns',
+        name: 'patterns',
+        component: () => import('@/features/patterns/pages/PatternIndexPage.vue'),
+      },
+      {
+        path: 'patterns/:pattern',
+        name: 'patterns.show',
+        props: true,
+        component: () => import('@/features/patterns/pages/PatternShowPage.vue'),
+      },
+      {
+        path: 'patterns/:pattern/progress',
+        name: 'patterns.progress',
+        props: true,
+        component: () => import('@/features/patterns/pages/PatternProgressPage.vue'),
+      },
+      {
         path: 'reports',
         name: 'reports',
         component: () => import('@/features/reports/pages/ReportHistoryPage.vue'),

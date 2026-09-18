@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   calendarDaysBetween,
+  formatAgo,
   formatDayMonth,
   formatDayMonthTime,
   formatDueDate,
@@ -85,5 +86,15 @@ describe('formatDueDate', () => {
 
   it('shows only the date otherwise', () => {
     expect(formatDueDate(at('2026-09-17T20:00:00Z'), now, TZ)).toBe('17 sep')
+  })
+})
+
+describe('formatAgo', () => {
+  const now = at('2026-09-16T16:00:00Z')
+
+  it('counts calendar days back from today', () => {
+    expect(formatAgo(at('2026-09-16T08:00:00Z'), now, TZ)).toBe('hoy')
+    expect(formatAgo(at('2026-09-15T16:00:00Z'), now, TZ)).toBe('ayer')
+    expect(formatAgo(at('2026-09-08T16:00:00Z'), now, TZ)).toBe('hace 8 días')
   })
 })

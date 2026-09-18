@@ -1,3 +1,5 @@
+import type { ReportResult } from 'types/memory'
+
 const mix = (token: string, percent: number) =>
   `color-mix(in srgb, var(${token}) ${percent}%, transparent)`
 
@@ -15,4 +17,13 @@ export const chartColors = {
   success: 'var(--color-success)',
   danger: 'var(--color-danger)',
   surface: 'var(--color-surface)',
+  overdue: mix('--color-danger', 7),
 } as const
+
+/** One color per attempt result, matching `ResultBadge`. */
+export const RESULT_COLOR: Record<ReportResult, string> = {
+  easy_solved: chartColors.success,
+  solved: chartColors.series,
+  hinted: chartColors.neutral,
+  failed: chartColors.danger,
+}

@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 
-import { chartColors } from '@/shared/components/charts/palette'
+import { chartColors, RESULT_COLOR } from '@/shared/components/charts/palette'
 import { valueAt } from '@/shared/components/charts/series'
 import type {
   ChartMarker,
@@ -20,7 +20,13 @@ import {
 } from '@/shared/utils/date'
 import { useDashboardStore } from '@/features/Dashboard/stores/dashboardStore'
 import { percent, plural } from '@/shared/utils/format'
-import { RESULT_LABEL, STRENGTH_LABEL } from '@/shared/utils/memory'
+import {
+  DESIRED_RETENTION,
+  difficultyLevel,
+  RESULT_LABEL,
+  STRENGTH_LABEL,
+} from '@/shared/utils/memory'
+import type { Tone } from '@/shared/utils/tone'
 import type { MemoryStrength, ReportResult } from 'types/memory'
 
 const AT_RISK_RETENTION = 0.8
@@ -28,8 +34,9 @@ const HEALTHY_RETENTION = 0.95
 const QUEUE_SIZE = 5
 /** A review closer to "now" than this share of the curve is drawn as the same point. */
 const SAME_POINT_SHARE = 0.02
-/** Fallback when the curve does not say which retention the scheduler targets. */
-const DEFAULT_DESIRED_RETENTION = 0.9
+/** Solved-without-hint shares that read as good (green) or fair (amber); anything lower is red. */
+const GOOD_SOLVED_SHARE = 0.7
+const FAIR_SOLVED_SHARE = 0.4
 /** Room below the lowest point, so the marker label fits above the x axis. */
 const CURVE_FLOOR_PADDING = 0.04
 /** The y axis floor snaps down to 5% steps (20 per unit). */
@@ -41,13 +48,6 @@ const STRENGTH_COLOR: Record<MemoryStrength, string> = {
   fragile: chartColors.danger,
   growing: chartColors.series,
   solid: chartColors.success,
-}
-
-const RESULT_COLOR: Record<ReportResult, string> = {
-  easy_solved: chartColors.success,
-  solved: chartColors.series,
-  hinted: chartColors.neutral,
-  failed: chartColors.danger,
 }
 
 export function retentionColor(value: number | null): string {
@@ -111,17 +111,30 @@ export function useUserDashboard() {
     return `Al día. Próximo repaso ${relativeDue(next.next_review_due)}: ${next.pattern.pattern_name}.`
   })
 
+  /** Caption under "Repasos pendientes"; its color comes from `pendingTone`. */
   const pendingCaption = computed(() => {
     const reviews = overview.value?.reviews
-    if (!reviews || reviewStatus.value === 'clear') return { text: 'Al día', overdue: false }
+    if (!reviews || reviewStatus.value === 'clear') return 'Al día'
     if (reviewStatus.value === 'overdue') {
-      return {
-        text: `${reviews.overdue} ${plural(reviews.overdue, 'vencido', 'vencidos')}`,
-        overdue: true,
-      }
+      return `${reviews.overdue} ${plural(reviews.overdue, 'vencido', 'vencidos')}`
     }
 
-    return { text: plural(reviews.pending, 'Vence hoy', 'Vencen hoy'), overdue: false }
+    return plural(reviews.pending, 'Vence hoy', 'Vencen hoy')
+  })
+
+  const pendingTone = computed<Tone>(() => {
+    if (reviewStatus.value === 'overdue') return 'danger'
+
+    return reviewStatus.value === 'due-today' ? 'warning' : 'success'
+  })
+
+  const solvedTone = computed<Tone>(() => {
+    const metrics = overview.value?.metrics
+    if (!metrics || metrics.total_reports === 0) return 'default'
+    const share = metrics.solved_without_hint / metrics.total_reports
+    if (share >= GOOD_SOLVED_SHARE) return 'success'
+
+    return share >= FAIR_SOLVED_SHARE ? 'warning' : 'danger'
   })
 
   const solvedShare = computed(() => {
@@ -233,9 +246,19 @@ export function useUserDashboard() {
   })
 
   const curveThreshold = computed<ChartThreshold>(() => {
-    const desired = lastPracticed.value?.curve?.desired_retention ?? DEFAULT_DESIRED_RETENTION
+    const desired = lastPracticed.value?.curve?.desired_retention ?? DESIRED_RETENTION
 
     return { value: desired, label: `umbral de repaso ${Math.round(desired * 100)}%` }
+  })
+
+  /** The last practiced pattern's FSRS difficulty on the easy/medium/hard scale. */
+  const lastDifficulty = computed(() => difficultyLevel(lastPracticed.value?.state?.difficulty))
+
+  /** Today's retention of the last practiced pattern is under the retention the scheduler targets. */
+  const recallBelowTarget = computed(() => {
+    const retention = lastPracticed.value?.retention ?? null
+
+    return retention !== null && retention < curveThreshold.value.value
   })
 
   const curveDomain = computed<[number, number]>(() => {
@@ -256,10 +279,6 @@ export function useUserDashboard() {
 
     return created ? formatDayMonthTime(created) : ''
   })
-
-  const problemUrlLabel = computed(
-    () => overview.value?.last_report?.problem.url?.replace(/^https?:\/\//, '') ?? '',
-  )
 
   // --- Distributions --------------------------------------------------------------------------
 
@@ -331,7 +350,9 @@ export function useUserDashboard() {
     overview,
     subtitle,
     pendingCaption,
+    pendingTone,
     solvedShare,
+    solvedTone,
     lastPracticed,
     curvePoints,
     curveNow,
@@ -339,8 +360,9 @@ export function useUserDashboard() {
     curveTicks,
     curveThreshold,
     curveDomain,
+    recallBelowTarget,
+    lastDifficulty,
     lastReportDate,
-    problemUrlLabel,
     strengthSegments,
     patternsStarted,
     atRiskMessage,

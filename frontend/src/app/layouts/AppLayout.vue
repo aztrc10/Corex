@@ -21,6 +21,7 @@ const adminLinks = [
 // Only the user screens that exist; Patrones and Problemas arrive with their own screens.
 const userLinks = [
   { name: 'dashboard', label: 'Resumen' },
+  { name: 'patterns', label: 'Patrones' },
   { name: 'reports', label: 'Reports' },
 ]
 
@@ -30,6 +31,8 @@ const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
 const NESTED_SECTION: Record<string, string> = {
   'admin.pattern.problems': 'admin.problems',
   'admin.pattern.prerequisites': 'admin.patterns',
+  'patterns.show': 'patterns',
+  'patterns.progress': 'patterns',
   'reports.create': 'reports',
   'reports.show': 'reports',
 }

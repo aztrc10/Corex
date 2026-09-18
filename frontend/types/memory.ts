@@ -26,7 +26,22 @@ export type PatternState = {
   step: number | null
   last_review: string | null
   next_review_due: string | null
+  /** Recall probability stored right after the last review. */
   retrievability: number | null
+  /** Recall probability right now; null until the state has a stability. */
+  retention: number | null
+  strength: MemoryStrength
   created_at: string
   updated_at: string
+}
+
+export type RetentionPoint = {
+  at: string
+  retention: number
+}
+
+/** Forgetting curve sampled by the API from the last review onwards. */
+export type RetentionCurve = {
+  desired_retention: number
+  points: RetentionPoint[]
 }

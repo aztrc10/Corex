@@ -61,6 +61,8 @@ function practicedWith(nextReviewDue: string, spanDays: number): LastPracticed {
       last_review: NOW,
       next_review_due: nextReviewDue,
       retrievability: 1,
+      retention: 1,
+      strength: 'building',
       created_at: NOW,
       updated_at: NOW,
     },
@@ -95,7 +97,7 @@ describe('useUserDashboard', () => {
       )
 
       expect(subtitle.value).toBe('Tienes 1 repaso vencido.')
-      expect(pendingCaption.value).toEqual({ text: '1 vencido', overdue: true })
+      expect(pendingCaption.value).toBe('1 vencido')
     })
 
     it('then reviews due today', () => {
@@ -104,7 +106,7 @@ describe('useUserDashboard', () => {
       )
 
       expect(subtitle.value).toBe('3 patrones por repasar hoy.')
-      expect(pendingCaption.value).toEqual({ text: 'Vencen hoy', overdue: false })
+      expect(pendingCaption.value).toBe('Vencen hoy')
     })
 
     it('names the next review when the user is up to date', () => {
@@ -126,13 +128,44 @@ describe('useUserDashboard', () => {
       )
 
       expect(subtitle.value).toBe('Al día. Próximo repaso en 3 días: HashMap / HashSet.')
-      expect(pendingCaption.value).toEqual({ text: 'Al día', overdue: false })
+      expect(pendingCaption.value).toBe('Al día')
     })
 
     it('invites a first attempt when nothing is started', () => {
       expect(dashboardFor(overviewWith()).subtitle.value).toBe(
         'Registra tu primer intento para empezar.',
       )
+    })
+  })
+
+  describe('card tones', () => {
+    it('colors pending reviews by how urgent they are', () => {
+      const tone = (pending: number, overdue: number) =>
+        dashboardFor(overviewWith({ reviews: { pending, overdue, due_this_week: pending } }))
+          .pendingTone.value
+
+      expect(tone(2, 1)).toBe('danger')
+      expect(tone(3, 0)).toBe('warning')
+      expect(tone(0, 0)).toBe('success')
+    })
+
+    it('colors the share solved without a hint', () => {
+      const tone = (solved: number, total: number) =>
+        dashboardFor(
+          overviewWith({
+            metrics: {
+              total_reports: total,
+              reports_last_7_days: 0,
+              solved_without_hint: solved,
+              average_review_duration_ms: null,
+            },
+          }),
+        ).solvedTone.value
+
+      expect(tone(8, 10)).toBe('success')
+      expect(tone(5, 10)).toBe('warning')
+      expect(tone(2, 10)).toBe('danger')
+      expect(tone(0, 0)).toBe('default')
     })
   })
 

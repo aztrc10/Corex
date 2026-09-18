@@ -25,6 +25,13 @@ import {
   retentionPercent,
   stabilityDays,
 } from '@/shared/utils/format'
+import {
+  DIFFICULTY_LABEL,
+  DIFFICULTY_TONE,
+  STRENGTH_LABEL,
+  STRENGTH_TONE,
+} from '@/shared/utils/memory'
+import { TONE_TEXT } from '@/shared/utils/tone'
 import { retentionColor, useUserDashboard } from '@/features/Dashboard/composables/useUserDashboard'
 
 const {
@@ -32,7 +39,9 @@ const {
   overview,
   subtitle,
   pendingCaption,
+  pendingTone,
   solvedShare,
+  solvedTone,
   lastPracticed,
   curvePoints,
   curveNow,
@@ -40,8 +49,9 @@ const {
   curveTicks,
   curveThreshold,
   curveDomain,
+  recallBelowTarget,
+  lastDifficulty,
   lastReportDate,
-  problemUrlLabel,
   strengthSegments,
   patternsStarted,
   atRiskMessage,
@@ -56,6 +66,9 @@ const {
 } = useUserDashboard()
 
 onMounted(() => store.fetchUserOverview())
+
+/** Card titles, shared with the pattern screens. */
+const TITLE = 'text-[0.84375rem] font-semibold'
 </script>
 
 <template>
@@ -98,27 +111,31 @@ onMounted(() => store.fetchUserOverview())
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <BaseStatCard
           compact
+          subtle
           label="Reports"
           icon="bi-journal-check"
+          tone="telemetry"
           :value="overview.metrics.total_reports"
         >
           +{{ overview.metrics.reports_last_7_days }} esta semana
         </BaseStatCard>
         <BaseStatCard
           compact
+          subtle
           label="Repasos pendientes"
           icon="bi-calendar-check"
+          :tone="pendingTone"
           :value="overview.reviews.pending"
           :unit="plural(overview.reviews.pending, 'patrón', 'patrones')"
         >
-          <span :class="pendingCaption.overdue ? 'font-semibold text-danger' : ''">
-            {{ pendingCaption.text }}
-          </span>
+          {{ pendingCaption }}
         </BaseStatCard>
         <BaseStatCard
           compact
-          label="Resueltos sin pista"
+          subtle
+          label="Sin pista"
           icon="bi-check2-circle"
+          :tone="solvedTone"
           :value="solvedShare"
         >
           {{ overview.metrics.solved_without_hint }} de {{ overview.metrics.total_reports }}
@@ -126,6 +143,7 @@ onMounted(() => store.fetchUserOverview())
         </BaseStatCard>
         <BaseStatCard
           compact
+          subtle
           label="Tiempo medio"
           icon="bi-stopwatch"
           :value="clock(overview.metrics.average_review_duration_ms)"
@@ -142,24 +160,30 @@ onMounted(() => store.fetchUserOverview())
         description="Registra tu primer intento para ver tu curva de retención."
       />
 
-      <div v-else class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div v-else class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <BaseCard :padded="false">
           <div class="flex items-start justify-between gap-4 px-4.5 pt-4">
-            <div class="flex flex-col gap-2">
-              <span class="field-label">Curva de aprendizaje · último patrón practicado</span>
+            <div class="flex min-w-0 flex-col gap-2">
+              <h2 :class="TITLE">Curva de aprendizaje</h2>
               <div class="flex flex-wrap items-center gap-2.5">
                 <BaseBadge mono>T{{ lastPracticed.pattern.tier }}</BaseBadge>
-                <span class="text-base font-bold tracking-tight">
+                <RouterLink
+                  :to="{ name: 'patterns.show', params: { pattern: lastPracticed.pattern.slug } }"
+                  class="text-base font-bold tracking-tight transition hover:text-primary-accent"
+                >
                   {{ lastPracticed.pattern.pattern_name }}
-                </span>
+                </RouterLink>
                 <MemoryStateBadge v-if="lastPracticed.state" :state="lastPracticed.state.state" />
               </div>
             </div>
-            <div class="text-right">
-              <p class="field-label">Retención hoy</p>
-              <p class="tabular font-mono text-[1.625rem] font-bold text-telemetry-cyan">
+            <div class="flex flex-col items-end gap-1.5">
+              <span class="text-xs font-medium text-on-surface-variant">Recuerdo hoy</span>
+              <span
+                class="tabular font-mono text-xl leading-none font-semibold tracking-tight"
+                :class="recallBelowTarget ? 'text-danger' : 'text-telemetry-cyan'"
+              >
                 {{ percent(lastPracticed.retention) }}
-              </p>
+              </span>
             </div>
           </div>
 
@@ -181,29 +205,40 @@ onMounted(() => store.fetchUserOverview())
           </div>
 
           <dl class="mt-3 grid grid-cols-2 border-t border-hairline sm:grid-cols-4">
-            <div class="border-hairline px-4.5 py-3 sm:border-r">
-              <dt class="field-label">Estabilidad</dt>
-              <dd class="tabular mt-1 font-mono text-sm font-bold">
-                {{ stabilityDays(lastPracticed.state?.stability) }}
-              </dd>
-            </div>
-            <div class="border-hairline px-4.5 py-3 sm:border-r">
-              <dt class="field-label">Dificultad</dt>
-              <dd class="tabular mt-1 font-mono text-sm font-bold">
-                {{ difficultyScore(lastPracticed.state?.difficulty) }}
-                <span class="font-normal text-on-surface-variant">/ 10</span>
-              </dd>
-            </div>
-            <div class="border-hairline px-4.5 py-3 sm:border-r">
-              <dt class="field-label">Intentos</dt>
-              <dd class="tabular mt-1 font-mono text-sm font-bold">
-                {{ lastPracticed.attempts }}
-              </dd>
-            </div>
-            <div class="px-4.5 py-3">
-              <dt class="field-label">Próximo repaso</dt>
+            <div class="flex flex-col gap-1 border-hairline px-4.5 py-3 sm:border-r">
+              <dt class="text-xs text-on-surface-variant">Fuerza</dt>
               <dd
-                class="tabular mt-1 font-mono text-sm font-bold"
+                class="text-sm font-semibold"
+                :class="
+                  lastPracticed.strength ? TONE_TEXT[STRENGTH_TONE[lastPracticed.strength]] : ''
+                "
+              >
+                {{ lastPracticed.strength ? STRENGTH_LABEL[lastPracticed.strength] : '—' }}
+              </dd>
+            </div>
+            <div class="flex flex-col gap-1 border-hairline px-4.5 py-3 sm:border-r">
+              <dt class="text-xs text-on-surface-variant">Dificultad</dt>
+              <dd
+                class="text-sm font-semibold"
+                :class="lastDifficulty ? TONE_TEXT[DIFFICULTY_TONE[lastDifficulty]] : ''"
+              >
+                {{ lastDifficulty ? DIFFICULTY_LABEL[lastDifficulty] : '—' }}
+                <span
+                  v-if="lastDifficulty"
+                  class="tabular font-mono text-xs font-normal text-on-surface-variant"
+                >
+                  · {{ lastPracticed.state?.difficulty?.toFixed(1) }}
+                </span>
+              </dd>
+            </div>
+            <div class="flex flex-col gap-1 border-hairline px-4.5 py-3 sm:border-r">
+              <dt class="text-xs text-on-surface-variant">Intentos</dt>
+              <dd class="tabular font-mono text-sm font-semibold">{{ lastPracticed.attempts }}</dd>
+            </div>
+            <div class="flex flex-col gap-1 px-4.5 py-3">
+              <dt class="text-xs text-on-surface-variant">Próximo repaso</dt>
+              <dd
+                class="text-sm font-semibold"
                 :class="isOverdue(lastPracticed.state?.next_review_due) ? 'text-danger' : ''"
               >
                 {{ relativeDue(lastPracticed.state?.next_review_due) }}
@@ -214,30 +249,31 @@ onMounted(() => store.fetchUserOverview())
 
         <BaseCard :padded="false">
           <div class="flex items-center justify-between gap-3 px-4.5 pt-4">
-            <span class="field-label">Tu último report</span>
+            <h2 :class="TITLE">Tu último report</h2>
             <span class="tabular font-mono text-[0.6875rem] text-on-surface-variant">
               {{ lastReportDate }}
             </span>
           </div>
           <div class="px-4.5 pt-3">
-            <p class="text-sm leading-snug font-bold">
+            <a
+              v-if="overview.last_report.problem.url"
+              :href="overview.last_report.problem.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.75 text-sm leading-snug font-bold text-primary-accent hover:underline"
+              :aria-label="`Abrir ${overview.last_report.problem.problem_name} en LeetCode`"
+            >
+              {{ overview.last_report.problem.problem_name }}
+              <i class="bi bi-box-arrow-up-right text-[0.6875rem]" aria-hidden="true" />
+            </a>
+            <p v-else class="text-sm leading-snug font-bold">
               {{ overview.last_report.problem.problem_name }}
             </p>
-            <div class="mt-1.5 flex flex-wrap items-center gap-2">
-              <a
-                v-if="overview.last_report.problem.url"
-                :href="overview.last_report.problem.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="max-w-56 truncate font-mono text-[0.65rem] text-on-surface-variant transition hover:text-primary"
-              >
-                {{ problemUrlLabel }}
-              </a>
-              <DifficultyBadge
-                v-if="overview.last_report.problem.difficulty"
-                :difficulty="overview.last_report.problem.difficulty"
-                shape="pill"
-              />
+            <div
+              v-if="overview.last_report.problem.difficulty"
+              class="mt-1.5 flex flex-wrap items-center gap-2"
+            >
+              <DifficultyBadge :difficulty="overview.last_report.problem.difficulty" shape="pill" />
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <ResultBadge :result="overview.last_report.result" />
@@ -288,11 +324,11 @@ onMounted(() => store.fetchUserOverview())
       </div>
 
       <!-- Memory strength + upcoming reviews -->
-      <div class="grid items-start gap-6 lg:grid-cols-2">
-        <BaseCard :padded="false">
+      <div class="grid items-stretch gap-4 lg:grid-cols-2">
+        <BaseCard :padded="false" class="h-full">
           <div class="flex flex-col gap-3.5 px-4.5 py-4">
             <div class="flex items-baseline justify-between gap-3">
-              <span class="field-label">Fuerza de memoria por patrón</span>
+              <h2 :class="TITLE">Fuerza de memoria</h2>
               <span class="text-[0.6875rem] text-on-surface-variant">
                 <span class="tabular font-mono font-bold text-on-surface">
                   {{ patternsStarted }}
@@ -304,23 +340,27 @@ onMounted(() => store.fetchUserOverview())
               :segments="strengthSegments"
               label="Distribución de la fuerza de memoria de tus patrones"
             />
-            <p
-              v-if="atRiskMessage"
-              class="flex items-center gap-2 border-t border-hairline pt-2.75 text-[0.71875rem] text-on-surface-variant"
-            >
+          </div>
+          <template #footer>
+            <p class="flex items-center gap-2 text-[0.71875rem] text-on-surface-variant">
               <i
-                class="bi bi-exclamation-triangle text-[0.6875rem] text-danger"
+                :class="[
+                  'bi text-[0.6875rem]',
+                  atRiskMessage
+                    ? 'bi-exclamation-triangle text-danger'
+                    : 'bi-check-circle text-success',
+                ]"
                 aria-hidden="true"
               />
-              {{ atRiskMessage }}
+              {{ atRiskMessage || 'Ningún patrón en riesgo.' }}
             </p>
-          </div>
+          </template>
         </BaseCard>
 
-        <BaseCard :padded="false">
+        <BaseCard :padded="false" class="h-full">
           <div class="flex items-center justify-between gap-3 px-4.5 pt-4 pb-3">
-            <span class="field-label">Próximos repasos</span>
-            <span class="text-[0.6875rem] text-on-surface-variant">Orden FSRS</span>
+            <h2 :class="TITLE">Próximos repasos</h2>
+            <span class="text-[0.6875rem] text-on-surface-variant">El más urgente primero</span>
           </div>
           <p
             v-if="queue.length === 0"
@@ -328,10 +368,11 @@ onMounted(() => store.fetchUserOverview())
           >
             Sin patrones programados.
           </p>
-          <div
+          <RouterLink
             v-for="(item, index) in queue"
             :key="item.pattern.id"
-            class="flex items-center gap-3 border-t border-hairline px-4.5 py-2.75"
+            :to="{ name: 'patterns.show', params: { pattern: item.pattern.slug } }"
+            class="flex items-center gap-3 border-t border-hairline px-4.5 py-2.75 transition hover:bg-surface-2"
           >
             <BaseBadge mono>T{{ item.pattern.tier }}</BaseBadge>
             <span class="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">
@@ -367,7 +408,7 @@ onMounted(() => store.fetchUserOverview())
             >
               {{ relativeDue(item.next_review_due) }}
             </span>
-          </div>
+          </RouterLink>
         </BaseCard>
       </div>
 
@@ -376,7 +417,7 @@ onMounted(() => store.fetchUserOverview())
         <div class="grid gap-7 px-4.5 py-4 lg:grid-cols-[minmax(0,1fr)_18.75rem]">
           <div class="flex flex-col gap-3">
             <div class="flex items-baseline justify-between gap-3">
-              <span class="field-label">Actividad · últimos 14 días</span>
+              <h2 :class="TITLE">Actividad · últimos 14 días</h2>
               <span class="text-[0.6875rem] text-on-surface-variant">
                 <span class="tabular font-mono font-bold text-on-surface">
                   {{ activityTotal }}
@@ -399,7 +440,7 @@ onMounted(() => store.fetchUserOverview())
           </div>
 
           <div class="flex flex-col gap-3 border-hairline lg:border-l lg:pl-6">
-            <span class="field-label">Cómo resuelves</span>
+            <h2 :class="TITLE">Cómo resuelves</h2>
             <BaseDistributionBar
               :segments="resultSegments"
               :columns="1"

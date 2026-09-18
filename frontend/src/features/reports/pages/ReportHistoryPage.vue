@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import BaseFilterBar from '@/shared/components/data/BaseFilterBar.vue'
 import BasePagination from '@/shared/components/data/BasePagination.vue'
@@ -18,11 +18,18 @@ import ReportsTable from '@/features/reports/components/ReportsTable.vue'
 import { useReportsStore } from '@/features/reports/stores/reportsStore'
 import type { ReportResult } from 'types/memory'
 
+const route = useRoute()
 const router = useRouter()
 const store = useReportsStore()
 
 onMounted(() => {
-  store.load()
+  // Coming from a pattern screen, the history starts filtered to that pattern.
+  const patternId = Number(route.query.pattern_id)
+  if (Number.isInteger(patternId) && patternId > 0) {
+    store.setFilters({ pattern_id: patternId })
+  } else {
+    store.load()
+  }
   store.loadPatternOptions()
 })
 

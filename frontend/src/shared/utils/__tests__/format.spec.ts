@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  capitalize,
   clock,
   difficultyScore,
   duration,
@@ -19,6 +20,7 @@ describe('format', () => {
     expect(percent(0.91)).toBe('91%')
     expect(retentionPercent(0.97)).toBe(97)
     expect(plural(1, 'intento', 'intentos')).toBe('intento')
+    expect(capitalize('hace 8 días')).toBe('Hace 8 días')
   })
 
   it('falls back when the value is missing', () => {

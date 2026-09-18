@@ -26,6 +26,8 @@ const props = withDefaults(
     xTicks?: ChartTick[]
     /** Vertical guide line, e.g. "today". */
     guideAt?: number | null
+    /** Tints the plot from this `x` to the end, e.g. the time a review is overdue. */
+    shadeFrom?: number | null
     yTickFormat?: (value: number) => string
     height?: number
   }>(),
@@ -36,6 +38,7 @@ const props = withDefaults(
     markers: () => [],
     xTicks: () => [],
     guideAt: null,
+    shadeFrom: null,
     yTickFormat: (value: number) => `${Math.round(value * 100)}%`,
     height: 170,
   },
@@ -91,6 +94,21 @@ function position(value: number): number {
 
   return (value - domain[0]) / (domain[1] - domain[0])
 }
+
+// A flat band at the top of the visible range, filled down to its bottom.
+const shade = computed<ChartPoint[]>(() => {
+  const domain = xDomain.value
+  const from = props.shadeFrom
+  if (!domain || from === null || from >= domain[1]) return []
+
+  const top = props.yDomain?.[1] ?? 1
+
+  return [
+    { x: Math.max(from, domain[0]), y: top },
+    { x: domain[1], y: top },
+  ]
+})
+const shadeBaseline = () => props.yDomain?.[0] ?? 0
 
 const x = (point: ChartPoint) => point.x
 const y = (point: ChartPoint) => point.y
@@ -164,6 +182,15 @@ const markerLabelColor = (marker: ChartMarker) =>
       :y-domain="yDomain"
       :margin="{ top: 8, right: 8, bottom: 0, left: 0 }"
     >
+      <VisArea
+        v-if="shade.length > 0"
+        :data="shade"
+        :x="x"
+        :y="y"
+        :baseline="shadeBaseline"
+        :color="chartColors.overdue"
+        :opacity="1"
+      />
       <VisArea :data="data" :x="x" :y="y" :color="chartColors.series" />
       <VisLine
         :data="data"

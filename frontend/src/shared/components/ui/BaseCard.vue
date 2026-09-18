@@ -10,13 +10,14 @@ withDefaults(
 
 <template>
   <div
-    class="overflow-hidden rounded-lg"
+    class="flex flex-col overflow-hidden rounded-lg"
     :class="variant === 'glass' ? 'glass-panel' : 'border border-hairline bg-surface'"
   >
     <div v-if="$slots.header" class="border-b border-hairline px-5 py-4">
       <slot name="header" />
     </div>
-    <div :class="padded ? 'p-5' : ''">
+    <!-- Grows when the card is stretched, so the footer stays at the bottom. -->
+    <div class="flex-1" :class="padded ? 'p-5' : ''">
       <slot />
     </div>
     <div

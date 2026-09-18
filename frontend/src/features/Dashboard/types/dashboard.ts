@@ -4,6 +4,7 @@ import type {
   PatternSummary,
   ProblemDifficulty,
   ReportResult,
+  RetentionCurve,
 } from 'types/memory'
 
 export type AdminOverview = {
@@ -51,16 +52,6 @@ export type ReviewQueueItem = {
   next_review_due: string
   /** Current probability of recall, 0–1; null while the state has no stability yet. */
   retention: number | null
-}
-
-export type RetentionPoint = {
-  at: string
-  retention: number
-}
-
-export type RetentionCurve = {
-  desired_retention: number
-  points: RetentionPoint[]
 }
 
 export type LastPracticed = {
