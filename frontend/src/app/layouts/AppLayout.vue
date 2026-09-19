@@ -23,6 +23,7 @@ const adminLinks = [
 const userLinks = [
   { name: 'dashboard', label: 'Resumen' },
   { name: 'patterns', label: 'Patrones' },
+  { name: 'schedule', label: 'Calendario' },
   { name: 'reports', label: 'Reports' },
 ]
 

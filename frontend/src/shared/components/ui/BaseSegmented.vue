@@ -10,11 +10,22 @@ const props = withDefaults(
     /** Allows clearing the selection by clicking the active option. */
     nullable?: boolean
     mono?: boolean
+    /** Sentence-case labels at body size, for toolbars. */
+    plain?: boolean
+    /** Keeps the label for screen readers only. */
+    hideLabel?: boolean
     error?: string
     hint?: string
     disabled?: boolean
   }>(),
-  { modelValue: null, nullable: false, mono: false, disabled: false },
+  {
+    modelValue: null,
+    nullable: false,
+    mono: false,
+    plain: false,
+    hideLabel: false,
+    disabled: false,
+  },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | number | null] }>()
@@ -51,7 +62,9 @@ function move(event: KeyboardEvent, index: number) {
 
 <template>
   <div class="flex flex-col gap-1.5">
-    <span v-if="label" :id="labelId" class="field-label">{{ label }}</span>
+    <span v-if="label" :id="labelId" :class="hideLabel ? 'sr-only' : 'field-label'">{{
+      label
+    }}</span>
     <div
       role="radiogroup"
       :aria-labelledby="label ? labelId : undefined"
@@ -68,8 +81,11 @@ function move(event: KeyboardEvent, index: number) {
         :aria-checked="modelValue === option.value"
         :disabled="disabled"
         :tabindex="modelValue === option.value || (modelValue === null && index === 0) ? 0 : -1"
-        class="focus-ring flex-1 rounded-md border px-2 py-2.5 text-center text-[0.6875rem] uppercase tracking-[0.06em] transition disabled:cursor-not-allowed"
+        class="focus-ring flex-1 rounded-md border text-center transition disabled:cursor-not-allowed"
         :class="[
+          plain
+            ? 'px-4 py-1.75 text-xs'
+            : 'px-2 py-2.5 text-[0.6875rem] uppercase tracking-[0.06em]',
           mono ? 'tabular font-mono text-xs normal-case tracking-normal' : '',
           modelValue === option.value
             ? 'border-primary bg-primary/10 font-semibold text-primary-accent'
