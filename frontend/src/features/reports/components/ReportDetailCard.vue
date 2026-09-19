@@ -7,6 +7,8 @@ import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import { formatDayMonthTime, parseApiDate } from '@/shared/utils/date'
 import { clock, difficultyScore, percent } from '@/shared/utils/format'
+import { retentionTone } from '@/shared/utils/memory'
+import { TONE_TEXT } from '@/shared/utils/tone'
 import type { ReportItem } from '@/features/reports/types/reports'
 
 const props = defineProps<{ report: ReportItem }>()
@@ -107,7 +109,10 @@ function dateTime(iso: string | null | undefined): string {
           </div>
           <div class="px-3.75 py-3">
             <dt class="field-label">Retención</dt>
-            <dd class="tabular mt-1.25 font-mono text-[0.9375rem] text-telemetry-cyan">
+            <dd
+              class="tabular mt-1.25 font-mono text-[0.9375rem]"
+              :class="TONE_TEXT[retentionTone(state.retention)]"
+            >
               {{ percent(state.retention) }}
             </dd>
           </div>

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
-import { TONE_TEXT, type Tone } from '@/shared/utils/tone'
+import { TONE_TEXT, TONE_TINT, type Tone } from '@/shared/utils/tone'
 
 const props = withDefaults(
   defineProps<{
@@ -21,17 +21,24 @@ const props = withDefaults(
   { icon: '', unit: '', compact: false, tone: 'default', subtle: false },
 )
 
-/** The icon tile and the accent edge of each tone; the value takes the tone's text color. */
-const ACCENT: Record<Exclude<Tone, 'default'>, { icon: string; edge: string }> = {
-  telemetry: { icon: 'bg-telemetry-cyan/12 text-telemetry-cyan', edge: 'border-l-telemetry-cyan' },
-  success: { icon: 'bg-success/12 text-success', edge: 'border-l-success' },
-  warning: { icon: 'bg-warning/12 text-warning', edge: 'border-l-warning' },
-  danger: { icon: 'bg-danger/12 text-danger', edge: 'border-l-danger' },
+/** Accent edge of each tone; the value and the icon tile take the shared tone colors. */
+const EDGE: Record<Exclude<Tone, 'default'>, string> = {
+  telemetry: 'border-l-telemetry-cyan',
+  success: 'border-l-success',
+  warning: 'border-l-warning',
+  danger: 'border-l-danger',
 }
 
-const look = computed(() =>
-  props.tone === 'default' ? null : { ...ACCENT[props.tone], value: TONE_TEXT[props.tone] },
-)
+const look = computed(() => {
+  const tone = props.tone
+  if (tone === 'default') return null
+
+  return {
+    edge: EDGE[tone],
+    icon: `${TONE_TINT[tone]} ${TONE_TEXT[tone]}`,
+    value: TONE_TEXT[tone],
+  }
+})
 </script>
 
 <template>

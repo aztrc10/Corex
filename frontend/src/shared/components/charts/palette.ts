@@ -1,3 +1,5 @@
+import { RESULT_TONE } from '@/shared/utils/memory'
+import type { Tone } from '@/shared/utils/tone'
 import type { ReportResult } from 'types/memory'
 
 const mix = (token: string, percent: number) =>
@@ -15,15 +17,25 @@ export const chartColors = {
   startMarker: mix('--color-on-surface-variant', 60),
   muted: 'var(--color-on-surface-variant)',
   success: 'var(--color-success)',
+  warning: 'var(--color-warning)',
   danger: 'var(--color-danger)',
   surface: 'var(--color-surface)',
   overdue: mix('--color-danger', 7),
 } as const
 
+/** The chart color of each tone, so charts follow the same meaning as cards and badges. */
+export const TONE_CHART: Record<Tone, string> = {
+  default: chartColors.neutral,
+  telemetry: chartColors.series,
+  success: chartColors.success,
+  warning: chartColors.warning,
+  danger: chartColors.danger,
+}
+
 /** One color per attempt result, matching `ResultBadge`. */
 export const RESULT_COLOR: Record<ReportResult, string> = {
-  easy_solved: chartColors.success,
-  solved: chartColors.series,
-  hinted: chartColors.neutral,
-  failed: chartColors.danger,
+  easy_solved: TONE_CHART[RESULT_TONE.easy_solved],
+  solved: TONE_CHART[RESULT_TONE.solved],
+  hinted: TONE_CHART[RESULT_TONE.hinted],
+  failed: TONE_CHART[RESULT_TONE.failed],
 }

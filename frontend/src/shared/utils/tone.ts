@@ -1,4 +1,12 @@
-/** Color roles shared by cards, badges and meters, so every screen colors a state the same way. */
+/**
+ * Color roles shared by cards, badges and meters, so every screen colors a state the same way.
+ *
+ * - `danger`: needs action (overdue, retention under 80%, fragile, failed).
+ * - `warning`: needs attention soon (due today, retention 80–90%, growing, solved with a hint).
+ * - `success`: going well (up to date, on target, solid, streak, solved easily).
+ * - `telemetry`: your activity, what you log and what comes next (reports, attempts, time, upcoming).
+ * - `default`: neutral or no data yet.
+ */
 export type Tone = 'default' | 'telemetry' | 'success' | 'warning' | 'danger'
 
 /** Text color of each tone; `default` is the neutral secondary text. */
@@ -17,4 +25,20 @@ export const TONE_FILL: Record<Tone, string> = {
   success: 'bg-success',
   warning: 'bg-warning',
   danger: 'bg-danger',
+}
+
+/** Soft tinted background of each tone, for chips and icon tiles (pair it with `TONE_TEXT`). */
+export const TONE_TINT: Record<Tone, string> = {
+  default: 'bg-on-surface/8',
+  telemetry: 'bg-telemetry-cyan/12',
+  success: 'bg-success/12',
+  warning: 'bg-warning/12',
+  danger: 'bg-danger/12',
+}
+
+/** A review's tone: overdue asks for action, one due today needs attention, a future one is activity. */
+export function dueTone(isOverdue: boolean, isToday: boolean): Tone {
+  if (isOverdue) return 'danger'
+
+  return isToday ? 'warning' : 'telemetry'
 }

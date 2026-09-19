@@ -6,6 +6,8 @@ import MemoryStateBadge from '@/shared/components/ui/MemoryStateBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import { formatDayMonthTime, parseApiDate } from '@/shared/utils/date'
 import { difficultyScore, percent } from '@/shared/utils/format'
+import { retentionTone } from '@/shared/utils/memory'
+import { TONE_TEXT } from '@/shared/utils/tone'
 import type { ReportFeedback } from '@/features/reports/types/reports'
 
 const props = defineProps<{ feedback: ReportFeedback }>()
@@ -84,7 +86,7 @@ const stability = computed(() => props.feedback.state.stability?.toFixed(1) ?? '
           <p class="field-label">Llegaste con</p>
           <p
             class="tabular mt-1.25 font-mono text-[1.375rem] font-semibold tracking-tight"
-            :class="arrival === null ? 'text-on-surface-variant' : 'text-telemetry-cyan'"
+            :class="TONE_TEXT[retentionTone(arrival)]"
           >
             {{ percent(arrival) }}
           </p>

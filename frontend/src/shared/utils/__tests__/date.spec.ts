@@ -6,8 +6,10 @@ import {
   formatDayMonth,
   formatDayMonthTime,
   formatDueDate,
+  formatMonthYear,
   formatRelativeDue,
   formatTime,
+  formatWeekdayDayMonth,
   parseApiDate,
 } from '@/shared/utils/date'
 
@@ -96,5 +98,14 @@ describe('formatAgo', () => {
     expect(formatAgo(at('2026-09-16T08:00:00Z'), now, TZ)).toBe('hoy')
     expect(formatAgo(at('2026-09-15T16:00:00Z'), now, TZ)).toBe('ayer')
     expect(formatAgo(at('2026-09-08T16:00:00Z'), now, TZ)).toBe('hace 8 días')
+  })
+})
+
+describe('long date formatters', () => {
+  it('names the month and the weekday in Spanish', () => {
+    const date = at('2026-09-15T18:00:00Z')
+
+    expect(formatMonthYear(date, TZ)).toBe('septiembre 2026')
+    expect(formatWeekdayDayMonth(date, TZ)).toBe('martes 15 sep')
   })
 })

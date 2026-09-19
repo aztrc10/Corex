@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import MemoryStateBadge from '@/shared/components/ui/MemoryStateBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
+import RetentionBar from '@/shared/components/ui/RetentionBar.vue'
+import TierChip from '@/shared/components/ui/TierChip.vue'
 import { percent } from '@/shared/utils/format'
-import { DESIRED_RETENTION, STRENGTH_TONE } from '@/shared/utils/memory'
-import RetentionBar from '@/features/patterns/components/RetentionBar.vue'
-import TierChip from '@/features/patterns/components/TierChip.vue'
+import { retentionTone } from '@/shared/utils/memory'
+import { TONE_TEXT } from '@/shared/utils/tone'
 import type { PatternCatalogItem } from '@/features/patterns/types/patterns'
 import { dueInfo } from '@/features/patterns/utils/due'
 
@@ -43,15 +44,11 @@ const due = (pattern: PatternCatalogItem) => dueInfo(pattern.state, props.now)
           <RetentionBar
             class="flex-1"
             :retention="pattern.state.retention"
-            :tone="STRENGTH_TONE[pattern.state.strength]"
+            :tone="retentionTone(pattern.state.retention)"
           />
           <span
             class="tabular font-mono text-xs font-semibold"
-            :class="
-              pattern.state.retention !== null && pattern.state.retention < DESIRED_RETENTION
-                ? 'text-danger'
-                : 'text-on-surface'
-            "
+            :class="TONE_TEXT[retentionTone(pattern.state.retention)]"
           >
             {{ percent(pattern.state.retention) }}
           </span>

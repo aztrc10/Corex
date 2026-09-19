@@ -11,6 +11,9 @@ import type {
 /** Recall probability the scheduler aims for; the API sends it with each curve, this is the fallback. */
 export const DESIRED_RETENTION = 0.9
 
+/** Below the target but still recoverable with a review soon; under this, action is needed. */
+export const FAIR_RETENTION = 0.8
+
 export const RESULT_LABEL: Record<ReportResult, string> = {
   easy_solved: 'Fácil',
   solved: 'Resuelto',
@@ -40,8 +43,23 @@ export const DIFFICULTY_LABEL: Record<ProblemDifficulty, string> = {
 export const STRENGTH_TONE: Record<MemoryStrength, Tone> = {
   building: 'default',
   fragile: 'danger',
-  growing: 'telemetry',
+  growing: 'warning',
   solid: 'success',
+}
+
+export const RESULT_TONE: Record<ReportResult, Tone> = {
+  easy_solved: 'success',
+  solved: 'telemetry',
+  hinted: 'warning',
+  failed: 'danger',
+}
+
+/** Green on target, amber while close to it, red below; neutral without a measure. */
+export function retentionTone(retention: number | null): Tone {
+  if (retention === null) return 'default'
+  if (retention >= DESIRED_RETENTION) return 'success'
+
+  return retention >= FAIR_RETENTION ? 'warning' : 'danger'
 }
 
 /** Color role of each difficulty, shared by the badges and the stat cards. */

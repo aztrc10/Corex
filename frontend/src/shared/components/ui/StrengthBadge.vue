@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { STRENGTH_LABEL } from '@/shared/utils/memory'
+import { computed } from 'vue'
+
+import { STRENGTH_LABEL, STRENGTH_TONE } from '@/shared/utils/memory'
+import { TONE_FILL, TONE_TEXT, TONE_TINT } from '@/shared/utils/tone'
 import type { MemoryStrength } from 'types/memory'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     strength: MemoryStrength
     /** `chip`: tinted pill with an icon. `dot`: colored square and label, for dense rows. */
@@ -11,51 +14,33 @@ withDefaults(
   { appearance: 'chip' },
 )
 
-const LOOK: Record<MemoryStrength, { icon: string; chip: string; text: string; dot: string }> = {
-  building: {
-    icon: 'bi-hourglass-split',
-    chip: 'bg-on-surface/8 text-on-surface-variant',
-    text: 'text-on-surface-variant',
-    dot: 'bg-on-surface-variant',
-  },
-  fragile: {
-    icon: 'bi-exclamation-triangle',
-    chip: 'bg-danger/14 text-danger',
-    text: 'text-danger',
-    dot: 'bg-danger',
-  },
-  growing: {
-    icon: 'bi-graph-up-arrow',
-    chip: 'bg-telemetry-cyan/14 text-telemetry-cyan',
-    text: 'text-telemetry-cyan',
-    dot: 'bg-telemetry-cyan',
-  },
-  solid: {
-    icon: 'bi-shield-check',
-    chip: 'bg-success/14 text-success',
-    text: 'text-success',
-    dot: 'bg-success',
-  },
+const ICON: Record<MemoryStrength, string> = {
+  building: 'bi-hourglass-split',
+  fragile: 'bi-exclamation-triangle',
+  growing: 'bi-graph-up-arrow',
+  solid: 'bi-shield-check',
 }
+
+const tone = computed(() => STRENGTH_TONE[props.strength])
 </script>
 
 <template>
   <span
     v-if="appearance === 'chip'"
     class="inline-flex items-center gap-1.75 whitespace-nowrap rounded-md px-2.5 py-1.25 text-xs font-semibold"
-    :class="LOOK[strength].chip"
+    :class="[TONE_TINT[tone], TONE_TEXT[tone]]"
   >
-    <i :class="['bi', LOOK[strength].icon, 'text-[0.6875rem]']" aria-hidden="true" />
+    <i :class="['bi', ICON[strength], 'text-[0.6875rem]']" aria-hidden="true" />
     {{ STRENGTH_LABEL[strength] }}
   </span>
   <span
     v-else
     class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold"
-    :class="LOOK[strength].text"
+    :class="TONE_TEXT[tone]"
   >
     <span
       class="h-1.75 w-1.75 shrink-0 rounded-[2px]"
-      :class="LOOK[strength].dot"
+      :class="TONE_FILL[tone]"
       aria-hidden="true"
     />
     {{ STRENGTH_LABEL[strength] }}

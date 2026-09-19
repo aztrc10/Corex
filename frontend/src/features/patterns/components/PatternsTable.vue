@@ -3,10 +3,11 @@ import BaseTable from '@/shared/components/data/BaseTable.vue'
 import type { TableColumn } from '@/shared/components/data/types'
 import MemoryStateBadge from '@/shared/components/ui/MemoryStateBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
+import RetentionBar from '@/shared/components/ui/RetentionBar.vue'
+import TierChip from '@/shared/components/ui/TierChip.vue'
 import { percent } from '@/shared/utils/format'
-import { DESIRED_RETENTION, STRENGTH_TONE } from '@/shared/utils/memory'
-import RetentionBar from '@/features/patterns/components/RetentionBar.vue'
-import TierChip from '@/features/patterns/components/TierChip.vue'
+import { retentionTone } from '@/shared/utils/memory'
+import { TONE_TEXT } from '@/shared/utils/tone'
 import type { PatternCatalogItem } from '@/features/patterns/types/patterns'
 import { dueInfo } from '@/features/patterns/utils/due'
 
@@ -57,15 +58,11 @@ const LINK =
       <div v-if="row.state" class="flex w-28 flex-col gap-1.25">
         <span
           class="tabular font-mono text-[0.8125rem] font-semibold"
-          :class="
-            row.state.retention !== null && row.state.retention < DESIRED_RETENTION
-              ? 'text-danger'
-              : 'text-on-surface'
-          "
+          :class="TONE_TEXT[retentionTone(row.state.retention)]"
         >
           {{ percent(row.state.retention) }}
         </span>
-        <RetentionBar :retention="row.state.retention" :tone="STRENGTH_TONE[row.state.strength]" />
+        <RetentionBar :retention="row.state.retention" :tone="retentionTone(row.state.retention)" />
       </div>
       <span v-else class="text-on-surface-variant">—</span>
     </template>

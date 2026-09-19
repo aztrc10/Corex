@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { RESULT_LABEL } from '@/shared/utils/memory'
+import { computed } from 'vue'
+
+import { RESULT_LABEL, RESULT_TONE } from '@/shared/utils/memory'
+import { TONE_TEXT, TONE_TINT } from '@/shared/utils/tone'
 import type { ReportResult } from 'types/memory'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     result: ReportResult
     size?: 'sm' | 'md'
@@ -12,37 +15,27 @@ withDefaults(
   { size: 'md', appearance: 'chip' },
 )
 
-const LOOK: Record<ReportResult, { icon: string; tone: string; text: string }> = {
-  easy_solved: {
-    icon: 'bi-emoji-smile',
-    tone: 'bg-success/14 text-success',
-    text: 'text-success',
-  },
-  solved: {
-    icon: 'bi-check-lg',
-    tone: 'bg-telemetry-cyan/14 text-telemetry-cyan',
-    text: 'text-telemetry-cyan',
-  },
-  hinted: {
-    icon: 'bi-lightbulb',
-    tone: 'bg-on-surface/8 text-on-surface-variant',
-    text: 'text-on-surface-variant',
-  },
-  failed: { icon: 'bi-x-lg', tone: 'bg-danger/14 text-danger', text: 'text-danger' },
+const ICON: Record<ReportResult, string> = {
+  easy_solved: 'bi-emoji-smile',
+  solved: 'bi-check-lg',
+  hinted: 'bi-lightbulb',
+  failed: 'bi-x-lg',
 }
+
+const tone = computed(() => RESULT_TONE[props.result])
 </script>
 
 <template>
   <span
     v-if="appearance === 'dot'"
     class="inline-flex items-center gap-2 text-[0.71875rem] font-semibold whitespace-nowrap"
-    :class="LOOK[result].text"
+    :class="TONE_TEXT[tone]"
   >
     <span
       class="inline-flex h-5 w-5 flex-none items-center justify-center rounded-full"
-      :class="LOOK[result].tone"
+      :class="[TONE_TINT[tone], TONE_TEXT[tone]]"
     >
-      <i :class="['bi', LOOK[result].icon, 'text-[0.5625rem]']" aria-hidden="true" />
+      <i :class="['bi', ICON[result], 'text-[0.5625rem]']" aria-hidden="true" />
     </span>
     {{ RESULT_LABEL[result] }}
   </span>
@@ -50,11 +43,12 @@ const LOOK: Record<ReportResult, { icon: string; tone: string; text: string }> =
     v-else
     class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md font-semibold"
     :class="[
-      LOOK[result].tone,
+      TONE_TINT[tone],
+      TONE_TEXT[tone],
       size === 'sm' ? 'px-2 py-0.75 text-[0.71875rem]' : 'px-2.5 py-1.5 text-xs',
     ]"
   >
-    <i :class="['bi', LOOK[result].icon, 'text-[0.6875rem]']" aria-hidden="true" />
+    <i :class="['bi', ICON[result], 'text-[0.6875rem]']" aria-hidden="true" />
     {{ RESULT_LABEL[result] }}
   </span>
 </template>

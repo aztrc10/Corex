@@ -2,17 +2,24 @@
 import { computed } from 'vue'
 
 import BaseStatCard from '@/shared/components/data/BaseStatCard.vue'
-import { formatAgo, formatDayMonth, formatTime, parseApiDate } from '@/shared/utils/date'
+import {
+  formatAgo,
+  formatDayMonth,
+  formatTime,
+  isSameLocalDay,
+  parseApiDate,
+} from '@/shared/utils/date'
 import { capitalize, percent } from '@/shared/utils/format'
 import {
   DESIRED_RETENTION,
   DIFFICULTY_LABEL,
   DIFFICULTY_TONE,
   difficultyLevel,
+  retentionTone,
   STRENGTH_LABEL,
   STRENGTH_TONE,
 } from '@/shared/utils/memory'
-import type { Tone } from '@/shared/utils/tone'
+import { dueTone, type Tone } from '@/shared/utils/tone'
 import { dueHeadline } from '@/features/patterns/utils/due'
 import type { PatternState, PatternStateName } from 'types/memory'
 
@@ -31,7 +38,6 @@ const metrics = computed(() => {
   const state = props.state
   const lastReview = parseApiDate(state.last_review)
   const due = parseApiDate(state.next_review_due)
-  const belowTarget = state.retention !== null && state.retention < DESIRED_RETENTION
   const level = difficultyLevel(state.difficulty)
 
   return [
@@ -40,7 +46,7 @@ const metrics = computed(() => {
       icon: 'bi-activity',
       value: percent(state.retention),
       note: `Meta ${percent(DESIRED_RETENTION)}`,
-      tone: (belowTarget ? 'danger' : 'telemetry') as Tone,
+      tone: retentionTone(state.retention),
     },
     {
       label: 'Fuerza',
@@ -68,13 +74,16 @@ const metrics = computed(() => {
       icon: 'bi-clock-history',
       value: lastReview ? capitalize(formatAgo(lastReview, props.now)) : '—',
       note: lastReview ? exactDate(lastReview) : 'Aún sin repasos',
+      tone: 'telemetry' as Tone,
     },
     {
       label: 'Próximo repaso',
       icon: 'bi-calendar-event',
       value: due ? dueHeadline(due, props.now) : '—',
       note: due ? exactDate(due) : 'Sin programar',
-      tone: (due && due.getTime() < props.now.getTime() ? 'danger' : 'default') as Tone,
+      tone: due
+        ? dueTone(due.getTime() < props.now.getTime(), isSameLocalDay(props.now, due))
+        : ('default' as Tone),
     },
   ]
 })

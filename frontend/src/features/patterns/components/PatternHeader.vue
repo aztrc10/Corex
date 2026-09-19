@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 
-import TierChip from '@/features/patterns/components/TierChip.vue'
+import TierChip from '@/shared/components/ui/TierChip.vue'
 
 defineProps<{
   name: string

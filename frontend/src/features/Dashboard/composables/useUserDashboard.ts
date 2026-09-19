@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 
-import { chartColors, RESULT_COLOR } from '@/shared/components/charts/palette'
+import { RESULT_COLOR, TONE_CHART } from '@/shared/components/charts/palette'
 import { valueAt } from '@/shared/components/charts/series'
 import type {
   ChartMarker,
@@ -23,14 +23,15 @@ import { percent, plural } from '@/shared/utils/format'
 import {
   DESIRED_RETENTION,
   difficultyLevel,
+  FAIR_RETENTION,
   RESULT_LABEL,
+  retentionTone,
   STRENGTH_LABEL,
+  STRENGTH_TONE,
 } from '@/shared/utils/memory'
 import type { Tone } from '@/shared/utils/tone'
 import type { MemoryStrength, ReportResult } from 'types/memory'
 
-const AT_RISK_RETENTION = 0.8
-const HEALTHY_RETENTION = 0.95
 const QUEUE_SIZE = 5
 /** A review closer to "now" than this share of the curve is drawn as the same point. */
 const SAME_POINT_SHARE = 0.02
@@ -42,19 +43,9 @@ const CURVE_FLOOR_PADDING = 0.04
 /** The y axis floor snaps down to 5% steps (20 per unit). */
 const CURVE_FLOOR_STEPS = 20
 
-// Key order is the segment order of the distribution bars.
-const STRENGTH_COLOR: Record<MemoryStrength, string> = {
-  building: chartColors.neutral,
-  fragile: chartColors.danger,
-  growing: chartColors.series,
-  solid: chartColors.success,
-}
-
+/** Chart color of a retention value, on the same scale as the cards. */
 export function retentionColor(value: number | null): string {
-  if (value === null) return chartColors.neutral
-  if (value < AT_RISK_RETENTION) return chartColors.danger
-
-  return value < HEALTHY_RETENTION ? chartColors.series : chartColors.success
+  return TONE_CHART[retentionTone(value)]
 }
 
 /** Everything UserDashboardView renders, derived from the dashboard store. */
@@ -254,12 +245,8 @@ export function useUserDashboard() {
   /** The last practiced pattern's FSRS difficulty on the easy/medium/hard scale. */
   const lastDifficulty = computed(() => difficultyLevel(lastPracticed.value?.state?.difficulty))
 
-  /** Today's retention of the last practiced pattern is under the retention the scheduler targets. */
-  const recallBelowTarget = computed(() => {
-    const retention = lastPracticed.value?.retention ?? null
-
-    return retention !== null && retention < curveThreshold.value.value
-  })
+  /** Color role of today's retention of the last practiced pattern. */
+  const recallTone = computed<Tone>(() => retentionTone(lastPracticed.value?.retention ?? null))
 
   const curveDomain = computed<[number, number]>(() => {
     const lowest = Math.min(
@@ -286,11 +273,11 @@ export function useUserDashboard() {
     const breakdown = overview.value?.strength_breakdown
     if (!breakdown) return []
 
-    return (Object.keys(STRENGTH_COLOR) as MemoryStrength[]).map((key) => ({
+    return (Object.keys(STRENGTH_TONE) as MemoryStrength[]).map((key) => ({
       key,
       label: STRENGTH_LABEL[key],
       value: breakdown[key],
-      color: STRENGTH_COLOR[key],
+      color: TONE_CHART[STRENGTH_TONE[key]],
     }))
   })
 
@@ -300,7 +287,7 @@ export function useUserDashboard() {
 
   const atRiskMessage = computed(() => {
     const names = (overview.value?.review_queue ?? [])
-      .filter((item) => item.retention !== null && item.retention < AT_RISK_RETENTION)
+      .filter((item) => item.retention !== null && item.retention < FAIR_RETENTION)
       .map((item) => item.pattern.pattern_name)
     if (names.length === 0) return ''
     const list =
@@ -309,7 +296,7 @@ export function useUserDashboard() {
         : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
     const verb = names.length === 1 ? 'cayó' : 'cayeron'
 
-    return `${list} ${verb} por debajo del ${AT_RISK_RETENTION * 100}% de retención.`
+    return `${list} ${verb} por debajo del ${FAIR_RETENTION * 100}% de retención.`
   })
 
   const resultSegments = computed<DistributionSegment[]>(() => {
@@ -360,7 +347,7 @@ export function useUserDashboard() {
     curveTicks,
     curveThreshold,
     curveDomain,
-    recallBelowTarget,
+    recallTone,
     lastDifficulty,
     lastReportDate,
     strengthSegments,

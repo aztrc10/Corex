@@ -49,7 +49,7 @@ const {
   curveTicks,
   curveThreshold,
   curveDomain,
-  recallBelowTarget,
+  recallTone,
   lastDifficulty,
   lastReportDate,
   strengthSegments,
@@ -146,6 +146,7 @@ const TITLE = 'text-[0.84375rem] font-semibold'
           subtle
           label="Tiempo medio"
           icon="bi-stopwatch"
+          tone="telemetry"
           :value="clock(overview.metrics.average_review_duration_ms)"
         >
           Por intento, últimos 30 días
@@ -180,7 +181,7 @@ const TITLE = 'text-[0.84375rem] font-semibold'
               <span class="text-xs font-medium text-on-surface-variant">Recuerdo hoy</span>
               <span
                 class="tabular font-mono text-xl leading-none font-semibold tracking-tight"
-                :class="recallBelowTarget ? 'text-danger' : 'text-telemetry-cyan'"
+                :class="TONE_TEXT[recallTone]"
               >
                 {{ percent(lastPracticed.retention) }}
               </span>

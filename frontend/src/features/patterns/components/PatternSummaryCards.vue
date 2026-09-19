@@ -2,11 +2,10 @@
 import { computed } from 'vue'
 
 import BaseStatCard from '@/shared/components/data/BaseStatCard.vue'
+import RetentionBar from '@/shared/components/ui/RetentionBar.vue'
 import { formatAgo, parseApiDate } from '@/shared/utils/date'
 import { percent } from '@/shared/utils/format'
-import { DESIRED_RETENTION } from '@/shared/utils/memory'
-import type { Tone } from '@/shared/utils/tone'
-import RetentionBar from '@/features/patterns/components/RetentionBar.vue'
+import { retentionTone } from '@/shared/utils/memory'
 import type { CatalogSummary } from '@/features/patterns/types/patterns'
 
 const props = defineProps<{ summary: CatalogSummary; now: Date }>()
@@ -35,16 +34,7 @@ const retentionNote = computed(() => {
 
 const retention = computed(() => props.summary.average_retention)
 
-/** Below the target but still recoverable with a review soon. */
-const FAIR_RETENTION = 0.8
-
-const retentionTone = computed<Tone>(() => {
-  const value = retention.value
-  if (value === null) return 'default'
-  if (value >= DESIRED_RETENTION) return 'success'
-
-  return value >= FAIR_RETENTION ? 'warning' : 'danger'
-})
+const tone = computed(() => retentionTone(retention.value))
 </script>
 
 <template>
@@ -84,12 +74,12 @@ const retentionTone = computed<Tone>(() => {
       label="Retención media"
       :value="percent(retention)"
       icon="bi-activity"
-      :tone="retentionTone"
+      :tone="tone"
       compact
     >
       <span class="flex flex-col gap-2">
         {{ retentionNote }}
-        <RetentionBar v-if="retention !== null" :retention="retention" :tone="retentionTone" />
+        <RetentionBar v-if="retention !== null" :retention="retention" :tone="tone" />
       </span>
     </BaseStatCard>
   </div>

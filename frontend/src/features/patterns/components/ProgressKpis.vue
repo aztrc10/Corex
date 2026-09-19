@@ -4,8 +4,8 @@ import { computed } from 'vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import { calendarDaysBetween, formatDayMonth, parseApiDate } from '@/shared/utils/date'
 import { percent } from '@/shared/utils/format'
-import { STRENGTH_LABEL, STRENGTH_TONE } from '@/shared/utils/memory'
-import { TONE_FILL, TONE_TEXT } from '@/shared/utils/tone'
+import { retentionTone, STRENGTH_LABEL, STRENGTH_TONE } from '@/shared/utils/memory'
+import { dueTone, TONE_FILL, TONE_TEXT, TONE_TINT, type Tone } from '@/shared/utils/tone'
 import type { StrengthLevels } from '@/features/patterns/types/patterns'
 import { dueHeadline } from '@/features/patterns/utils/due'
 import {
@@ -29,7 +29,7 @@ const VALUE = 'tabular text-xl leading-none font-semibold tracking-tight'
 const HINT = 'text-[0.71875rem] text-on-surface-variant'
 const CHIP =
   'inline-flex items-center gap-1.5 self-start rounded-md px-2 py-0.75 text-[0.6875rem] font-semibold'
-const CHIP_TONE = { good: 'bg-success/12 text-success', bad: 'bg-danger/12 text-danger' } as const
+const chipClass = (tone: Tone) => [TONE_TINT[tone], TONE_TEXT[tone]]
 
 const strengthFill = computed(() => TONE_FILL[STRENGTH_TONE[props.state.strength]])
 
@@ -100,9 +100,12 @@ const schedule = computed(() => {
   if (!due || !last || !progress) return null
 
   const overdue = progress.remainingDays < 0
+  const today = !overdue && calendarDaysBetween(props.now, due) === 0
 
   return {
     overdue,
+    today,
+    tone: dueTone(overdue, today),
     headline: dueHeadline(due, props.now),
     fillPct: Math.round(progress.ratio * 100),
     lateDays: overdue ? Math.max(1, calendarDaysBetween(due, props.now)) : 0,
@@ -117,10 +120,10 @@ const schedule = computed(() => {
     <section :class="CARD" aria-labelledby="kpi-recall">
       <h2 id="kpi-recall" :class="LABEL">Recuerdo hoy</h2>
       <template v-if="recall && retention !== null">
-        <span :class="[VALUE, 'font-mono', recall.good ? 'text-telemetry-cyan' : 'text-danger']">
+        <span :class="[VALUE, 'font-mono', TONE_TEXT[retentionTone(retention)]]">
           {{ percent(retention) }}
         </span>
-        <span :class="[CHIP, recall.good ? CHIP_TONE.good : CHIP_TONE.bad]">
+        <span :class="[CHIP, chipClass(recall.good ? 'success' : 'danger')]">
           <i
             :class="['bi', recall.good ? 'bi-check-circle' : 'bi-exclamation-circle']"
             aria-hidden="true"
@@ -142,7 +145,7 @@ const schedule = computed(() => {
           <i class="bi bi-arrow-right text-sm text-on-surface-variant" aria-hidden="true" />
           <span class="text-on-surface">{{ percent(forgetting.now) }}</span>
         </span>
-        <span :class="[CHIP, forgetting.good ? CHIP_TONE.good : CHIP_TONE.bad]">
+        <span :class="[CHIP, chipClass(forgetting.good ? 'success' : 'danger')]">
           <i
             :class="['bi', forgetting.good ? 'bi-check-circle' : 'bi-graph-down-arrow']"
             aria-hidden="true"
@@ -215,15 +218,23 @@ const schedule = computed(() => {
     <section :class="CARD" aria-labelledby="kpi-schedule">
       <h2 id="kpi-schedule" :class="LABEL">Próximo repaso</h2>
       <template v-if="schedule">
-        <span :class="[VALUE, schedule.overdue ? 'text-danger' : 'text-telemetry-cyan']">
+        <span :class="[VALUE, TONE_TEXT[schedule.tone]]">
           {{ schedule.headline }}
         </span>
-        <span :class="[CHIP, schedule.overdue ? CHIP_TONE.bad : CHIP_TONE.good]">
+        <span
+          :class="[
+            CHIP,
+            chipClass(schedule.overdue ? 'danger' : schedule.today ? 'warning' : 'success'),
+          ]"
+        >
           <i
-            :class="['bi', schedule.overdue ? 'bi-exclamation-circle' : 'bi-check-circle']"
+            :class="[
+              'bi',
+              schedule.overdue || schedule.today ? 'bi-exclamation-circle' : 'bi-check-circle',
+            ]"
             aria-hidden="true"
           />
-          {{ schedule.overdue ? 'Repásalo ya' : 'Aún no toca' }}
+          {{ schedule.overdue ? 'Repásalo ya' : schedule.today ? 'Toca hoy' : 'Aún no toca' }}
         </span>
 
         <div class="flex flex-col gap-1.5 pt-1">
@@ -237,12 +248,13 @@ const schedule = computed(() => {
           >
             <span
               class="meter-fill absolute inset-y-0 left-0 rounded-[3px]"
-              :class="schedule.overdue ? 'bg-danger' : 'bg-telemetry-cyan'"
+              :class="TONE_FILL[schedule.tone]"
               :style="{ width: `${schedule.fillPct}%` }"
             />
             <span
               v-if="!schedule.overdue"
-              class="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-telemetry-cyan"
+              class="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface"
+              :class="TONE_FILL[schedule.tone]"
               :style="{ left: `${schedule.fillPct}%` }"
             />
           </div>

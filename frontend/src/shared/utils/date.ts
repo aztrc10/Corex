@@ -9,6 +9,24 @@ const DAY_MS = 86_400_000
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
+const MONTH_NAMES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+]
+
+// Indexed like Date#getUTCDay: Sunday first.
+const WEEKDAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+
 // ECMAScript only specifies millisecond precision; the API sends microseconds (`.000000Z`).
 const SUB_MILLISECOND_FRACTION = /(\.\d{3})\d+/
 
@@ -72,6 +90,21 @@ export function formatTime(date: Date, timeZone?: string): string {
   const { hour, minute } = localParts(date, timeZone)
 
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+/** "septiembre 2026" */
+export function formatMonthYear(date: Date, timeZone?: string): string {
+  const { month, year } = localParts(date, timeZone)
+
+  return `${MONTH_NAMES[month - 1]} ${year}`
+}
+
+/** "martes 15 sep" */
+export function formatWeekdayDayMonth(date: Date, timeZone?: string): string {
+  const { year, month, day } = localParts(date, timeZone)
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+
+  return `${WEEKDAY_NAMES[weekday]} ${day} ${MONTHS[month - 1]}`
 }
 
 /** "14 sep · 22:05" */
