@@ -7,6 +7,7 @@ use App\Http\Resources\UserOverviewResource;
 use App\Models\Pattern;
 use App\Models\PatternState;
 use App\Models\Report;
+use App\Services\Fsrs\ForgettingCurve;
 use App\Services\Fsrs\PatternStrength;
 use App\Services\Fsrs\Retrievability;
 use Carbon\CarbonInterface;
@@ -27,8 +28,6 @@ class UserOverviewController extends Controller
     private const AVERAGE_DURATION_DAYS = 30;
 
     private const WEEK_DAYS = 7;
-
-    private const CURVE_MARGIN_RATIO = 0.2;
 
     #[Endpoint(
         title: 'Resumen del usuario',
@@ -123,24 +122,25 @@ class UserOverviewController extends Controller
                 'retention' => $lastState ? Retrievability::at($lastState->stability, $lastState->last_review, $now) : null,
                 'strength' => $lastState ? PatternStrength::for($lastState->state, $lastState->stability) : null,
                 'attempts' => Report::where('user_id', $user->id)->where('pattern_id', $lastReport->pattern_id)->count(),
-                'curve' => $lastState ? $this->curveFor($lastState, $now) : null,
+                'curve' => $lastState ? ForgettingCurve::preview($lastState, $now) : null,
             ];
         }
 
-        return response()->json([
-            'message' => 'Resumen del usuario obtenido correctamente.',
-            'data' => new UserOverviewResource([
-                'result_breakdown' => $resultBreakdown,
-                'reports_last_7_days' => $reportsLastWeek,
-                'average_review_duration' => $averageDuration === null ? null : (float) $averageDuration,
-                'strength_breakdown' => $strengthBreakdown,
-                'reviews' => $this->reviewCounts($states, $now, $timezone),
-                'activity' => $this->activity($user->id, $now, $timezone),
-                'review_queue' => $this->reviewQueue($states, $now),
-                'last_report' => $lastReport,
-                'last_practiced' => $lastPracticed,
-            ]),
-        ]);
+        return (new UserOverviewResource([
+            'result_breakdown' => $resultBreakdown,
+            'reports_last_7_days' => $reportsLastWeek,
+            'average_review_duration' => $averageDuration === null ? null : (float) $averageDuration,
+            'strength_breakdown' => $strengthBreakdown,
+            'reviews' => $this->reviewCounts($states, $now, $timezone),
+            'activity' => $this->activity($user->id, $now, $timezone),
+            'review_queue' => $this->reviewQueue($states, $now),
+            'last_report' => $lastReport,
+            'last_practiced' => $lastPracticed,
+        ]))
+            ->additional([
+                'message' => 'Resumen del usuario obtenido correctamente.',
+            ])
+            ->response();
     }
 
     /**
@@ -210,26 +210,5 @@ class UserOverviewController extends Controller
             ])
             ->values()
             ->all();
-    }
-
-    /**
-     * Forgetting curve from the last review to a bit past the next review (or today, if later).
-     *
-     * @return array{desired_retention: float, points: list<array{at: string, retention: float}>}|null
-     */
-    private function curveFor(PatternState $state, CarbonInterface $now): ?array
-    {
-        if ($state->stability === null || $state->last_review === null) {
-            return null;
-        }
-
-        $end = $state->next_review_due && $state->next_review_due->gt($now) ? $state->next_review_due : $now;
-        $spanSeconds = max(86400.0, $state->last_review->diffInSeconds($end));
-        $until = $state->last_review->copy()->addSeconds((int) round($spanSeconds * (1 + self::CURVE_MARGIN_RATIO)));
-
-        return [
-            'desired_retention' => Retrievability::DESIRED_RETENTION,
-            'points' => Retrievability::curve($state->stability, $state->last_review, $until),
-        ];
     }
 }
