@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\api;
 
+use App\Exceptions\AccountInactiveException;
+use App\Exceptions\InvalidCredentialsException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
@@ -109,15 +111,17 @@ class AuthController extends Controller
         $expiresAt = $this->tokenExpiration();
         $token = $user->createToken($request->userAgent() ?: 'api-client', ['*'], $expiresAt)->plainTextToken;
 
-        return response()->json([
-            'message' => 'Cuenta creada exitosamente.',
-            'data' => new UserResource($user),
-            'meta' => [
-                'token' => $token,
-                'expires_at' => $expiresAt,
-                'expires_in_minutes' => $this->expiresInMinutes(),
-            ],
-        ], Response::HTTP_CREATED);
+        return (new UserResource($user))
+            ->additional([
+                'message' => 'Cuenta creada exitosamente.',
+                'meta' => [
+                    'token' => $token,
+                    'expires_at' => $expiresAt,
+                    'expires_in_minutes' => $this->expiresInMinutes(),
+                ],
+            ])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     #[Endpoint(
@@ -209,12 +213,7 @@ class AuthController extends Controller
                 'ip' => $request->ip(),
             ]);
 
-            return response()->json([
-                'type' => 'https://corex.app/problems/invalid-credentials',
-                'title' => 'Credenciales inválidas',
-                'status' => 401,
-                'detail' => 'Las credenciales no son correctas.',
-            ], Response::HTTP_UNAUTHORIZED, ['Content-Type' => 'application/problem+json']);
+            throw new InvalidCredentialsException;
         }
 
         if (! $user->isActive()) {
@@ -223,12 +222,7 @@ class AuthController extends Controller
                 'ip' => $request->ip(),
             ]);
 
-            return response()->json([
-                'type' => 'https://corex.app/problems/account-inactive',
-                'title' => 'Cuenta desactivada',
-                'status' => 403,
-                'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
-            ], Response::HTTP_FORBIDDEN, ['Content-Type' => 'application/problem+json']);
+            throw new AccountInactiveException;
         }
 
         $user->forceFill([
@@ -250,15 +244,16 @@ class AuthController extends Controller
             'ip' => $request->ip(),
         ]);
 
-        return response()->json([
-            'message' => 'Inicio de sesión exitoso.',
-            'data' => new UserResource($user),
-            'meta' => [
-                'token' => $token,
-                'expires_at' => $expiresAt,
-                'expires_in_minutes' => $this->expiresInMinutes($remember),
-            ],
-        ]);
+        return (new UserResource($user))
+            ->additional([
+                'message' => 'Inicio de sesión exitoso.',
+                'meta' => [
+                    'token' => $token,
+                    'expires_at' => $expiresAt,
+                    'expires_in_minutes' => $this->expiresInMinutes($remember),
+                ],
+            ])
+            ->response();
     }
 
     #[Endpoint(
@@ -344,9 +339,10 @@ class AuthController extends Controller
     )]
     public function me(Request $request): JsonResponse
     {
-        return response()->json([
-            'message' => 'Usuario obtenido correctamente.',
-            'data' => new UserResource($request->user()),
-        ]);
+        return (new UserResource($request->user()))
+            ->additional([
+                'message' => 'Usuario obtenido correctamente.',
+            ])
+            ->response();
     }
 }

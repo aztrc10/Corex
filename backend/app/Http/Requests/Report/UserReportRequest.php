@@ -3,9 +3,7 @@
 namespace App\Http\Requests\Report;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 class UserReportRequest extends FormRequest
@@ -43,16 +41,5 @@ class UserReportRequest extends FormRequest
             'pattern_id.exists' => 'El patrón seleccionado no existe.',
             'result.in' => 'El resultado debe ser failed, hinted, solved o easy_solved.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'type' => 'https://corex.app/problems/validation-error',
-            'title' => 'Los datos enviados no son válidos',
-            'status' => 422,
-            'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
-            'errors' => $validator->errors(),
-        ], 422, ['Content-Type' => 'application/problem+json']));
     }
 }

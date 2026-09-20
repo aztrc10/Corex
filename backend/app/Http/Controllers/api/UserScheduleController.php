@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ScheduleResource;
 use App\Models\PatternState;
-use App\Services\Fsrs\Retrievability;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
@@ -49,41 +49,22 @@ class UserScheduleController extends Controller
     )]
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
         $now = now();
-        $timezone = (string) config('app.display_timezone');
 
-        $states = PatternState::query()
-            ->where('user_id', $user->id)
+        $reviews = PatternState::query()
+            ->where('user_id', $request->user()->id)
             ->whereNotNull('next_review_due')
             ->with('pattern')
             ->orderBy('next_review_due')
-            ->get();
-
-        $reviews = $states
+            ->get()
             ->filter(fn (PatternState $state): bool => $state->pattern !== null)
-            ->map(fn (PatternState $state): array => [
-                'pattern' => [
-                    'id' => $state->pattern->id,
-                    'pattern_name' => $state->pattern->name,
-                    'slug' => $state->pattern->slug,
-                    'tier' => $state->pattern->tier,
-                ],
-                'state' => $state->state,
-                'next_review_due' => $state->next_review_due,
-                'due_date' => $state->next_review_due->copy()->timezone($timezone)->toDateString(),
-                'retention' => Retrievability::at($state->stability, $state->last_review, $now),
-                'is_overdue' => $state->next_review_due->lt($now),
-            ])
-            ->values()
-            ->all();
+            ->values();
 
-        return response()->json([
-            'message' => 'Calendario de repasos obtenido correctamente.',
-            'data' => [
-                'today' => $now->copy()->timezone($timezone)->toDateString(),
-                'reviews' => $reviews,
-            ],
-        ]);
+        return (new ScheduleResource([
+            'today' => $now->copy()->timezone((string) config('app.display_timezone'))->toDateString(),
+            'reviews' => $reviews,
+        ]))
+            ->additional(['message' => 'Calendario de repasos obtenido correctamente.'])
+            ->response();
     }
 }

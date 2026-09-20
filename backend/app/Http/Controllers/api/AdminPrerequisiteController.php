@@ -15,13 +15,12 @@ use Dedoc\Scramble\Attributes\PathParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 #[Group('Admin · Prerequisites', 'Prerequisitos entre patrones (aristas del roadmap). Requiere rol admin activo.')]
 class AdminPrerequisiteController extends Controller
 {
-    private const NOT_FOUND_TYPE = 'https://corex.app/problems/not-found';
-
     #[Endpoint(
         title: 'Listar prerequisitos de un patrón',
         description: 'Devuelve los patrones que son prerequisito directo del patrón indicado.'
@@ -56,7 +55,7 @@ class AdminPrerequisiteController extends Controller
         $model = $this->resolvePattern($pattern);
 
         if (! $model) {
-            return $this->problem('El patrón solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
         }
 
         $this->authorize('viewPattern', $model);
@@ -103,7 +102,7 @@ class AdminPrerequisiteController extends Controller
         $model = $this->resolvePattern($pattern);
 
         if (! $model) {
-            return $this->problem('El patrón solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
         }
 
         $this->authorize('updatePattern', $model);
@@ -111,10 +110,12 @@ class AdminPrerequisiteController extends Controller
         $prerequisiteId = (int) $request->validated()['prerequisite_pattern_id'];
         $model->prerequisites()->syncWithoutDetaching($prerequisiteId);
 
-        return response()->json([
-            'message' => 'Prerequisito agregado correctamente.',
-            'data' => new PatternResource(Pattern::find($prerequisiteId)),
-        ], 201);
+        return (new PatternResource(Pattern::find($prerequisiteId)))
+            ->additional([
+                'message' => 'Prerequisito agregado correctamente.',
+            ])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     #[Endpoint(
@@ -155,13 +156,13 @@ class AdminPrerequisiteController extends Controller
         $current = $this->resolvePattern($prerequisite);
 
         if (! $model || ! $current) {
-            return $this->problem('El prerequisito solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El prerequisito solicitado no existe.');
         }
 
         $this->authorize('updatePattern', $model);
 
         if (! $model->prerequisites()->whereKey($current->id)->exists()) {
-            return $this->problem('El prerequisito solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El prerequisito solicitado no existe.');
         }
 
         $newId = (int) $request->validated()['prerequisite_pattern_id'];
@@ -171,10 +172,11 @@ class AdminPrerequisiteController extends Controller
             $model->prerequisites()->syncWithoutDetaching($newId);
         });
 
-        return response()->json([
-            'message' => 'Prerequisito actualizado correctamente.',
-            'data' => new PatternResource(Pattern::find($newId)),
-        ]);
+        return (new PatternResource(Pattern::findOrFail($newId)))
+            ->additional([
+                'message' => 'Prerequisito actualizado correctamente.',
+            ])
+            ->response();
     }
 
     #[Endpoint(
@@ -200,13 +202,13 @@ class AdminPrerequisiteController extends Controller
         $current = $this->resolvePattern($prerequisite);
 
         if (! $model || ! $current) {
-            return $this->problem('El prerequisito solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El prerequisito solicitado no existe.');
         }
 
         $this->authorize('updatePattern', $model);
 
         if (! $model->prerequisites()->whereKey($current->id)->exists()) {
-            return $this->problem('El prerequisito solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El prerequisito solicitado no existe.');
         }
 
         $model->prerequisites()->detach($current->id);
@@ -222,26 +224,5 @@ class AdminPrerequisiteController extends Controller
         return is_numeric($key)
             ? Pattern::find($key)
             : Pattern::where('slug', $key)->first();
-    }
-
-    /**
-     * Build a standardized error response in application/problem+json.
-     */
-    private function problem(string $detail, int $status, string $type): JsonResponse
-    {
-        return response()->json([
-            'type' => $type,
-            'title' => $this->problemTitle($status),
-            'status' => $status,
-            'detail' => $detail,
-        ], $status, ['Content-Type' => 'application/problem+json']);
-    }
-
-    private function problemTitle(int $status): string
-    {
-        return match ($status) {
-            404 => 'Recurso no encontrado',
-            default => 'Error',
-        };
     }
 }

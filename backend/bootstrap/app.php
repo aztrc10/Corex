@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\Problem;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Services\Fsrs\FsrsServiceException;
 use Illuminate\Auth\AuthenticationException;
@@ -8,6 +9,9 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -31,32 +35,66 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson()
         );
 
+        // Only framework exceptions are rendered here; the errors this API raises on purpose carry
+        // their own render() (see App\Exceptions\ProblemException).
         $exceptions->render(function (AuthenticationException $exception, Request $request) {
-            return response()->json([
-                'type' => 'https://corex.app/problems/unauthenticated',
-                'title' => 'No autenticado',
-                'status' => 401,
-                'detail' => 'Tu sesión no es válida o expiró. Inicia sesión de nuevo.',
-            ], 401, ['Content-Type' => 'application/problem+json']);
+            return Problem::response(
+                'unauthenticated',
+                'No autenticado',
+                Response::HTTP_UNAUTHORIZED,
+                'Tu sesión no es válida o expiró. Inicia sesión de nuevo.',
+            );
+        });
+
+        // Every 404 answers problem+json: the ones controllers raise with abort() and the ones the
+        // framework raises on an unmatched route. Returning null lets web requests fall back to
+        // Laravel's default rendering.
+        $exceptions->render(function (NotFoundHttpException $exception, Request $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            return Problem::response(
+                'not-found',
+                'Recurso no encontrado',
+                Response::HTTP_NOT_FOUND,
+                $exception->getMessage() ?: 'El recurso solicitado no existe.',
+            );
+        });
+
+        // Validation lives here too: FormRequests no longer override failedValidation(), so the
+        // ValidationException reaches this handler instead of short-circuiting it.
+        $exceptions->render(function (ValidationException $exception, Request $request) {
+            return Problem::response(
+                'validation-error',
+                'Los datos enviados no son válidos',
+                Response::HTTP_UNPROCESSABLE_ENTITY,
+                'Revisa los datos enviados e inténtalo de nuevo.',
+                ['errors' => $exception->errors()],
+            );
         });
 
         $exceptions->render(function (ThrottleRequestsException $exception, Request $request) {
-            return response()->json([
-                'type' => 'https://corex.app/problems/rate-limit-exceeded',
-                'title' => 'Demasiadas solicitudes',
-                'status' => 429,
-                'detail' => 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
-                'retry_after' => (int) ($exception->getHeaders()['Retry-After'] ?? 60),
-            ], 429, [...$exception->getHeaders(), 'Content-Type' => 'application/problem+json']);
+            $retryAfter = (int) ($exception->getHeaders()['Retry-After'] ?? 60);
+
+            return Problem::response(
+                'rate-limit-exceeded',
+                'Demasiadas solicitudes',
+                Response::HTTP_TOO_MANY_REQUESTS,
+                'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
+                ['retry_after' => $retryAfter],
+                $exception->getHeaders(),
+            );
         });
 
-        // The FSRS microservice is down: nothing was saved, ask the user to retry.
+        // The FSRS microservice is down: nothing was saved, ask the user to retry. This one stays
+        // here on purpose: an outage must keep reaching the logs, which HttpException would skip.
         $exceptions->render(function (FsrsServiceException $exception, Request $request) {
-            return response()->json([
-                'type' => 'https://corex.app/problems/fsrs-unavailable',
-                'title' => 'Servicio no disponible',
-                'status' => 503,
-                'detail' => 'No pudimos registrar tu reporte en este momento. Inténtalo de nuevo en unos segundos.',
-            ], 503, ['Content-Type' => 'application/problem+json']);
+            return Problem::response(
+                'fsrs-unavailable',
+                'Servicio no disponible',
+                Response::HTTP_SERVICE_UNAVAILABLE,
+                'No pudimos registrar tu reporte en este momento. Inténtalo de nuevo en unos segundos.',
+            );
         });
     })->create();

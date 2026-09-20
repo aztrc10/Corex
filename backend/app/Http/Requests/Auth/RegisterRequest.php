@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
@@ -41,16 +39,5 @@ class RegisterRequest extends FormRequest
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'password.confirmed' => 'La confirmación de la contraseña no coincide.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'type' => 'https://corex.app/problems/validation-error',
-            'title' => 'Los datos enviados no son válidos',
-            'status' => 422,
-            'detail' => 'Revisa los campos del registro e inténtalo de nuevo.',
-            'errors' => $validator->errors(),
-        ], 422, ['Content-Type' => 'application/problem+json']));
     }
 }

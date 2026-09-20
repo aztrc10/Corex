@@ -17,14 +17,13 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Group('Admin · Problems', 'Gestión de problemas del catálogo. Requiere rol admin activo.')]
 class AdminProblemController extends Controller
 {
-    private const NOT_FOUND_TYPE = 'https://corex.app/problems/not-found';
-
     #[Endpoint(
         title: 'Listar problemas',
         description: 'Catálogo paginado de problemas, con filtros opcionales por título, dificultad y patrón.'
@@ -157,10 +156,12 @@ class AdminProblemController extends Controller
             return $problem;
         });
 
-        return response()->json([
-            'message' => 'Problema creado y vinculado correctamente.',
-            'data' => new ProblemResource($problem->load('patterns')),
-        ], 201);
+        return (new ProblemResource($problem->load('patterns')))
+            ->additional([
+                'message' => 'Problema creado y vinculado correctamente.',
+            ])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     #[Endpoint(
@@ -198,15 +199,16 @@ class AdminProblemController extends Controller
         $model = $this->resolveProblem($problem);
 
         if (! $model) {
-            return $this->problem('El problema solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
         }
 
         $this->authorize('viewProblem', $model);
 
-        return response()->json([
-            'message' => 'Problema obtenido correctamente.',
-            'data' => new ProblemResource($model->load('patterns')),
-        ]);
+        return (new ProblemResource($model->load('patterns')))
+            ->additional([
+                'message' => 'Problema obtenido correctamente.',
+            ])
+            ->response();
     }
 
     #[Endpoint(
@@ -259,7 +261,7 @@ class AdminProblemController extends Controller
         $model = $this->resolveProblem($problem);
 
         if (! $model) {
-            return $this->problem('El problema solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
         }
 
         $this->authorize('updateProblem', $model);
@@ -280,10 +282,11 @@ class AdminProblemController extends Controller
 
         $model->update($payload);
 
-        return response()->json([
-            'message' => 'Problema actualizado correctamente.',
-            'data' => new ProblemResource($model->load('patterns')),
-        ]);
+        return (new ProblemResource($model->load('patterns')))
+            ->additional([
+                'message' => 'Problema actualizado correctamente.',
+            ])
+            ->response();
     }
 
     #[Endpoint(
@@ -314,7 +317,7 @@ class AdminProblemController extends Controller
         $model = $this->resolveProblem($problem);
 
         if (! $model) {
-            return $this->problem('El problema solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
         }
 
         $this->authorize('deleteProblem', $model);
@@ -332,26 +335,5 @@ class AdminProblemController extends Controller
         return is_numeric($key)
             ? Problem::find($key)
             : Problem::where('slug', $key)->first();
-    }
-
-    /**
-     * Build a standardized error response in application/problem+json.
-     */
-    private function problem(string $detail, int $status, string $type): JsonResponse
-    {
-        return response()->json([
-            'type' => $type,
-            'title' => $this->problemTitle($status),
-            'status' => $status,
-            'detail' => $detail,
-        ], $status, ['Content-Type' => 'application/problem+json']);
-    }
-
-    private function problemTitle(int $status): string
-    {
-        return match ($status) {
-            404 => 'Recurso no encontrado',
-            default => 'Error',
-        };
     }
 }

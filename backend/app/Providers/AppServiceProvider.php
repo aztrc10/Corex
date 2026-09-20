@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Exceptions\Problem;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,13 +32,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)
                 ->by($key)
                 ->response(function () {
-                    return response()->json([
-                        'type' => 'https://corex.app/problems/rate-limit-exceeded',
-                        'title' => 'Demasiados intentos de inicio de sesión',
-                        'status' => 429,
-                        'detail' => 'Demasiados intentos de inicio de sesión. Intenta de nuevo en un minuto.',
-                        'retry_after' => 60,
-                    ], 429, ['Content-Type' => 'application/problem+json', 'Retry-After' => '60']);
+                    return Problem::response(
+                        'rate-limit-exceeded',
+                        'Demasiadas solicitudes',
+                        Response::HTTP_TOO_MANY_REQUESTS,
+                        'Demasiados intentos de inicio de sesión. Intenta de nuevo en un minuto.',
+                        ['retry_after' => 60],
+                        ['Retry-After' => '60'],
+                    );
                 });
         });
 
@@ -44,13 +47,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(3)
                 ->by($request->ip())
                 ->response(function () {
-                    return response()->json([
-                        'type' => 'https://corex.app/problems/rate-limit-exceeded',
-                        'title' => 'Demasiados intentos de registro',
-                        'status' => 429,
-                        'detail' => 'Demasiados intentos de registro. Intenta de nuevo en un minuto.',
-                        'retry_after' => 60,
-                    ], 429, ['Content-Type' => 'application/problem+json', 'Retry-After' => '60']);
+                    return Problem::response(
+                        'rate-limit-exceeded',
+                        'Demasiadas solicitudes',
+                        Response::HTTP_TOO_MANY_REQUESTS,
+                        'Demasiados intentos de registro. Intenta de nuevo en un minuto.',
+                        ['retry_after' => 60],
+                        ['Retry-After' => '60'],
+                    );
                 });
         });
     }

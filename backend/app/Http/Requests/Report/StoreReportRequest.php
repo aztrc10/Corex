@@ -5,7 +5,6 @@ namespace App\Http\Requests\Report;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -68,16 +67,5 @@ class StoreReportRequest extends FormRequest
             'review_duration.integer' => 'La duración debe ser un número entero de milisegundos.',
             'review_duration.min' => 'La duración no puede ser negativa.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'type' => 'https://corex.app/problems/validation-error',
-            'title' => 'Los datos enviados no son válidos',
-            'status' => 422,
-            'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
-            'errors' => $validator->errors(),
-        ], 422, ['Content-Type' => 'application/problem+json']));
     }
 }

@@ -3,9 +3,7 @@
 namespace App\Http\Requests\User;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
 class UserPatternRequest extends FormRequest
 {
@@ -41,16 +39,5 @@ class UserPatternRequest extends FormRequest
             'review.in' => 'El filtro de repaso debe ser overdue, week o unpracticed.',
             'order.in' => 'El orden debe ser catalog o next_review.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'type' => 'https://corex.app/problems/validation-error',
-            'title' => 'Los datos enviados no son válidos',
-            'status' => 422,
-            'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
-            'errors' => $validator->errors(),
-        ], 422, ['Content-Type' => 'application/problem+json']));
     }
 }

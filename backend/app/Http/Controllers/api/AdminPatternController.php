@@ -17,13 +17,12 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 
 #[Group('Admin · Patterns', 'Gestión del catálogo de patrones. Requiere rol admin activo.')]
 class AdminPatternController extends Controller
 {
-    private const NOT_FOUND_TYPE = 'https://corex.app/problems/not-found';
-
     #[Endpoint(title: 'Listar patrones', description: 'Listado paginado de patrones, con filtros opcionales.')]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
     #[QueryParameter('tier', 'Filtra por tier (1, 2 o 3).', required: false, example: 1)]
@@ -115,10 +114,12 @@ class AdminPatternController extends Controller
             'sort_order' => $data['sort_order'] ?? 0,
         ]);
 
-        return response()->json([
-            'message' => 'Patrón creado correctamente.',
-            'data' => new PatternResource($pattern),
-        ], 201);
+        return (new PatternResource($pattern))
+            ->additional([
+                'message' => 'Patrón creado correctamente.',
+            ])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     #[Endpoint(
@@ -156,15 +157,16 @@ class AdminPatternController extends Controller
         $model = $this->resolvePattern($pattern);
 
         if (! $model) {
-            return $this->problem('El patrón solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
         }
 
         $this->authorize('viewPattern', $model);
 
-        return response()->json([
-            'message' => 'Patrón obtenido correctamente.',
-            'data' => new PatternResource($model->loadCount('problems')),
-        ]);
+        return (new PatternResource($model->loadCount('problems')))
+            ->additional([
+                'message' => 'Patrón obtenido correctamente.',
+            ])
+            ->response();
     }
 
     #[Endpoint(
@@ -217,7 +219,7 @@ class AdminPatternController extends Controller
         $model = $this->resolvePattern($pattern);
 
         if (! $model) {
-            return $this->problem('El patrón solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
         }
 
         $this->authorize('updatePattern', $model);
@@ -238,10 +240,11 @@ class AdminPatternController extends Controller
 
         $model->update($payload);
 
-        return response()->json([
-            'message' => 'Patrón actualizado correctamente.',
-            'data' => new PatternResource($model),
-        ]);
+        return (new PatternResource($model))
+            ->additional([
+                'message' => 'Patrón actualizado correctamente.',
+            ])
+            ->response();
     }
 
     #[Endpoint(
@@ -272,7 +275,7 @@ class AdminPatternController extends Controller
         $model = $this->resolvePattern($pattern);
 
         if (! $model) {
-            return $this->problem('El patrón solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
         }
 
         $this->authorize('deletePattern', $model);
@@ -290,26 +293,5 @@ class AdminPatternController extends Controller
         return is_numeric($key)
             ? Pattern::find($key)
             : Pattern::where('slug', $key)->first();
-    }
-
-    /**
-     * Build a standardized error response in application/problem+json.
-     */
-    private function problem(string $detail, int $status, string $type): JsonResponse
-    {
-        return response()->json([
-            'type' => $type,
-            'title' => $this->problemTitle($status),
-            'status' => $status,
-            'detail' => $detail,
-        ], $status, ['Content-Type' => 'application/problem+json']);
-    }
-
-    private function problemTitle(int $status): string
-    {
-        return match ($status) {
-            404 => 'Recurso no encontrado',
-            default => 'Error',
-        };
     }
 }

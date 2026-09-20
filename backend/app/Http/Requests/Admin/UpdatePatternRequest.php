@@ -6,7 +6,6 @@ use App\Models\Pattern;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -67,16 +66,5 @@ class UpdatePatternRequest extends FormRequest
             'pattern_name.max' => 'El nombre no puede superar los 100 caracteres.',
             'tier.between' => 'El tier debe ser 1, 2 o 3.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'type' => 'https://corex.app/problems/validation-error',
-            'title' => 'Los datos enviados no son válidos',
-            'status' => 422,
-            'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
-            'errors' => $validator->errors(),
-        ], 422, ['Content-Type' => 'application/problem+json']));
     }
 }

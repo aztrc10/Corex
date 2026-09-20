@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Exceptions\AccountInactiveException;
+use App\Exceptions\ForbiddenException;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,21 +19,11 @@ class EnsureUserHasRole
         $user = $request->user();
 
         if ($user && ! $user->isActive()) {
-            return response()->json([
-                'type' => 'https://corex.app/problems/account-inactive',
-                'title' => 'Cuenta desactivada',
-                'status' => 403,
-                'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
-            ], Response::HTTP_FORBIDDEN, ['Content-Type' => 'application/problem+json']);
+            throw new AccountInactiveException;
         }
 
         if (! $user || ! array_any($roles, fn (string $role): bool => $user->hasRole($role))) {
-            return response()->json([
-                'type' => 'https://corex.app/problems/forbidden',
-                'title' => 'Acceso denegado',
-                'status' => 403,
-                'detail' => 'No tienes permisos para acceder a este recurso.',
-            ], Response::HTTP_FORBIDDEN, ['Content-Type' => 'application/problem+json']);
+            throw new ForbiddenException;
         }
 
         return $next($request);

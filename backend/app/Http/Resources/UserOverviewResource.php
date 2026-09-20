@@ -47,7 +47,6 @@ class UserOverviewResource extends JsonResource
                 'reports_last_7_days' => $overview['reports_last_7_days'],
                 /** @var int */
                 'solved_without_hint' => $results['easy_solved'] + $results['solved'],
-                /** @var int|null */
                 'average_review_duration_ms' => $overview['average_review_duration'] === null
                     ? null
                     : (int) round($overview['average_review_duration']),

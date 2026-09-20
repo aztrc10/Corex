@@ -14,13 +14,12 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 
 #[Group('Problems', 'Detalle de problemas del catálogo para el usuario.')]
 class UserProblemController extends Controller
 {
-    private const NOT_FOUND_TYPE = 'https://corex.app/problems/not-found';
-
     #[Endpoint(
         title: 'Listar problemas',
         description: 'Catálogo paginado de problemas, con filtros opcionales por título, dificultad y patrón.'
@@ -106,15 +105,16 @@ class UserProblemController extends Controller
         $model = $this->resolveProblem($problem);
 
         if (! $model) {
-            return $this->problem('El problema solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
         }
 
         $model->load(['patterns.prerequisites']);
 
-        return response()->json([
-            'message' => 'Problema obtenido correctamente.',
-            'data' => new ProblemResource($model),
-        ]);
+        return (new ProblemResource($model))
+            ->additional([
+                'message' => 'Problema obtenido correctamente.',
+            ])
+            ->response();
     }
 
     /**
@@ -125,18 +125,5 @@ class UserProblemController extends Controller
         return is_numeric($key)
             ? Problem::find($key)
             : Problem::where('slug', $key)->first();
-    }
-
-    /**
-     * Build a standardized error response in application/problem+json.
-     */
-    private function problem(string $detail, int $status, string $type): JsonResponse
-    {
-        return response()->json([
-            'type' => $type,
-            'title' => $status === 404 ? 'Recurso no encontrado' : 'Error',
-            'status' => $status,
-            'detail' => $detail,
-        ], $status, ['Content-Type' => 'application/problem+json']);
     }
 }
