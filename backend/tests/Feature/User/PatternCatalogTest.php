@@ -47,18 +47,6 @@ it('filters the pattern list by tier', function (): void {
         ->assertJsonPath('data.0.tier', 2);
 });
 
-it('groups patterns by tier', function (): void {
-    Pattern::factory()->tier(1)->create();
-    Pattern::factory()->tier(1)->create();
-    Pattern::factory()->tier(3)->create();
-
-    $response = $this->actingAs($this->user)->getJson('/api/user/tiers')->assertOk();
-
-    $tiers = collect($response->json('data'));
-    expect($tiers->firstWhere('tier', 1)['patterns'])->toHaveCount(2)
-        ->and($tiers->firstWhere('tier', 3)['patterns'])->toHaveCount(1);
-});
-
 /*
 |--------------------------------------------------------------------------
 | Catalog detail

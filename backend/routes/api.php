@@ -50,7 +50,6 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:user'])->prefix
     Route::get('/patterns', [UserPatternController::class, 'index']);
     Route::get('/patterns/{pattern}', [UserPatternController::class, 'show']);
     Route::get('/patterns/{pattern}/progress', [UserPatternController::class, 'progress']);
-    Route::get('/tiers', [UserPatternController::class, 'byTier']);
 
     Route::get('/problems', [UserProblemController::class, 'index']);
     Route::get('/problems/{problem}', [UserProblemController::class, 'show']);

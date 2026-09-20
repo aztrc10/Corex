@@ -23,6 +23,7 @@ use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 #[Group('Reports', 'Reporte de intentos. Cada reporte recalcula la memoria del patrón vía FSRS.')]
@@ -33,8 +34,6 @@ class ReportController extends Controller
      * is still recorded, but FSRS is not recalculated (reviews due sooner run normally).
      */
     private const COOLDOWN_HOURS = 12;
-
-    private const NOT_FOUND_TYPE = 'https://corex.app/problems/not-found';
 
     #[Endpoint(
         title: 'Listar mis reports',
@@ -66,8 +65,6 @@ class ReportController extends Controller
     )]
     public function index(UserReportRequest $request): AnonymousResourceCollection
     {
-        $this->authorize('viewAnyReport', Report::class);
-
         $user = $request->user();
         $filters = $request->validated();
         $order = ($filters['order'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
@@ -121,8 +118,6 @@ class ReportController extends Controller
     ], 'No encontrado')])]
     public function show(Request $request, string $report): JsonResponse
     {
-        $this->authorize('viewReport', Report::class);
-
         $user = $request->user();
 
         $model = is_numeric($report)
@@ -134,7 +129,7 @@ class ReportController extends Controller
             : null;
 
         if (! $model) {
-            return $this->notFound('El report solicitado no existe.');
+            abort(Response::HTTP_NOT_FOUND, 'El report solicitado no existe.');
         }
 
         $model->setRelation(
@@ -144,10 +139,9 @@ class ReportController extends Controller
                 ->first(),
         );
 
-        return response()->json([
-            'message' => 'Report obtenido correctamente.',
-            'data' => new ReportResource($model),
-        ]);
+        return (new ReportResource($model))
+            ->additional(['message' => 'Report obtenido correctamente.'])
+            ->response();
     }
 
     #[Endpoint(
@@ -237,8 +231,6 @@ class ReportController extends Controller
     )]
     public function store(StoreReportRequest $request, FsrsClient $fsrs): JsonResponse
     {
-        $this->authorize('createReport', Report::class);
-
         $data = $request->validated();
         $user = $request->user();
         $now = now();
@@ -259,18 +251,20 @@ class ReportController extends Controller
             $date = $state->next_review_due->copy()->locale('es')->timezone(config('app.display_timezone'))->isoFormat('LL');
             $remainingHours = (int) ceil($hoursUntilDue - self::COOLDOWN_HOURS);
 
-            return response()->json([
-                'message' => "Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso es el {$date}.",
-                'data' => new PatternStateResource($state),
-                'meta' => [
-                    'schedule_advanced' => false,
-                    'strength' => PatternStrength::for($state->state, $state->stability),
-                    'cooldown_active' => true,
-                    'cooldown_remaining_hours' => $remainingHours,
-                    'retention_on_arrival' => null,
-                    'next_review_due' => $state->next_review_due,
-                ],
-            ], 201);
+            return (new PatternStateResource($state))
+                ->additional([
+                    'message' => "Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso es el {$date}.",
+                    'meta' => [
+                        'schedule_advanced' => false,
+                        'strength' => PatternStrength::for($state->state, $state->stability),
+                        'cooldown_active' => true,
+                        'cooldown_remaining_hours' => $remainingHours,
+                        'retention_on_arrival' => null,
+                        'next_review_due' => $state->next_review_due,
+                    ],
+                ])
+                ->response()
+                ->setStatusCode(Response::HTTP_CREATED);
         }
 
         $previousStability = $state?->stability;
@@ -302,18 +296,20 @@ class ReportController extends Controller
 
         $feedback = ReviewFeedback::for($previousStability, $data['result'], $result, config('app.display_timezone'));
 
-        return response()->json([
-            'message' => $feedback->message,
-            'data' => new PatternStateResource($patternState),
-            'meta' => [
-                'schedule_advanced' => $feedback->scheduleAdvanced,
-                'strength' => $feedback->strength,
-                'cooldown_active' => false,
-                'cooldown_remaining_hours' => null,
-                'retention_on_arrival' => $result->retrievabilityBefore,
-                'next_review_due' => $patternState->next_review_due,
-            ],
-        ], 201);
+        return (new PatternStateResource($patternState))
+            ->additional([
+                'message' => $feedback->message,
+                'meta' => [
+                    'schedule_advanced' => $feedback->scheduleAdvanced,
+                    'strength' => $feedback->strength,
+                    'cooldown_active' => false,
+                    'cooldown_remaining_hours' => null,
+                    'retention_on_arrival' => $result->retrievabilityBefore,
+                    'next_review_due' => $patternState->next_review_due,
+                ],
+            ])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     /**
@@ -328,18 +324,5 @@ class ReportController extends Controller
             'result' => $data['result'],
             'review_duration' => $data['review_duration'] ?? null,
         ]);
-    }
-
-    /**
-     * A 404 in application/problem+json.
-     */
-    private function notFound(string $detail): JsonResponse
-    {
-        return response()->json([
-            'type' => self::NOT_FOUND_TYPE,
-            'title' => 'Recurso no encontrado',
-            'status' => 404,
-            'detail' => $detail,
-        ], 404, ['Content-Type' => 'application/problem+json']);
     }
 }

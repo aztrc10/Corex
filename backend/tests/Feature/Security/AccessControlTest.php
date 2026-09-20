@@ -94,7 +94,6 @@ it('forbids an admin from every user route', function (string $method, string $u
     'patterns index' => ['get', '/api/user/patterns'],
     'patterns show' => ['get', '/api/user/patterns/1'],
     'patterns progress' => ['get', '/api/user/patterns/1/progress'],
-    'tiers' => ['get', '/api/user/tiers'],
     'problems index' => ['get', '/api/user/problems'],
     'problems show' => ['get', '/api/user/problems/1'],
 ]);

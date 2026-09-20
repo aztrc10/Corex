@@ -407,6 +407,7 @@ it('shows a single report with its problem, pattern and current state', function
 
     $this->actingAs($user)->getJson("/api/user/reports/{$report->id}")
         ->assertOk()
+        ->assertJsonPath('message', 'Report obtenido correctamente.')
         ->assertJsonPath('data.id', $report->id)
         ->assertJsonPath('data.problem.id', $problem->id)
         ->assertJsonPath('data.pattern.id', $pattern->id)

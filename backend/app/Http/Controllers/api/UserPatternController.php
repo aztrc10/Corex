@@ -4,12 +4,12 @@ namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\UserPatternRequest;
+use App\Http\Resources\PatternProgressResource;
 use App\Http\Resources\PatternResource;
-use App\Http\Resources\PatternStateResource;
 use App\Models\Pattern;
 use App\Models\PatternState;
 use App\Models\Report;
-use App\Services\Fsrs\PatternStrength;
+use App\Services\Fsrs\ForgettingCurve;
 use App\Services\Fsrs\Retrievability;
 use Carbon\CarbonInterface;
 use Dedoc\Scramble\Attributes\Endpoint;
@@ -21,17 +21,14 @@ use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 #[Group('Patterns', 'Catálogo de patrones para el usuario, con sus problemas recomendados y su progreso.')]
 class UserPatternController extends Controller
 {
-    private const NOT_FOUND_TYPE = 'https://corex.app/problems/not-found';
-
     private const WEEK_DAYS = 7;
-
-    private const CURVE_SAMPLES = 24;
 
     private const RESULTS = ['easy_solved', 'solved', 'hinted', 'failed'];
 
@@ -127,42 +124,6 @@ class UserPatternController extends Controller
     }
 
     #[Endpoint(
-        title: 'Listar patrones por tier',
-        description: 'Los patrones agrupados por tier, con sus problemas y el progreso del usuario.'
-    )]
-    #[ScrambleResponse(
-        status: 200,
-        description: 'Patrones agrupados por tier.',
-        examples: [new Example([
-            'message' => 'Patrones por tier obtenidos correctamente.',
-            'data' => [
-                ['tier' => 1, 'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'tier' => 1]]],
-                ['tier' => 2, 'patterns' => [['id' => 8, 'pattern_name' => 'Stack / Monotonic Stack', 'tier' => 2]]],
-            ],
-        ], 'Por tier')]
-    )]
-    public function byTier(Request $request): JsonResponse
-    {
-        $patterns = Pattern::query()
-            ->with(['problems', 'states' => fn ($query) => $query->where('user_id', $request->user()->id)])
-            ->orderBy('tier')
-            ->orderBy('sort_order')
-            ->get();
-
-        $grouped = $patterns->groupBy('tier')
-            ->map(fn ($group, $tier) => [
-                'tier' => (int) $tier,
-                'patterns' => PatternResource::collection($group),
-            ])
-            ->values();
-
-        return response()->json([
-            'message' => 'Patrones por tier obtenidos correctamente.',
-            'data' => $grouped,
-        ]);
-    }
-
-    #[Endpoint(
         title: 'Ver patrón (catálogo)',
         description: 'Detalle de catálogo: descripción, prerequisitos y problemas recomendados (con link). No incluye el progreso del usuario; para eso está `/progress`.'
     )]
@@ -190,15 +151,16 @@ class UserPatternController extends Controller
         $model = $this->resolvePattern($pattern);
 
         if (! $model) {
-            return $this->problem('El patrón solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
         }
 
         $model->load(['problems', 'prerequisites']);
 
-        return response()->json([
-            'message' => 'Patrón obtenido correctamente.',
-            'data' => new PatternResource($model),
-        ]);
+        return (new PatternResource($model))
+            ->additional([
+                'message' => 'Patrón obtenido correctamente.',
+            ])
+            ->response();
     }
 
     #[Endpoint(
@@ -259,7 +221,7 @@ class UserPatternController extends Controller
         $model = $this->resolvePattern($pattern);
 
         if (! $model) {
-            return $this->problem('El patrón solicitado no existe.', 404, self::NOT_FOUND_TYPE);
+            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
         }
 
         $userId = $request->user()->id;
@@ -268,20 +230,49 @@ class UserPatternController extends Controller
             ->where('pattern_id', $model->id)
             ->first();
 
-        return response()->json([
-            'message' => 'Progreso del patrón obtenido correctamente.',
-            'data' => [
-                'pattern' => new PatternResource($model),
-                'state' => $state ? new PatternStateResource($state) : null,
-                'curve' => $state ? $this->curveFor($state, $now) : null,
-                'projection' => $state ? $this->projectionFor($state, $now) : null,
-                'strength_levels' => [
-                    'fragile_below' => PatternStrength::FRAGILE_THRESHOLD_DAYS,
-                    'solid_from' => PatternStrength::SOLID_THRESHOLD_DAYS,
-                ],
-                'attempts' => $this->attemptStats($userId, $model->id),
-            ],
-        ]);
+        return (new PatternProgressResource([
+            'pattern' => $model,
+            'state' => $state,
+            'curve' => $state ? ForgettingCurve::detailed($state, $now) : null,
+            'projection' => $state ? $this->projectionFor($state, $now) : null,
+            'attempts' => $this->attemptStats($userId, $model->id),
+        ]))
+            ->additional(['message' => 'Progreso del patrón obtenido correctamente.'])
+            ->response();
+    }
+
+    /**
+     * Counts and milestones of the user's attempts on one pattern.
+     *
+     * @return array{total: int, by_result: array<string, int>, first_at: string|null, last_at: string|null, last_failed_at: string|null, streak_without_failures: int}
+     */
+    private function attemptStats(int $userId, int $patternId): array
+    {
+        $reports = fn () => Report::where('user_id', $userId)->where('pattern_id', $patternId);
+
+        $counts = $reports()
+            ->selectRaw('result, COUNT(*) as aggregate')
+            ->groupBy('result')
+            ->pluck('aggregate', 'result');
+
+        $byResult = [];
+        foreach (self::RESULTS as $result) {
+            $byResult[$result] = (int) ($counts[$result] ?? 0);
+        }
+
+        $total = array_sum($byResult);
+        $lastFailedAt = $reports()->where('result', 'failed')->max('created_at');
+
+        return [
+            'total' => $total,
+            'by_result' => $byResult,
+            'first_at' => $this->toJson($reports()->min('created_at')),
+            'last_at' => $this->toJson($reports()->max('created_at')),
+            'last_failed_at' => $this->toJson($lastFailedAt),
+            'streak_without_failures' => $lastFailedAt === null
+                ? $total
+                : $reports()->where('created_at', '>', $lastFailedAt)->count(),
+        ];
     }
 
     /**
@@ -325,34 +316,6 @@ class UserPatternController extends Controller
     }
 
     /**
-     * Forgetting curve from the last review to twice the scheduled interval (or a bit past today, if later).
-     *
-     * @return array{desired_retention: float, points: list<array{at: string, retention: float}>}|null
-     */
-    private function curveFor(PatternState $state, CarbonInterface $now): ?array
-    {
-        if ($state->stability === null || $state->stability <= 0 || $state->last_review === null) {
-            return null;
-        }
-
-        $intervalSeconds = $state->next_review_due
-            ? max(0.0, $state->last_review->diffInSeconds($state->next_review_due))
-            : 0.0;
-        $elapsedSeconds = max(0.0, $state->last_review->diffInSeconds($now));
-        $spanSeconds = max(2 * $intervalSeconds, 1.2 * $elapsedSeconds, 86400.0);
-
-        return [
-            'desired_retention' => Retrievability::DESIRED_RETENTION,
-            'points' => Retrievability::curve(
-                $state->stability,
-                $state->last_review,
-                $state->last_review->copy()->addSeconds((int) round($spanSeconds)),
-                self::CURVE_SAMPLES,
-            ),
-        ];
-    }
-
-    /**
      * Retention the pattern will have in a week if it is not reviewed before.
      *
      * @return array{days: int, retention: float}|null
@@ -365,45 +328,6 @@ class UserPatternController extends Controller
     }
 
     /**
-     * Counts and milestones of the user's attempts on one pattern.
-     *
-     * @return array{total: int, by_result: array<string, int>, first_at: string|null, last_at: string|null, last_failed_at: string|null, streak_without_failures: int}
-     */
-    private function attemptStats(int $userId, int $patternId): array
-    {
-        $reports = fn () => Report::where('user_id', $userId)->where('pattern_id', $patternId);
-
-        $counts = $reports()
-            ->selectRaw('result, COUNT(*) as aggregate')
-            ->groupBy('result')
-            ->pluck('aggregate', 'result');
-
-        $byResult = [];
-        foreach (self::RESULTS as $result) {
-            $byResult[$result] = (int) ($counts[$result] ?? 0);
-        }
-
-        $total = array_sum($byResult);
-        $lastFailedAt = $reports()->where('result', 'failed')->max('created_at');
-
-        return [
-            'total' => $total,
-            'by_result' => $byResult,
-            'first_at' => $this->toJson($reports()->min('created_at')),
-            'last_at' => $this->toJson($reports()->max('created_at')),
-            'last_failed_at' => $this->toJson($lastFailedAt),
-            'streak_without_failures' => $lastFailedAt === null
-                ? $total
-                : $reports()->where('created_at', '>', $lastFailedAt)->count(),
-        ];
-    }
-
-    private function toJson(mixed $timestamp): ?string
-    {
-        return $timestamp === null ? null : Carbon::parse($timestamp)->toJSON();
-    }
-
-    /**
      * Resolve a pattern by its numeric id or its slug.
      */
     private function resolvePattern(string $key): ?Pattern
@@ -413,16 +337,8 @@ class UserPatternController extends Controller
             : Pattern::where('slug', $key)->first();
     }
 
-    /**
-     * Build a standardized error response in application/problem+json.
-     */
-    private function problem(string $detail, int $status, string $type): JsonResponse
+    private function toJson(mixed $timestamp): ?string
     {
-        return response()->json([
-            'type' => $type,
-            'title' => $status === 404 ? 'Recurso no encontrado' : 'Error',
-            'status' => $status,
-            'detail' => $detail,
-        ], $status, ['Content-Type' => 'application/problem+json']);
+        return $timestamp === null ? null : Carbon::parse($timestamp)->toJSON();
     }
 }
