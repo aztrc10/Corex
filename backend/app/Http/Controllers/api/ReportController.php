@@ -12,6 +12,7 @@ use App\Models\Report;
 use App\Services\Fsrs\FsrsClient;
 use App\Services\Fsrs\FsrsReviewData;
 use App\Services\Fsrs\PatternStrength;
+use App\Services\Fsrs\ReviewCooldown;
 use App\Services\Fsrs\ReviewFeedback;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
@@ -29,12 +30,6 @@ use Illuminate\Support\Facades\DB;
 #[Group('Reports', 'Reporte de intentos. Cada reporte recalcula la memoria del patrón vía FSRS.')]
 class ReportController extends Controller
 {
-    /**
-     * If the next review is already this many hours away, the schedule is frozen: the attempt
-     * is still recorded, but FSRS is not recalculated (reviews due sooner run normally).
-     */
-    private const COOLDOWN_HOURS = 12;
-
     #[Endpoint(
         title: 'Listar mis reports',
         description: 'Historial de intentos del usuario autenticado, con filtros por fecha, patrón y resultado, ordenable y paginado.'
@@ -240,16 +235,11 @@ class ReportController extends Controller
             ->first();
 
         // Freeze only patterns already scheduled far out; near-due or overdue reviews run normally.
-        $hoursUntilDue = $state?->next_review_due
-            ? $now->diffInHours($state->next_review_due, false)
-            : null;
-        $isOnCooldown = $hoursUntilDue !== null && $hoursUntilDue >= self::COOLDOWN_HOURS;
-
-        if ($isOnCooldown) {
+        if (ReviewCooldown::isActive($state?->next_review_due, $now)) {
             $this->recordReport($data, $user->id);
 
             $date = $state->next_review_due->copy()->locale('es')->timezone(config('app.display_timezone'))->isoFormat('LL');
-            $remainingHours = (int) ceil($hoursUntilDue - self::COOLDOWN_HOURS);
+            $remainingHours = ReviewCooldown::remainingHours($state->next_review_due, $now);
 
             return (new PatternStateResource($state))
                 ->additional([
