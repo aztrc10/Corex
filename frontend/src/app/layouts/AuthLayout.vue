@@ -7,7 +7,7 @@ const route = useRoute()
 </script>
 
 <template>
-  <div class="relative flex min-h-screen flex-col text-on-surface">
+  <div class="relative flex min-h-dvh flex-col text-on-surface">
     <AuthBackground />
 
     <!-- Header -->

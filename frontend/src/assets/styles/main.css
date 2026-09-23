@@ -94,6 +94,8 @@
 html,
 body {
   min-height: 100vh;
+  /* dvh tracks the collapsing browser chrome on mobile; 100vh stays as the fallback. */
+  min-height: 100dvh;
 }
 
 body {
@@ -137,6 +139,11 @@ body {
 /* Tabular numbers for any live/metric value. */
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Keeps the mobile tab bar clear of the home indicator on iOS. */
+.bottom-nav-safe {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* Frosted-glass panel — lets the video background bleed through. */
@@ -295,6 +302,14 @@ body {
   --vis-scatter-point-label-text-font-family: var(--font-sans);
   --vis-scatter-point-label-text-font-size: 10px;
   --vis-scatter-point-label-text-font-weight: 600;
+}
+
+/* Phones: the same labels on a third of the width, so they get a point back. */
+@media (max-width: 639px) {
+  .vis-chart {
+    --vis-axis-tick-label-font-size: 11px;
+    --vis-scatter-point-label-text-font-size: 11px;
+  }
 }
 
 /* Stacked segments separated by a 2px gap in the surface color. */

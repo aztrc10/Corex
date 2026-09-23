@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue'
+import AppBottomNav from '@/app/layouts/AppBottomNav.vue'
 import LogoutButton from '@/features/auth/components/LogoutButton.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { homeRouteFor } from '@/app/router/guards'
@@ -14,17 +15,17 @@ const auth = useAuthStore()
 const isAdmin = computed(() => auth.user?.role === 'admin')
 
 const adminLinks = [
-  { name: 'admin.dashboard', label: 'Resumen' },
-  { name: 'admin.patterns', label: 'Patrones' },
-  { name: 'admin.problems', label: 'Problemas' },
+  { name: 'admin.dashboard', label: 'Resumen', icon: 'bi-speedometer2' },
+  { name: 'admin.patterns', label: 'Patrones', icon: 'bi-diagram-3' },
+  { name: 'admin.problems', label: 'Problemas', icon: 'bi-code-square' },
 ]
 
 // Only the user screens that exist; Patrones and Problemas arrive with their own screens.
 const userLinks = [
-  { name: 'dashboard', label: 'Resumen' },
-  { name: 'patterns', label: 'Patrones' },
-  { name: 'schedule', label: 'Calendario' },
-  { name: 'reports', label: 'Reports' },
+  { name: 'dashboard', label: 'Resumen', icon: 'bi-speedometer2' },
+  { name: 'patterns', label: 'Patrones', icon: 'bi-diagram-3' },
+  { name: 'schedule', label: 'Calendario', icon: 'bi-calendar3' },
+  { name: 'reports', label: 'Reports', icon: 'bi-journal-text' },
 ]
 
 const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
@@ -36,6 +37,8 @@ const NESTED_SECTION: Record<string, string> = {
   'admin.pattern.prerequisites': 'admin.patterns',
   'patterns.show': 'patterns',
   'patterns.progress': 'patterns',
+  // Entered from the dashboard, so the Resumen tab stays lit inside the guided review.
+  review: 'dashboard',
   'reports.create': 'reports',
   'reports.show': 'reports',
 }
@@ -46,23 +49,24 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
 </script>
 
 <template>
-  <div class="min-h-screen bg-canvas text-on-surface">
+  <div class="min-h-dvh bg-canvas text-on-surface">
     <header class="border-b border-hairline bg-surface">
       <div
-        class="mx-auto flex max-w-[62.5rem] flex-wrap items-center justify-between gap-4 px-6 py-2.5"
+        class="mx-auto flex max-w-[62.5rem] flex-wrap items-center justify-between gap-4 px-4 py-2.5 sm:px-6"
       >
-        <div class="flex items-center gap-6">
+        <div class="flex min-w-0 items-center gap-6">
           <RouterLink
             :to="homeRoute"
-            class="flex items-center gap-2.5 text-[1.0625rem] font-bold tracking-tight"
+            class="flex shrink-0 items-center gap-2.5 text-[1.0625rem] font-bold tracking-tight"
           >
             <img src="/media/logo.png" alt="Corex" class="h-8.5 w-8.5 rounded-md" />
             Corex
           </RouterLink>
 
+          <!-- Below md the same links live in AppBottomNav. -->
           <nav
             :aria-label="isAdmin ? 'Administración' : 'Navegación principal'"
-            class="flex items-center gap-5 text-[0.8125rem]"
+            class="hidden items-center gap-5 text-[0.8125rem] md:flex"
           >
             <RouterLink
               v-for="link in navLinks"
@@ -84,8 +88,10 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
       </div>
     </header>
 
-    <main class="mx-auto max-w-[62.5rem] px-6 py-8">
+    <main class="mx-auto max-w-[62.5rem] px-4 py-8 pb-24 sm:px-6 md:pb-8">
       <RouterView />
     </main>
+
+    <AppBottomNav :links="navLinks" :active="String(activeNav)" />
   </div>
 </template>
