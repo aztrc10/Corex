@@ -1,0 +1,164 @@
+<?php
+
+use App\Models\Pattern;
+use App\Models\PatternState;
+use App\Models\Problem;
+use App\Models\Report;
+use App\Models\User;
+use App\Services\Fsrs\ReviewCooldown;
+use Illuminate\Database\Eloquent\Collection;
+
+beforeEach(function (): void {
+    $this->user = User::factory()->create();
+});
+
+/**
+ * A pattern due `$hours` from now, with `$problems` problems linked to it.
+ *
+ * @return array{0: Pattern, 1: Collection<int, Problem>}
+ */
+function duePattern(User $user, float $hours, int $problems = 1): array
+{
+    $pattern = Pattern::factory()->create();
+
+    PatternState::factory()->reviewed()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'next_review_due' => now()->addHours($hours),
+    ]);
+
+    $linked = Problem::factory()->count($problems)->create();
+    $pattern->problems()->attach($linked->pluck('id'));
+
+    return [$pattern, $linked];
+}
+
+it('rejects unauthenticated access to the review queue', function (): void {
+    $this->getJson('/api/user/review-queue')->assertStatus(401);
+});
+
+it('rejects an admin from the user review queue', function (): void {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->getJson('/api/user/review-queue')->assertStatus(403);
+});
+
+it('returns due patterns ordered by their review date, most overdue first', function (): void {
+    [$dueSoon] = duePattern($this->user, 2);
+    [$overdue] = duePattern($this->user, -48);
+
+    $response = $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.pattern.id', $overdue->id)
+        ->assertJsonPath('data.items.0.is_overdue', true)
+        ->assertJsonPath('data.items.1.pattern.id', $dueSoon->id)
+        ->assertJsonPath('data.items.1.is_overdue', false);
+
+    expect($response->json('data.items'))->toHaveCount(2);
+    expect($response->json('data.horizon_hours'))->toBe(ReviewCooldown::HOURS);
+});
+
+it('excludes patterns scheduled beyond the cooldown horizon', function (): void {
+    // Reporting these would be frozen by ReviewCooldown, so the queue must not offer them.
+    duePattern($this->user, ReviewCooldown::HOURS + 1);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items', []);
+});
+
+it('excludes patterns the user never practiced', function (): void {
+    $pattern = Pattern::factory()->create();
+    PatternState::factory()->create([
+        'user_id' => $this->user->id,
+        'pattern_id' => $pattern->id,
+        'next_review_due' => null,
+    ]);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items', []);
+});
+
+it('excludes another user reviews', function (): void {
+    duePattern(User::factory()->create(), -2);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items', []);
+});
+
+it('suggests a problem the user has never attempted before one already attempted', function (): void {
+    [$pattern, $problems] = duePattern($this->user, -1, 2);
+    [$attempted, $untouched] = [$problems[0], $problems[1]];
+
+    Report::factory()->create([
+        'user_id' => $this->user->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => $attempted->id,
+    ]);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.suggested_problem.id', $untouched->id)
+        ->assertJsonPath('data.items.0.suggested_problem.last_attempted_at', null)
+        ->assertJsonPath('data.items.0.suggested_problem.patterns.0.id', $pattern->id);
+});
+
+it('falls back to the least recently attempted problem once all were attempted', function (): void {
+    [$pattern, $problems] = duePattern($this->user, -1, 2);
+    [$stale, $recent] = [$problems[0], $problems[1]];
+
+    Report::factory()->create([
+        'user_id' => $this->user->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => $stale->id,
+        'created_at' => now()->subDays(30),
+    ]);
+    Report::factory()->create([
+        'user_id' => $this->user->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => $recent->id,
+        'created_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.suggested_problem.id', $stale->id);
+});
+
+it('does not age a problem for a pattern it was not practiced under', function (): void {
+    [$pattern, $problems] = duePattern($this->user, -1, 2);
+    [$shared, $untouched] = [$problems[0], $problems[1]];
+
+    // The same problem, practiced under a different pattern: it must still count as untouched here.
+    $otherPattern = Pattern::factory()->create();
+    $otherPattern->problems()->attach($shared->id);
+    Report::factory()->create([
+        'user_id' => $this->user->id,
+        'pattern_id' => $otherPattern->id,
+        'problem_id' => $shared->id,
+    ]);
+
+    $suggested = $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->json('data.items.0.suggested_problem.id');
+
+    // Both are untouched under this pattern, so the tie-breaker picks the lower id.
+    expect($suggested)->toBe(min($shared->id, $untouched->id));
+});
+
+it('returns a null suggestion when the pattern has no problems', function (): void {
+    [$pattern] = duePattern($this->user, -1, 0);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.pattern.id', $pattern->id)
+        ->assertJsonPath('data.items.0.suggested_problem', null);
+});
+
+it('reports today in the display timezone', function (): void {
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.today', now()->timezone(config('app.display_timezone'))->toDateString());
+});
