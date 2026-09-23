@@ -46,7 +46,7 @@ function go(page: number) {
         type="button"
         aria-label="Página anterior"
         :disabled="currentPage <= 1"
-        class="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50"
+        class="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
         @click="go(currentPage - 1)"
       >
         <i class="bi bi-chevron-left text-[0.625rem]" aria-hidden="true" />
@@ -58,7 +58,7 @@ function go(page: number) {
         type="button"
         :aria-label="`Página ${page}`"
         :aria-current="page === currentPage ? 'page' : undefined"
-        class="focus-ring tabular inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 font-mono text-[0.6875rem] transition"
+        class="focus-ring tabular inline-flex h-10 min-w-10 items-center justify-center rounded-md px-1.5 font-mono text-[0.6875rem] transition sm:h-7 sm:min-w-7"
         :class="
           page === currentPage
             ? 'border border-transparent bg-primary font-semibold text-on-primary'
@@ -73,7 +73,7 @@ function go(page: number) {
         type="button"
         aria-label="Página siguiente"
         :disabled="currentPage >= lastPage"
-        class="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50"
+        class="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
         @click="go(currentPage + 1)"
       >
         <i class="bi bi-chevron-right text-[0.625rem]" aria-hidden="true" />

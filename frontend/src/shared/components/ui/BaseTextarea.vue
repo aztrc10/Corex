@@ -33,7 +33,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
       :disabled="disabled"
       :required="required"
       v-bind="$attrs"
-      class="focus-ring w-full resize-none rounded-md border bg-surface px-3 py-2.5 text-xs leading-relaxed text-on-surface transition placeholder:text-on-surface-variant/60 disabled:cursor-not-allowed disabled:opacity-60"
+      class="focus-ring w-full resize-none rounded-md border bg-surface px-3 py-2.5 text-base leading-relaxed text-on-surface transition placeholder:text-on-surface-variant/60 disabled:cursor-not-allowed disabled:opacity-60 sm:text-xs"
       :class="error ? 'border-danger' : 'border-hairline hover:border-hairline-hover'"
       @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
     />

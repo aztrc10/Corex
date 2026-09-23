@@ -31,7 +31,7 @@ onUnmounted(() => clearTimeout(timer))
 <template>
   <div
     role="status"
-    class="pointer-events-auto flex w-80 max-w-[calc(100vw-2rem)] items-start gap-3 rounded-lg border border-l-3 border-hairline bg-surface px-3.5 py-3 text-on-surface shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
+    class="pointer-events-auto flex w-full max-w-[calc(100vw-2rem)] items-start gap-3 rounded-lg border border-l-3 border-hairline bg-surface px-3.5 py-3 text-on-surface shadow-[0_10px_30px_rgba(0,0,0,0.18)] md:w-80"
     :class="bars[toast.variant]"
   >
     <i
@@ -47,7 +47,7 @@ onUnmounted(() => clearTimeout(timer))
     <button
       type="button"
       aria-label="Cerrar"
-      class="mt-0.5 shrink-0 text-on-surface-variant transition hover:text-on-surface"
+      class="-my-2 inline-flex h-10 w-10 shrink-0 items-center justify-center text-on-surface-variant transition hover:text-on-surface sm:my-0 sm:mt-0.5 sm:h-auto sm:w-auto"
       @click="emit('dismiss')"
     >
       <i class="bi bi-x-lg text-[0.625rem]" aria-hidden="true" />

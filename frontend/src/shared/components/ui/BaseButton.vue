@@ -38,14 +38,15 @@ const variants: Record<string, string> = {
   danger: 'bg-danger text-on-danger border border-transparent hover:opacity-90',
 }
 
+// Phones get a 44px-tall control; from sm up the denser desktop sizing takes over.
 const sizes: Record<string, string> = {
-  md: 'px-4 py-2.5 text-sm',
-  sm: 'px-3.5 py-2 text-xs',
+  md: 'px-4 py-3 text-sm sm:py-2.5',
+  sm: 'px-3.5 py-2.5 text-xs sm:py-2',
 }
 
 const iconOnlySizes: Record<string, string> = {
-  md: 'h-7.5 w-7.5 text-xs',
-  sm: 'h-7 w-7 text-[0.625rem]',
+  md: 'h-11 w-11 text-sm sm:h-7.5 sm:w-7.5 sm:text-xs',
+  sm: 'h-10 w-10 text-xs sm:h-7 sm:w-7 sm:text-[0.625rem]',
 }
 </script>
 

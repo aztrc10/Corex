@@ -46,6 +46,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
         aria-hidden="true"
         >{{ prefix }}</span
       >
+      <!-- 16px on phones: Safari iOS zooms the viewport into any focused control below it. -->
       <input
         :id="id"
         :name="name"
@@ -56,7 +57,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
         :required="required"
         :autocomplete="autocomplete"
         v-bind="$attrs"
-        class="w-full min-w-0 border-0 bg-transparent py-2.5 text-xs text-on-surface outline-none placeholder:text-on-surface-variant/60 disabled:cursor-not-allowed"
+        class="w-full min-w-0 border-0 bg-transparent py-3 text-base text-on-surface outline-none placeholder:text-on-surface-variant/60 disabled:cursor-not-allowed sm:py-2.5 sm:text-xs"
         :class="mono ? 'font-mono' : ''"
         @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       />

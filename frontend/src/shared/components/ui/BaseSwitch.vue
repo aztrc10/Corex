@@ -13,7 +13,7 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 <template>
   <label
-    class="flex cursor-pointer select-none items-center gap-2"
+    class="flex min-h-11 cursor-pointer select-none items-center gap-2 sm:min-h-0"
     :class="{ 'cursor-not-allowed opacity-60': disabled }"
   >
     <button

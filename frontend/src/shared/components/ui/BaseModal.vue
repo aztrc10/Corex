@@ -110,16 +110,17 @@ onBeforeUnmount(() => {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-canvas/60 p-4 backdrop-blur-[2px] sm:p-6"
+        class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-canvas/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
         @click.self="closeOnBackdrop && emit('close')"
       >
+        <!-- Bottom sheet on phones: an on-screen keyboard cannot push the header out of view. -->
         <div
           ref="panel"
           role="dialog"
           aria-modal="true"
           :aria-labelledby="labelledBy || (title ? titleId : undefined)"
           tabindex="-1"
-          class="w-full overflow-hidden rounded-lg border border-hairline bg-surface text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.25)] outline-none"
+          class="max-h-[90dvh] w-full overflow-y-auto rounded-t-xl border border-hairline bg-surface text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.25)] outline-none sm:overflow-hidden sm:rounded-lg"
           :class="width === 'sm' ? 'max-w-[26.875rem]' : 'max-w-[29.375rem]'"
         >
           <div
@@ -141,7 +142,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               aria-label="Cerrar"
-              class="focus-ring -mr-1 -mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-on-surface-variant transition hover:bg-surface-2 hover:text-on-surface"
+              class="focus-ring -mr-1 -mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-transparent text-on-surface-variant transition hover:bg-surface-2 hover:text-on-surface sm:h-7 sm:w-7"
               @click="emit('close')"
             >
               <i class="bi bi-x-lg text-xs" aria-hidden="true" />

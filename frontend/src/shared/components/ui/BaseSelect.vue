@@ -27,7 +27,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
         :name="name"
         :value="modelValue"
         :disabled="disabled"
-        class="focus-ring w-full appearance-none rounded-md border bg-surface py-2.5 pl-3 pr-8 text-xs text-on-surface transition disabled:cursor-not-allowed disabled:opacity-60"
+        class="focus-ring w-full appearance-none rounded-md border bg-surface py-3 pl-3 pr-8 text-base text-on-surface transition disabled:cursor-not-allowed disabled:opacity-60 sm:py-2.5 sm:text-xs"
         :class="error ? 'border-danger' : 'border-hairline hover:border-hairline-hover'"
         @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
       >

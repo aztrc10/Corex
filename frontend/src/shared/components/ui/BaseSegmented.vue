@@ -84,8 +84,8 @@ function move(event: KeyboardEvent, index: number) {
         class="focus-ring flex-1 rounded-md border text-center transition disabled:cursor-not-allowed"
         :class="[
           plain
-            ? 'px-4 py-1.75 text-xs'
-            : 'px-2 py-2.5 text-[0.6875rem] uppercase tracking-[0.06em]',
+            ? 'px-4 py-3 text-xs sm:py-1.75'
+            : 'px-2 py-3 text-[0.6875rem] uppercase tracking-[0.06em] sm:py-2.5',
           mono ? 'tabular font-mono text-xs normal-case tracking-normal' : '',
           modelValue === option.value
             ? 'border-primary bg-primary/10 font-semibold text-primary-accent'

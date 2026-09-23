@@ -55,7 +55,7 @@ const variants: Record<string, string> = {
       v-if="dismissible"
       type="button"
       aria-label="Cerrar"
-      class="ml-1 shrink-0 opacity-70 transition hover:opacity-100"
+      class="-my-2 ml-1 inline-flex h-10 w-10 shrink-0 items-center justify-center opacity-70 transition hover:opacity-100 sm:my-0 sm:h-auto sm:w-auto"
       @click="dismiss"
     >
       <i class="bi bi-x-lg text-[0.625rem]" aria-hidden="true" />

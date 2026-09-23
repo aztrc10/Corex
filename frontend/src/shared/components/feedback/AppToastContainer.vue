@@ -14,7 +14,7 @@ function dismiss(toast: Toast) {
     <div
       aria-live="polite"
       aria-relevant="additions removals"
-      class="pointer-events-none fixed bottom-4 right-4 z-60 flex flex-col-reverse gap-2.5"
+      class="pointer-events-none fixed inset-x-4 bottom-20 z-60 flex flex-col-reverse gap-2.5 md:inset-x-auto md:right-4 md:bottom-4"
     >
       <TransitionGroup
         enter-active-class="transition duration-200 ease-out"
