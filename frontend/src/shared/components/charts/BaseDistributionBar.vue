@@ -12,8 +12,10 @@ const props = withDefaults(
     label: string
     /** Legend layout. */
     columns?: 1 | 2
+    /** Spreads the legend over the available height, for a card stretched by its neighbour. */
+    fill?: boolean
   }>(),
-  { columns: 2 },
+  { columns: 2, fill: false },
 )
 
 type Row = { values: number[] }
@@ -36,7 +38,7 @@ function color(_: Row, index: number): string {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3.5">
+  <div class="flex flex-col gap-3.5" :class="fill ? 'h-full' : ''">
     <div
       role="img"
       :aria-label="label"
@@ -61,7 +63,10 @@ function color(_: Row, index: number): string {
       </VisXYContainer>
     </div>
 
-    <ul class="grid gap-x-4.5 gap-y-2.5" :class="columns === 2 ? 'grid-cols-2' : 'grid-cols-1'">
+    <ul
+      class="grid gap-x-4.5 gap-y-2.5"
+      :class="[columns === 2 ? 'grid-cols-2' : 'grid-cols-1', fill ? 'flex-1 content-between' : '']"
+    >
       <li v-for="segment in segments" :key="segment.key" class="flex items-center gap-2 text-xs">
         <span class="h-2 w-2 shrink-0 rounded-xs" :style="{ background: segment.color }" />
         <span class="text-on-surface-variant">{{ segment.label }}</span>

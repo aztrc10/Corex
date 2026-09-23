@@ -128,7 +128,17 @@ const TITLE = 'text-[0.84375rem] font-semibold'
           :value="overview.reviews.pending"
           :unit="plural(overview.reviews.pending, 'patrón', 'patrones')"
         >
-          {{ pendingCaption }}
+          <span class="flex flex-col items-start gap-2">
+            {{ pendingCaption }}
+            <RouterLink
+              v-if="overview.reviews.pending > 0"
+              :to="{ name: 'review' }"
+              class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-accent hover:underline sm:min-h-0"
+            >
+              Empezar repaso
+              <i class="bi bi-arrow-right text-[0.625rem]" aria-hidden="true" />
+            </RouterLink>
+          </span>
         </BaseStatCard>
         <BaseStatCard
           compact
@@ -206,7 +216,9 @@ const TITLE = 'text-[0.84375rem] font-semibold'
           </div>
 
           <dl class="mt-3 grid grid-cols-2 border-t border-hairline sm:grid-cols-4">
-            <div class="flex flex-col gap-1 border-hairline px-4.5 py-3 sm:border-r">
+            <div
+              class="flex flex-col gap-1 border-hairline px-4.5 py-3 max-sm:border-r max-sm:border-b sm:border-r"
+            >
               <dt class="text-xs text-on-surface-variant">Fuerza</dt>
               <dd
                 class="text-sm font-semibold"
@@ -217,7 +229,9 @@ const TITLE = 'text-[0.84375rem] font-semibold'
                 {{ lastPracticed.strength ? STRENGTH_LABEL[lastPracticed.strength] : '—' }}
               </dd>
             </div>
-            <div class="flex flex-col gap-1 border-hairline px-4.5 py-3 sm:border-r">
+            <div
+              class="flex flex-col gap-1 border-hairline px-4.5 py-3 max-sm:border-b sm:border-r"
+            >
               <dt class="text-xs text-on-surface-variant">Dificultad</dt>
               <dd
                 class="text-sm font-semibold"
@@ -232,7 +246,9 @@ const TITLE = 'text-[0.84375rem] font-semibold'
                 </span>
               </dd>
             </div>
-            <div class="flex flex-col gap-1 border-hairline px-4.5 py-3 sm:border-r">
+            <div
+              class="flex flex-col gap-1 border-hairline px-4.5 py-3 max-sm:border-r sm:border-r"
+            >
               <dt class="text-xs text-on-surface-variant">Intentos</dt>
               <dd class="tabular font-mono text-sm font-semibold">{{ lastPracticed.attempts }}</dd>
             </div>
@@ -325,9 +341,11 @@ const TITLE = 'text-[0.84375rem] font-semibold'
       </div>
 
       <!-- Memory strength + upcoming reviews -->
+      <!-- Both cards stretch to the taller one, so the strength legend spreads over the height
+           the review queue sets instead of leaving a gap above its footer. -->
       <div class="grid items-stretch gap-4 lg:grid-cols-2">
         <BaseCard :padded="false" class="h-full">
-          <div class="flex flex-col gap-3.5 px-4.5 py-4">
+          <div class="flex h-full flex-col gap-3.5 px-4.5 py-4">
             <div class="flex items-baseline justify-between gap-3">
               <h2 :class="TITLE">Fuerza de memoria</h2>
               <span class="text-[0.6875rem] text-on-surface-variant">
@@ -339,6 +357,8 @@ const TITLE = 'text-[0.84375rem] font-semibold'
             </div>
             <BaseDistributionBar
               :segments="strengthSegments"
+              :columns="1"
+              fill
               label="Distribución de la fuerza de memoria de tus patrones"
             />
           </div>
@@ -361,7 +381,16 @@ const TITLE = 'text-[0.84375rem] font-semibold'
         <BaseCard :padded="false" class="h-full">
           <div class="flex items-center justify-between gap-3 px-4.5 pt-4 pb-3">
             <h2 :class="TITLE">Próximos repasos</h2>
-            <span class="text-[0.6875rem] text-on-surface-variant">El más urgente primero</span>
+            <RouterLink
+              v-if="overview.reviews.pending > 0"
+              :to="{ name: 'review' }"
+              class="text-[0.71875rem] font-medium text-primary-accent hover:underline"
+            >
+              Repasar
+            </RouterLink>
+            <span v-else class="text-[0.6875rem] text-on-surface-variant">
+              El más urgente primero
+            </span>
           </div>
           <p
             v-if="queue.length === 0"
@@ -373,14 +402,14 @@ const TITLE = 'text-[0.84375rem] font-semibold'
             v-for="(item, index) in queue"
             :key="item.pattern.id"
             :to="{ name: 'patterns.show', params: { pattern: item.pattern.slug } }"
-            class="flex items-center gap-3 border-t border-hairline px-4.5 py-2.75 transition hover:bg-surface-2"
+            class="flex min-h-11 items-center gap-3 border-t border-hairline px-4.5 py-2.75 transition hover:bg-surface-2 active:bg-surface-2 sm:min-h-0"
           >
             <BaseBadge mono>T{{ item.pattern.tier }}</BaseBadge>
             <span class="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">
               {{ item.pattern.pattern_name }}
             </span>
             <span
-              class="h-1.25 w-19.5 shrink-0 overflow-hidden rounded-sm bg-on-surface/10"
+              class="h-1.25 w-19.5 shrink-0 overflow-hidden rounded-sm bg-on-surface/10 max-sm:hidden"
               role="meter"
               :aria-valuenow="retentionPercent(item.retention)"
               aria-valuemin="0"
@@ -396,11 +425,13 @@ const TITLE = 'text-[0.84375rem] font-semibold'
                 }"
               />
             </span>
-            <span class="tabular w-8.5 text-right font-mono text-[0.71875rem] font-semibold">
+            <span
+              class="tabular shrink-0 text-right font-mono text-[0.71875rem] font-semibold sm:w-8.5"
+            >
               {{ percent(item.retention) }}
             </span>
             <span
-              class="w-18 text-right text-[0.6875rem] whitespace-nowrap"
+              class="shrink-0 text-right text-[0.6875rem] whitespace-nowrap sm:w-18"
               :class="
                 isOverdue(item.next_review_due)
                   ? 'font-bold text-danger'
