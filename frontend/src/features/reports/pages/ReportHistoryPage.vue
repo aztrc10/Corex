@@ -14,6 +14,7 @@ import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
 import type { SegmentedOption, SelectOption } from '@/shared/components/ui/types'
 import { plural } from '@/shared/utils/format'
 import { RESULT_LABEL } from '@/shared/utils/memory'
+import ReportCardList from '@/features/reports/components/ReportCardList.vue'
 import ReportsTable from '@/features/reports/components/ReportsTable.vue'
 import { useReportsStore } from '@/features/reports/stores/reportsStore'
 import type { ReportResult } from 'types/memory'
@@ -88,7 +89,7 @@ function goToCreate() {
       </template>
     </AppPageHeader>
 
-    <BaseFilterBar v-if="store.status !== 'error'">
+    <BaseFilterBar v-if="store.status !== 'error'" id="report-filters" collapsible>
       <div class="w-full sm:w-38">
         <BaseInput
           id="reports-from"
@@ -140,7 +141,7 @@ function goToCreate() {
       <template v-if="store.hasFilters" #meta>
         <button
           type="button"
-          class="text-primary-accent hover:underline"
+          class="py-2 text-primary-accent hover:underline sm:py-0"
           @click="store.clearFilters()"
         >
           Limpiar filtros
@@ -197,7 +198,8 @@ function goToCreate() {
     </BaseEmptyState>
 
     <div v-else :aria-busy="refreshing" :class="refreshing ? 'opacity-60 transition-opacity' : ''">
-      <ReportsTable :reports="store.items">
+      <ReportCardList class="md:hidden" :reports="store.items" />
+      <ReportsTable class="max-md:hidden" :reports="store.items">
         <template #footer>
           <BasePagination
             v-if="store.meta"
@@ -211,6 +213,13 @@ function goToCreate() {
           />
         </template>
       </ReportsTable>
+      <BasePagination
+        v-if="store.meta && store.meta.last_page > 1"
+        class="mt-3 md:hidden"
+        :current-page="store.meta.current_page"
+        :last-page="store.meta.last_page"
+        @update:page="store.setFilters({ page: $event })"
+      />
     </div>
   </section>
 </template>

@@ -116,7 +116,7 @@ async function submit() {
         <BaseSwitch v-model="form.remember" label="Recordarme" :disabled="store.loading" />
         <button
           type="button"
-          class="text-xs text-on-surface-variant underline-offset-2 transition-colors hover:text-primary hover:underline"
+          class="-my-2 inline-flex min-h-11 items-center py-2 text-xs text-on-surface-variant underline-offset-2 transition-colors hover:text-primary hover:underline sm:my-0 sm:min-h-0 sm:py-0"
           @click="showNotice('La recuperación de contraseña estará disponible próximamente.')"
         >
           ¿Olvidaste tu contraseña?

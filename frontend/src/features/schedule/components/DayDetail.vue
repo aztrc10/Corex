@@ -40,7 +40,7 @@ const title = computed(() => capitalize(formatWeekdayDayMonth(toDate(props.date)
           <TierChip :tier="review.pattern.tier" />
           <RouterLink
             :to="{ name: 'patterns.show', params: { pattern: review.pattern.slug } }"
-            class="truncate text-[0.78125rem] font-semibold text-primary-accent hover:underline"
+            class="-my-2 truncate py-2 text-[0.78125rem] font-semibold text-primary-accent hover:underline sm:my-0 sm:py-0"
           >
             {{ review.pattern.pattern_name }}
           </RouterLink>

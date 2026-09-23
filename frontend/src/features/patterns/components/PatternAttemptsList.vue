@@ -112,7 +112,7 @@ function day(iso: string): string {
         <li v-for="attempt in shown" :key="attempt.id" class="border-t border-hairline">
           <RouterLink
             :to="{ name: 'reports.show', params: { report: attempt.id } }"
-            class="px-4 py-2.5 transition hover:bg-surface-2"
+            class="min-h-11 px-4 py-2.5 transition hover:bg-surface-2 active:bg-surface-2 sm:min-h-0"
             :class="variant === 'timeline' ? TIMELINE_GRID : RECENT_GRID"
           >
             <span

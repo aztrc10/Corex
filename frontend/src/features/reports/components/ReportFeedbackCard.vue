@@ -10,9 +10,16 @@ import { retentionTone } from '@/shared/utils/memory'
 import { TONE_TEXT } from '@/shared/utils/tone'
 import type { ReportFeedback } from '@/features/reports/types/reports'
 
-const props = defineProps<{ feedback: ReportFeedback }>()
+const props = withDefaults(
+  defineProps<{
+    feedback: ReportFeedback
+    /** Offers to continue a guided run instead of registering another attempt from scratch. */
+    hasNext?: boolean
+  }>(),
+  { hasNext: false },
+)
 
-const emit = defineEmits<{ again: []; history: [] }>()
+const emit = defineEmits<{ again: []; history: []; next: [] }>()
 
 const paused = computed(() => props.feedback.meta.cooldown_active)
 const advanced = computed(() => props.feedback.meta.schedule_advanced)
@@ -31,7 +38,7 @@ const stability = computed(() => props.feedback.state.stability?.toFixed(1) ?? '
   <article
     class="mx-auto w-full max-w-[41.25rem] overflow-hidden rounded-xl border border-hairline bg-canvas"
   >
-    <header class="border-b border-hairline bg-surface px-6 pt-5.5 pb-4.5">
+    <header class="border-b border-hairline bg-surface px-4 pt-5.5 pb-4.5 sm:px-6">
       <p class="flex items-center gap-2.25">
         <i
           :class="[
@@ -64,7 +71,7 @@ const stability = computed(() => props.feedback.state.stability?.toFixed(1) ?? '
       </div>
     </header>
 
-    <div class="flex flex-col gap-4 px-6 py-4.5">
+    <div class="flex flex-col gap-4 px-4 py-4.5 sm:px-6">
       <div class="flex flex-wrap items-start justify-between gap-5">
         <div>
           <p class="field-label">Próximo repaso</p>
@@ -82,7 +89,7 @@ const stability = computed(() => props.feedback.state.stability?.toFixed(1) ?? '
             {{ advanced ? 'El calendario avanzó' : 'El calendario no cambió' }}
           </p>
         </div>
-        <div class="text-right">
+        <div class="text-left sm:text-right">
           <p class="field-label">Llegaste con</p>
           <p
             class="tabular mt-1.25 font-mono text-[1.375rem] font-semibold tracking-tight"
@@ -113,7 +120,15 @@ const stability = computed(() => props.feedback.state.stability?.toFixed(1) ?? '
       </dl>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <BaseButton icon="bi-plus-lg" icon-position="leading" @click="emit('again')">
+        <BaseButton
+          v-if="hasNext"
+          icon="bi-arrow-right"
+          icon-position="trailing"
+          @click="emit('next')"
+        >
+          Siguiente repaso
+        </BaseButton>
+        <BaseButton v-else icon="bi-plus-lg" icon-position="leading" @click="emit('again')">
           Registrar otro intento
         </BaseButton>
         <BaseButton

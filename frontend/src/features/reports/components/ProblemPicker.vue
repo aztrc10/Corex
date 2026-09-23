@@ -143,11 +143,15 @@ const countCaption = computed(() => {
           <button
             type="button"
             :aria-pressed="problem.id === selectedId"
-            class="flex w-full items-center justify-between gap-3 px-4.5 py-2.75 text-left transition"
-            :class="problem.id === selectedId ? 'bg-primary/6' : 'hover:bg-surface-2/60'"
+            class="flex w-full flex-col items-start gap-2 px-4.5 py-3 text-left transition sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-2.75"
+            :class="
+              problem.id === selectedId
+                ? 'bg-primary/6'
+                : 'hover:bg-surface-2/60 active:bg-surface-2'
+            "
             @click="emit('select', problem)"
           >
-            <span class="flex min-w-0 items-center gap-2.5">
+            <span class="flex w-full min-w-0 items-center gap-2.5 sm:w-auto">
               <span
                 class="inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border"
                 :class="
@@ -168,7 +172,7 @@ const countCaption = computed(() => {
                 shape="pill"
               />
             </span>
-            <span class="flex shrink-0 flex-wrap justify-end gap-1.5">
+            <span class="flex flex-wrap gap-1.5 pl-7 sm:shrink-0 sm:justify-end sm:pl-0">
               <span
                 v-for="pattern in problem.patterns"
                 :key="pattern.id"

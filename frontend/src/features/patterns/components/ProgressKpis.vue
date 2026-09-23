@@ -191,7 +191,7 @@ const schedule = computed(() => {
             <span
               v-for="zone in zones"
               :key="zone.key"
-              class="flex min-w-0 flex-col text-[0.65625rem]"
+              class="flex min-w-0 flex-col truncate text-[0.65625rem]"
               :class="
                 state.strength === zone.key
                   ? ['font-semibold', TONE_TEXT[STRENGTH_TONE[zone.key]]]

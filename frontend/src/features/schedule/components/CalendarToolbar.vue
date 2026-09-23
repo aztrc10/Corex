@@ -27,7 +27,7 @@ function setView(value: string | number | null) {
   <div
     class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-hairline bg-surface px-3.5 py-2.75"
   >
-    <div v-if="view === 'month'" class="flex items-center gap-2.5">
+    <div v-if="view === 'month'" class="flex items-center gap-2.5 max-sm:w-full">
       <BaseButton
         variant="ghost"
         size="sm"
@@ -36,7 +36,10 @@ function setView(value: string | number | null) {
         label="Mes anterior"
         @click="emit('prev')"
       />
-      <span class="min-w-38 text-center text-sm font-semibold tracking-tight" aria-live="polite">
+      <span
+        class="min-w-0 flex-1 text-center text-sm font-semibold tracking-tight sm:min-w-38 sm:flex-none"
+        aria-live="polite"
+      >
         {{ monthLabel }}
       </span>
       <BaseButton
@@ -51,7 +54,7 @@ function setView(value: string | number | null) {
     </div>
     <span v-else class="text-sm font-semibold tracking-tight">Todos tus repasos</span>
 
-    <div class="w-44">
+    <div class="w-full sm:w-44">
       <BaseSegmented
         label="Vista del calendario"
         plain

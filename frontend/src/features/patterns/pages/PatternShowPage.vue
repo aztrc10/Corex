@@ -97,7 +97,7 @@ const historyTo = computed(() => ({
       <template #actions>
         <RouterLink
           :to="{ name: 'patterns.progress', params: { pattern } }"
-          class="inline-flex h-8.5 items-center gap-2 rounded-md border border-hairline bg-surface px-3.5 text-[0.8125rem] text-on-surface-variant transition hover:border-hairline-hover hover:text-on-surface"
+          class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-3.5 text-[0.8125rem] text-on-surface-variant transition hover:border-hairline-hover hover:text-on-surface active:bg-surface-2 sm:h-8.5 sm:w-auto sm:justify-start"
         >
           <i class="bi bi-activity text-xs" aria-hidden="true" />
           Ver progreso

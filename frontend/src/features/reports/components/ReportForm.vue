@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/BaseInput.vue'
 import BaseRadioCards from '@/shared/components/ui/BaseRadioCards.vue'
+import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
 import type { RadioCardOption } from '@/shared/components/ui/types'
 import { formatDayMonthTime } from '@/shared/utils/date'
 import { clock, plural } from '@/shared/utils/format'
@@ -15,6 +16,16 @@ import { useReportsStore } from '@/features/reports/stores/reportsStore'
 import type { ProblemOption } from '@/features/reports/types/reports'
 import { digitsOnly, durationError, toReviewDuration } from '@/features/reports/utils/duration'
 import type { ReportResult } from 'types/memory'
+
+const props = withDefaults(
+  defineProps<{
+    /** Pre-selected problem; step 01 collapses into a summary the user can still undo. */
+    suggestedProblem?: ProblemOption | null
+    /** Pre-selected pattern, when the caller already knows which one is being practised. */
+    suggestedPatternId?: number | null
+  }>(),
+  { suggestedProblem: null, suggestedPatternId: null },
+)
 
 const emit = defineEmits<{ cancel: [] }>()
 
@@ -63,6 +74,30 @@ function selectProblem(next: ProblemOption) {
   problem.value = next
   // A problem that belongs to a single pattern needs no choice.
   patternId.value = next.patterns.length === 1 ? next.patterns[0]!.id : null
+}
+
+/** True while the suggestion given by the caller is in place; cleared by "Elegir otro". */
+const suggested = ref(false)
+
+// Adopt a suggestion handed in from outside, and re-adopt it when the caller moves to another one.
+watch(
+  () => props.suggestedProblem,
+  (next) => {
+    if (!next) return
+
+    problem.value = next
+    patternId.value =
+      props.suggestedPatternId ?? (next.patterns.length === 1 ? next.patterns[0]!.id : null)
+    suggested.value = true
+  },
+  { immediate: true },
+)
+
+/** Drop the suggestion and go back to searching the catalogue. */
+function clearSuggestion() {
+  suggested.value = false
+  problem.value = null
+  patternId.value = null
 }
 
 const patternOptions = computed<RadioCardOption[]>(
@@ -130,7 +165,33 @@ function submit() {
     @submit.prevent="submit"
   >
     <div class="flex min-w-0 flex-col gap-4">
+      <section
+        v-if="suggested && problem"
+        class="rounded-lg border border-hairline bg-surface px-4.5 py-4"
+        aria-labelledby="problem-step"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="problem-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
+            <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">01</span>
+            Problema elegido
+          </h2>
+          <BaseButton variant="ghost" size="sm" @click="clearSuggestion">Elegir otro</BaseButton>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2.5">
+          <span class="text-[0.84375rem] font-semibold">{{ problem.problem_name }}</span>
+          <DifficultyBadge
+            v-if="problem.difficulty"
+            :difficulty="problem.difficulty"
+            shape="pill"
+          />
+        </div>
+        <p v-if="fieldError('problem_id')" class="mt-2 text-xs text-danger">
+          {{ fieldError('problem_id') }}
+        </p>
+      </section>
+
       <ProblemPicker
+        v-else
         :problems="form.problems"
         :meta="form.problemsMeta"
         :filters="form.problemFilters"
@@ -245,6 +306,54 @@ function submit() {
         </section>
       </div>
 
+      <!-- Kept in the form column: in the aside these land after the submit button on phones. -->
+      <div
+        v-if="firstError"
+        role="alert"
+        class="flex gap-2.5 rounded-lg border border-danger/40 bg-danger/8 px-3.75 py-3.25"
+      >
+        <i
+          class="bi bi-exclamation-triangle-fill mt-0.5 text-[0.8125rem] text-danger"
+          aria-hidden="true"
+        />
+        <div>
+          <p class="text-[0.78125rem] font-semibold text-danger">{{ firstError.message }}</p>
+          <p v-if="firstError.hint" class="mt-1 text-[0.71875rem] text-on-surface-variant">
+            {{ firstError.hint }}
+          </p>
+        </div>
+      </div>
+
+      <div
+        v-if="form.serviceUnavailable"
+        role="alert"
+        class="flex gap-2.5 rounded-lg border border-hairline bg-surface px-3.75 py-3.25"
+      >
+        <i
+          class="bi bi-wifi-off mt-0.5 text-[0.8125rem] text-on-surface-variant"
+          aria-hidden="true"
+        />
+        <div>
+          <p class="text-[0.78125rem] font-semibold">No se guardó nada, inténtalo de nuevo</p>
+          <p class="mt-1 text-[0.71875rem] text-on-surface-variant">
+            El servicio no está disponible ahora mismo. Tu intento sigue en el formulario.
+          </p>
+          <BaseButton
+            class="mt-2.5"
+            variant="ghost"
+            size="sm"
+            icon="bi-arrow-clockwise"
+            icon-position="leading"
+            :loading="form.saving"
+            @click="submit"
+          >
+            Reintentar
+          </BaseButton>
+        </div>
+      </div>
+
+      <AlertMessage v-if="form.error" :message="form.error" icon="bi-exclamation-octagon" />
+
       <div class="flex flex-wrap items-center justify-between gap-4">
         <p class="text-xs text-on-surface-variant">
           Se guardará como intento de hoy,
@@ -297,53 +406,6 @@ function submit() {
           </div>
         </dl>
       </section>
-
-      <div
-        v-if="firstError"
-        role="alert"
-        class="flex gap-2.5 rounded-lg border border-danger/40 bg-danger/8 px-3.75 py-3.25"
-      >
-        <i
-          class="bi bi-exclamation-triangle-fill mt-0.5 text-[0.8125rem] text-danger"
-          aria-hidden="true"
-        />
-        <div>
-          <p class="text-[0.78125rem] font-semibold text-danger">{{ firstError.message }}</p>
-          <p v-if="firstError.hint" class="mt-1 text-[0.71875rem] text-on-surface-variant">
-            {{ firstError.hint }}
-          </p>
-        </div>
-      </div>
-
-      <div
-        v-if="form.serviceUnavailable"
-        role="alert"
-        class="flex gap-2.5 rounded-lg border border-hairline bg-surface px-3.75 py-3.25"
-      >
-        <i
-          class="bi bi-wifi-off mt-0.5 text-[0.8125rem] text-on-surface-variant"
-          aria-hidden="true"
-        />
-        <div>
-          <p class="text-[0.78125rem] font-semibold">No se guardó nada, inténtalo de nuevo</p>
-          <p class="mt-1 text-[0.71875rem] text-on-surface-variant">
-            El servicio no está disponible ahora mismo. Tu intento sigue en el formulario.
-          </p>
-          <BaseButton
-            class="mt-2.5"
-            variant="ghost"
-            size="sm"
-            icon="bi-arrow-clockwise"
-            icon-position="leading"
-            :loading="form.saving"
-            @click="submit"
-          >
-            Reintentar
-          </BaseButton>
-        </div>
-      </div>
-
-      <AlertMessage v-if="form.error" :message="form.error" icon="bi-exclamation-octagon" />
     </aside>
   </form>
 </template>

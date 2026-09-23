@@ -15,7 +15,7 @@ defineProps<{
   <header class="flex flex-col gap-4">
     <RouterLink
       :to="backTo"
-      class="inline-flex items-center gap-1.75 self-start text-xs text-on-surface-variant transition hover:text-on-surface"
+      class="-my-2 inline-flex min-h-11 items-center gap-1.75 self-start text-xs text-on-surface-variant transition hover:text-on-surface sm:my-0 sm:min-h-0"
     >
       <i class="bi bi-chevron-left text-[0.5625rem]" aria-hidden="true" />
       {{ backLabel }}
@@ -34,7 +34,7 @@ defineProps<{
           <slot />
         </div>
       </div>
-      <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2.5">
+      <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2.5 max-sm:w-full">
         <slot name="actions" />
       </div>
     </div>

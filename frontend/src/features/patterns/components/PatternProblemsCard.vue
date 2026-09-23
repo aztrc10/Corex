@@ -40,13 +40,14 @@ function setDifficulty(value: string | number | null) {
           {{ problems.length }}
         </span>
       </h2>
-      <BaseSegmented
-        v-if="problems.length > 0"
-        label="Dificultad"
-        :options="OPTIONS"
-        :model-value="difficulty"
-        @update:model-value="setDifficulty"
-      />
+      <div v-if="problems.length > 0" class="w-full sm:w-auto">
+        <BaseSegmented
+          label="Dificultad"
+          :options="OPTIONS"
+          :model-value="difficulty"
+          @update:model-value="setDifficulty"
+        />
+      </div>
     </header>
 
     <p
@@ -65,7 +66,7 @@ function setDifficulty(value: string | number | null) {
       <li
         v-for="problem in visible"
         :key="problem.id"
-        class="grid grid-cols-[1fr_auto_4.5rem] items-center gap-3.5 border-t border-hairline px-4.5 py-2.75"
+        class="grid min-h-11 grid-cols-[1fr_auto_4.5rem] items-center gap-2.5 border-t border-hairline px-4.5 py-2.75 sm:min-h-0 sm:gap-3.5"
       >
         <span class="min-w-0 truncate text-[0.8125rem]">{{ problem.problem_name }}</span>
         <DifficultyBadge v-if="problem.difficulty" :difficulty="problem.difficulty" shape="pill" />
