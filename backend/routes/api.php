@@ -7,6 +7,7 @@ use App\Http\Controllers\api\AdminProblemController;
 use App\Http\Controllers\api\AuthController;
 use App\Http\Controllers\api\ReportController;
 use App\Http\Controllers\api\RoadmapController;
+use App\Http\Controllers\api\UserOnboardingController;
 use App\Http\Controllers\api\UserOverviewController;
 use App\Http\Controllers\api\UserPatternController;
 use App\Http\Controllers\api\UserProblemController;
@@ -56,6 +57,8 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:user'])->prefix
 
     Route::get('/problems', [UserProblemController::class, 'index']);
     Route::get('/problems/{problem}', [UserProblemController::class, 'show']);
+
+    Route::post('/onboarding/complete', [UserOnboardingController::class, 'complete']);
 });
 
 // === Admin Zone ===
