@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
 import BaseSkeleton from '@/shared/components/feedback/BaseSkeleton.vue'
+import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
 import { formatDayMonthTime } from '@/shared/utils/date'
 import { percent } from '@/shared/utils/format'
 import AttemptMilestones from '@/features/patterns/components/AttemptMilestones.vue'
@@ -14,6 +15,8 @@ import PatternSectionTabs from '@/features/patterns/components/PatternSectionTab
 import ProgressKpis from '@/features/patterns/components/ProgressKpis.vue'
 import RetentionCurveCard from '@/features/patterns/components/RetentionCurveCard.vue'
 import { usePatternDetailStore } from '@/features/patterns/stores/patternDetailStore'
+import { useTourDemo } from '@/features/onboarding/composables/useTourDemo'
+import { progressDemo } from '@/features/onboarding/demo/progressDemo'
 
 const props = defineProps<{ pattern: string }>()
 
@@ -28,6 +31,11 @@ watch(
   },
   { immediate: true },
 )
+
+// The welcome tour explains the forgetting projection, which a new account cannot have yet. While
+// it stands here the page draws an example of that one card instead of the empty state.
+const demo = useTourDemo('progress')
+const example = computed(() => (demo.value ? progressDemo(now.value) : null))
 
 const projectionSummary = computed(() => {
   const projection = store.progress?.projection
@@ -82,8 +90,22 @@ const historyTo = computed(() => ({
       </template>
     </PatternHeader>
 
+    <RetentionCurveCard
+      v-if="example"
+      data-tour="pattern-progress"
+      variant="projection"
+      title="Proyección de olvido"
+      caption="Hasta 2× el intervalo programado"
+      :curve="example.curve"
+      :state="example.state"
+      :pattern-name="store.progress.pattern.pattern_name"
+      :now="now"
+    >
+      <template #badge><BaseBadge>Ejemplo</BaseBadge></template>
+    </RetentionCurveCard>
+
     <BaseEmptyState
-      v-if="!store.memory"
+      v-else-if="!store.memory"
       icon="bi-activity"
       title="Todavía no hay progreso que analizar"
       description="Cuando registres un intento de este patrón, aquí verás cómo evoluciona tu memoria."
@@ -98,6 +120,7 @@ const historyTo = computed(() => ({
       />
 
       <RetentionCurveCard
+        data-tour="pattern-progress"
         variant="projection"
         title="Proyección de olvido"
         caption="Hasta 2× el intervalo programado"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 
 import BasePagination from '@/shared/components/data/BasePagination.vue'
 import BaseTableSkeleton from '@/shared/components/data/BaseTableSkeleton.vue'
@@ -12,6 +12,7 @@ import PatternFilters from '@/features/patterns/components/PatternFilters.vue'
 import PatternSummaryCards from '@/features/patterns/components/PatternSummaryCards.vue'
 import PatternsTable from '@/features/patterns/components/PatternsTable.vue'
 import { usePatternsStore } from '@/features/patterns/stores/patternsStore'
+import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore'
 
 const FIELD_LABEL: Record<string, string> = {
   pattern_name: 'Nombre',
@@ -24,6 +25,15 @@ const store = usePatternsStore()
 const now = new Date()
 
 onMounted(() => store.load())
+
+// The welcome tour opens a real pattern in its detail and progress steps: the first catalogue row.
+// The page hands it over, so neither feature's store has to reach into the other.
+const onboarding = useOnboardingStore()
+watch(
+  () => store.items[0]?.slug,
+  (slug) => onboarding.providePattern(slug),
+  { immediate: true },
+)
 
 const subtitle = computed(() => {
   const meta = store.meta
@@ -47,7 +57,7 @@ const refreshing = computed(() => store.status === 'loading' && store.items.leng
 </script>
 
 <template>
-  <section class="flex flex-col gap-3.5">
+  <section class="flex flex-col gap-4">
     <AppPageHeader title="Patrones" :subtitle="subtitle" />
 
     <PatternSummaryCards v-if="store.summary" :summary="store.summary" :now="now" />
@@ -109,8 +119,9 @@ const refreshing = computed(() => store.status === 'loading' && store.items.leng
     />
 
     <div v-else :aria-busy="refreshing" :class="refreshing ? 'opacity-60 transition-opacity' : ''">
-      <PatternCardList class="md:hidden" :patterns="store.items" :now="now" />
-      <PatternsTable class="max-md:hidden" :patterns="store.items" :now="now">
+      <!-- Both carry the tour target; only the one on screen is ever spotlit. -->
+      <PatternCardList data-tour="catalogue" class="md:hidden" :patterns="store.items" :now="now" />
+      <PatternsTable data-tour="catalogue" class="max-md:hidden" :patterns="store.items" :now="now">
         <template #footer>
           <BasePagination
             v-if="store.meta"

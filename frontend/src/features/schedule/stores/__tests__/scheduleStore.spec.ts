@@ -28,7 +28,7 @@ describe('scheduleStore', () => {
     vi.clearAllMocks()
   })
 
-  it('loads the schedule and groups the reviews by day', async () => {
+  it('loads the schedule', async () => {
     get.mockResolvedValue(
       response([review(1, '2026-09-20'), review(2, '2026-09-20'), review(3, '2026-09-21')]),
     )
@@ -37,29 +37,8 @@ describe('scheduleStore', () => {
     await store.load()
 
     expect(store.today).toBe('2026-09-15')
-    expect(store.byDate.get('2026-09-20')?.map((item) => item.pattern.id)).toEqual([1, 2])
+    expect(store.reviews.map((item) => item.pattern.id)).toEqual([1, 2, 3])
     expect(store.status).toBe('ok')
-  })
-
-  it('splits the reviews into overdue, today and the next seven days', async () => {
-    get.mockResolvedValue(
-      response([
-        review(1, '2026-09-13', true),
-        review(2, '2026-09-15', true),
-        review(3, '2026-09-15'),
-        review(4, '2026-09-16'),
-        review(5, '2026-09-22'),
-        review(6, '2026-09-23'),
-      ]),
-    )
-    const store = useScheduleStore()
-
-    await store.load()
-
-    const ids = (reviews: { pattern: { id: number } }[]) => reviews.map((item) => item.pattern.id)
-    expect(ids(store.overdue)).toEqual([1, 2])
-    expect(ids(store.dueToday)).toEqual([3])
-    expect(ids(store.nextWeek)).toEqual([4, 5])
   })
 
   it('flags an empty schedule', async () => {

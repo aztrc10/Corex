@@ -7,6 +7,8 @@ export interface User {
   username: string | null
   email: string
   role: UserRole
+  /** False until the welcome tour is finished or skipped; it only ever runs while this is false. */
+  has_completed_onboarding: boolean
   last_login_at: string | null
   created_at: string
 }

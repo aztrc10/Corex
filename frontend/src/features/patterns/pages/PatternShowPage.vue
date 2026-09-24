@@ -97,7 +97,7 @@ const historyTo = computed(() => ({
       <template #actions>
         <RouterLink
           :to="{ name: 'patterns.progress', params: { pattern } }"
-          class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-3.5 text-[0.8125rem] text-on-surface-variant transition hover:border-hairline-hover hover:text-on-surface active:bg-surface-2 sm:h-8.5 sm:w-auto sm:justify-start"
+          class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 text-ui text-on-surface-variant transition hover:border-hairline-hover hover:text-on-surface active:bg-surface-2 sm:h-9 sm:w-auto sm:justify-start"
         >
           <i class="bi bi-activity text-xs" aria-hidden="true" />
           Ver progreso
@@ -107,26 +107,24 @@ const historyTo = computed(() => ({
 
     <div class="grid items-start gap-5 lg:grid-cols-[1fr_20.625rem]">
       <div class="flex min-w-0 flex-col gap-4">
-        <div
-          class="flex flex-col gap-3 rounded-[0.625rem] border border-hairline bg-surface px-4.5 py-3.75"
-        >
-          <p class="text-[0.8125rem] leading-relaxed text-pretty text-on-surface-variant">
+        <div class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4">
+          <p class="text-ui leading-relaxed text-pretty text-on-surface-variant">
             {{ store.detail.description || 'Sin descripción.' }}
           </p>
-          <div class="flex flex-wrap items-center gap-2.5 border-t border-hairline pt-3">
+          <div class="flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
             <span class="field-label">Prerrequisitos</span>
             <RouterLink
               v-for="prerequisite in store.detail.prerequisites"
               :key="prerequisite.id"
               :to="{ name: 'patterns.show', params: { pattern: prerequisite.slug } }"
-              class="inline-flex items-center gap-1.75 rounded-full border border-hairline py-0.75 pr-2.5 pl-1 text-[0.71875rem] text-primary-accent transition hover:border-hairline-hover"
+              class="inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline py-1 pr-3 pl-1 text-xs text-primary-accent transition hover:border-hairline-hover sm:min-h-0"
             >
               <TierChip :tier="prerequisite.tier" />
               {{ prerequisite.pattern_name }}
             </RouterLink>
             <span
               v-if="store.detail.prerequisites.length === 0"
-              class="text-[0.71875rem] text-on-surface-variant"
+              class="text-xs text-on-surface-variant"
             >
               No tiene prerrequisitos
             </span>
@@ -151,7 +149,7 @@ const historyTo = computed(() => ({
           :summary="curveSummary"
         />
 
-        <PatternProblemsCard :problems="store.detail.problems" />
+        <PatternProblemsCard data-tour="pattern-detail" :problems="store.detail.problems" />
       </div>
 
       <PatternAttemptsList

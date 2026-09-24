@@ -13,6 +13,7 @@ const user = {
   username: null,
   email: 'jane@example.com',
   role: 'user' as const,
+  has_completed_onboarding: true,
   last_login_at: null,
   created_at: '2026-01-01T00:00:00Z',
 }
@@ -158,7 +159,9 @@ describe('authStore — logout & bootstrap', () => {
     sessionNoticeStorage.set('Tu sesión no es válida o expiró. Inicia sesión de nuevo.')
     const store = useAuthStore()
 
-    expect(store.takeSessionNotice()).toBe('Tu sesión no es válida o expiró. Inicia sesión de nuevo.')
+    expect(store.takeSessionNotice()).toBe(
+      'Tu sesión no es válida o expiró. Inicia sesión de nuevo.',
+    )
     expect(store.takeSessionNotice()).toBe('')
   })
 

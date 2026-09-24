@@ -19,6 +19,8 @@ import {
   parseApiDate,
 } from '@/shared/utils/date'
 import { useDashboardStore } from '@/features/Dashboard/stores/dashboardStore'
+import { useTourDemo } from '@/features/onboarding/composables/useTourDemo'
+import { withCurveDemo } from '@/features/onboarding/demo/curveDemo'
 import { percent, plural } from '@/shared/utils/format'
 import {
   DESIRED_RETENTION,
@@ -51,10 +53,15 @@ export function retentionColor(value: number | null): string {
 /** Everything UserDashboardView renders, derived from the dashboard store. */
 export function useUserDashboard() {
   const store = useDashboardStore()
-
-  const overview = computed(() => store.userOverview)
   // Captured once when the view is created: relative dates do not tick while the page stays open.
   const now = new Date()
+
+  // The welcome tour explains the learning curve, which a new account does not have yet. While it
+  // stands on this page the curve and last-report cards read an example; the rest stays real.
+  const demo = useTourDemo('curve')
+  const overview = computed(() =>
+    demo.value && store.userOverview ? withCurveDemo(store.userOverview, now) : store.userOverview,
+  )
 
   function relativeDue(iso: string | null | undefined): string {
     const due = parseApiDate(iso)
@@ -334,6 +341,7 @@ export function useUserDashboard() {
 
   return {
     store,
+    demo,
     overview,
     subtitle,
     pendingCaption,

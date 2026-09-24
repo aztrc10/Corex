@@ -21,6 +21,7 @@ function user(role: User['role']): User {
     username: null,
     email: 'ada@corex.app',
     role,
+    has_completed_onboarding: true,
     last_login_at: null,
     created_at: '2026-01-01T00:00:00.000000Z',
   }

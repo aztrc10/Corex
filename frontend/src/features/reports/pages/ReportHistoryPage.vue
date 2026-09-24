@@ -83,7 +83,12 @@ function goToCreate() {
   <section class="flex flex-col gap-4">
     <AppPageHeader title="Historial de intentos" :subtitle="summary">
       <template #actions>
-        <BaseButton icon="bi-plus-lg" icon-position="leading" @click="goToCreate">
+        <BaseButton
+          data-tour="report-create"
+          icon="bi-plus-lg"
+          icon-position="leading"
+          @click="goToCreate"
+        >
           Registrar intento
         </BaseButton>
       </template>
@@ -141,7 +146,7 @@ function goToCreate() {
       <template v-if="store.hasFilters" #meta>
         <button
           type="button"
-          class="py-2 text-primary-accent hover:underline sm:py-0"
+          class="text-primary-accent hover:underline max-sm:touch-target"
           @click="store.clearFilters()"
         >
           Limpiar filtros
@@ -188,6 +193,7 @@ function goToCreate() {
 
     <BaseEmptyState
       v-else-if="store.isEmpty"
+      data-tour="report-history"
       icon="bi-journal-plus"
       title="Aún no has registrado nada"
       description="Registra tu primer intento y Corex empezará a programar tus repasos."
@@ -197,7 +203,14 @@ function goToCreate() {
       </BaseButton>
     </BaseEmptyState>
 
-    <div v-else :aria-busy="refreshing" :class="refreshing ? 'opacity-60 transition-opacity' : ''">
+    <!-- The radius is declared, not drawn: the tour's ring reads it to wrap the list. -->
+    <div
+      v-else
+      data-tour="report-history"
+      class="rounded-lg"
+      :aria-busy="refreshing"
+      :class="refreshing ? 'opacity-60 transition-opacity' : ''"
+    >
       <ReportCardList class="md:hidden" :reports="store.items" />
       <ReportsTable class="max-md:hidden" :reports="store.items">
         <template #footer>

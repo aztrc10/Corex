@@ -8,6 +8,7 @@ import {
   isSameMonth,
   reviewTime,
   reviewTone,
+  splitSchedule,
   toCalendarEvents,
   upcoming,
 } from '@/features/schedule/utils/calendar'
@@ -125,5 +126,39 @@ describe('dueLabel', () => {
     expect(dueLabel(review(3, TODAY), TODAY)).toMatch(/^Hoy · \d{2}:\d{2}$/)
     expect(dueLabel(review(4, '2026-09-16'), TODAY)).toBe('Mañana')
     expect(dueLabel(review(5, '2026-09-21'), TODAY)).toBe('En 6 días')
+  })
+})
+
+// Moved here from the store spec: the rules now live in one pure function, shared by the store's
+// schedule and the example the onboarding tour shows.
+describe('splitSchedule', () => {
+  const ids = (reviews: { pattern: { id: number } }[]) => reviews.map((item) => item.pattern.id)
+
+  it('groups the reviews by calendar day', () => {
+    const { byDate } = splitSchedule(
+      [review(1, '2026-09-20'), review(2, '2026-09-20'), review(3, '2026-09-21')],
+      TODAY,
+    )
+
+    expect(ids(byDate.get('2026-09-20') ?? [])).toEqual([1, 2])
+    expect(ids(byDate.get('2026-09-21') ?? [])).toEqual([3])
+  })
+
+  it('splits the reviews into overdue, today and the next seven days', () => {
+    const split = splitSchedule(
+      [
+        review(1, '2026-09-13', true),
+        review(2, '2026-09-15', true),
+        review(3, '2026-09-15'),
+        review(4, '2026-09-16'),
+        review(5, '2026-09-22'),
+        review(6, '2026-09-23'),
+      ],
+      TODAY,
+    )
+
+    expect(ids(split.overdue)).toEqual([1, 2])
+    expect(ids(split.dueToday)).toEqual([3])
+    expect(ids(split.nextWeek)).toEqual([4, 5])
   })
 })

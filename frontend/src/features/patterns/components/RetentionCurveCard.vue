@@ -113,15 +113,19 @@ const label = computed(() => {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-[0.625rem] border border-hairline bg-surface">
-    <header class="flex flex-wrap items-baseline justify-between gap-3 px-4.5 pt-3.75">
-      <h2 class="text-[0.84375rem] font-semibold">{{ title }}</h2>
-      <span v-if="range" class="text-[0.6875rem] text-on-surface-variant">{{ caption }}</span>
+  <section class="overflow-hidden rounded-lg border border-hairline bg-surface">
+    <header class="flex flex-wrap items-baseline justify-between gap-3 px-4 pt-4">
+      <h2 class="flex items-center gap-2 text-sm font-semibold">
+        {{ title }}
+        <!-- Room for a marker such as the tour's "Ejemplo"; empty by default. -->
+        <slot name="badge" />
+      </h2>
+      <span v-if="range" class="text-xs text-on-surface-variant">{{ caption }}</span>
     </header>
-    <div class="px-4.5 pt-2.5 pb-4">
+    <div class="px-4 pt-3 pb-4">
       <p
         v-if="points.length < 2"
-        class="flex h-24 items-center justify-center rounded-md border border-dashed border-hairline-hover px-4 text-center text-[0.71875rem] text-on-surface-variant"
+        class="flex h-24 items-center justify-center rounded-md border border-dashed border-hairline-hover px-4 text-center text-xs text-on-surface-variant"
       >
         Sin datos suficientes para dibujar la curva
       </p>
@@ -138,10 +142,7 @@ const label = computed(() => {
           :shade-from="variant === 'projection' ? dueX : null"
           :height="190"
         />
-        <p
-          v-if="summary"
-          class="mt-1 text-[0.71875rem] leading-normal text-pretty text-on-surface-variant"
-        >
+        <p v-if="summary" class="mt-1 text-xs leading-normal text-pretty text-on-surface-variant">
           {{ summary }}
         </p>
       </template>

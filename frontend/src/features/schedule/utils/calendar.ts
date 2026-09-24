@@ -109,6 +109,36 @@ export function upcoming(reviews: ScheduleReview[], today: string, from: number,
   })
 }
 
+export type ScheduleSplit = {
+  /** Reviews by calendar day (`due_date`). */
+  byDate: Map<string, ScheduleReview[]>
+  /** Soonest first, like the API sends them, so the first one is the oldest. */
+  overdue: ScheduleReview[]
+  dueToday: ScheduleReview[]
+  nextWeek: ScheduleReview[]
+}
+
+/**
+ * Everything the calendar screen reads from a schedule, derived in one place. Pure on purpose:
+ * the page runs it on the store's schedule, and on the example the tour shows, through the very
+ * same rules.
+ */
+export function splitSchedule(reviews: ScheduleReview[], today: string): ScheduleSplit {
+  const byDate = new Map<string, ScheduleReview[]>()
+  for (const review of reviews) {
+    const day = byDate.get(review.due_date) ?? []
+    day.push(review)
+    byDate.set(review.due_date, day)
+  }
+
+  return {
+    byDate,
+    overdue: reviews.filter((review) => review.is_overdue),
+    dueToday: upcoming(reviews, today, 0, 0),
+    nextWeek: upcoming(reviews, today, 1, 7),
+  }
+}
+
 /** The day with the most reviews and how many; null for an empty list. */
 export function busiestDay(reviews: ScheduleReview[]): { date: string; count: number } | null {
   const counts = new Map<string, number>()

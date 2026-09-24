@@ -221,13 +221,13 @@ function submit() {
            ones that remain. "Cambiar" is the way back if it was settled wrongly. -->
       <section
         v-if="pattern"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-hairline bg-surface px-4.5 py-3"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-hairline bg-surface px-4 py-3"
         aria-labelledby="locked-pattern-label"
       >
         <span id="locked-pattern-label" class="field-label">Patrón</span>
         <span class="flex min-w-0 items-center gap-2">
           <TierChip :tier="pattern.tier" />
-          <span class="truncate text-[0.84375rem] font-semibold">{{ pattern.pattern_name }}</span>
+          <span class="truncate text-sm font-semibold">{{ pattern.pattern_name }}</span>
         </span>
         <BaseButton class="ml-auto" variant="ghost" size="sm" @click="unlockPattern">
           Cambiar
@@ -236,20 +236,20 @@ function submit() {
 
       <section
         v-if="suggested && problem"
-        class="rounded-lg border border-hairline bg-surface px-4.5 py-4"
+        class="rounded-lg border border-hairline bg-surface px-4 py-4"
         aria-labelledby="problem-step"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="problem-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
-            <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">01</span>
+          <h2 id="problem-step" class="flex items-baseline gap-2 text-sm font-semibold">
+            <span class="tabular font-mono text-xs text-on-surface-variant">01</span>
             Problema elegido
           </h2>
           <BaseButton variant="ghost" size="sm" @click="chooseAnotherProblem">
             Elegir otro problema
           </BaseButton>
         </div>
-        <div class="mt-3 flex flex-wrap items-center gap-2.5">
-          <span class="text-[0.84375rem] font-semibold">{{ problem.problem_name }}</span>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <span class="text-sm font-semibold">{{ problem.problem_name }}</span>
           <DifficultyBadge
             v-if="problem.difficulty"
             :difficulty="problem.difficulty"
@@ -263,6 +263,7 @@ function submit() {
 
       <ProblemPicker
         v-else
+        data-tour="report-form"
         :problems="form.problems"
         :meta="form.problemsMeta"
         :filters="form.problemFilters"
@@ -277,17 +278,17 @@ function submit() {
 
       <section
         v-if="steps.pattern"
-        class="rounded-lg border border-hairline bg-surface px-4.5 py-4"
+        class="rounded-lg border border-hairline bg-surface px-4 py-4"
         aria-labelledby="pattern-step"
       >
         <div class="flex items-baseline justify-between gap-3">
-          <h2 id="pattern-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
-            <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">{{
+          <h2 id="pattern-step" class="flex items-baseline gap-2 text-sm font-semibold">
+            <span class="tabular font-mono text-xs text-on-surface-variant">{{
               steps.pattern
             }}</span>
             ¿Bajo qué patrón lo practicaste?
           </h2>
-          <span v-if="problem" class="text-[0.6875rem] text-on-surface-variant">
+          <span v-if="problem" class="text-xs text-on-surface-variant">
             Este problema tiene {{ problem.patterns.length }}
             {{ plural(problem.patterns.length, 'patrón', 'patrones') }}
           </span>
@@ -308,15 +309,15 @@ function submit() {
 
       <div class="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_15.625rem]">
         <section
-          class="rounded-lg border border-hairline bg-surface px-4.5 py-4"
+          class="rounded-lg border border-hairline bg-surface px-4 py-4"
           aria-labelledby="result-step"
         >
-          <h2 id="result-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
-            <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">{{
+          <h2 id="result-step" class="flex items-baseline gap-2 text-sm font-semibold">
+            <span class="tabular font-mono text-xs text-on-surface-variant">{{
               steps.result
             }}</span>
             Resultado
-            <span class="text-[0.6875rem] font-normal text-danger">Obligatorio</span>
+            <span class="text-xs font-normal text-danger">Obligatorio</span>
           </h2>
           <BaseRadioCards
             class="mt-3"
@@ -331,15 +332,15 @@ function submit() {
         </section>
 
         <section
-          class="rounded-lg border border-hairline bg-surface px-4.5 py-4"
+          class="rounded-lg border border-hairline bg-surface px-4 py-4"
           aria-labelledby="duration-step"
         >
-          <h2 id="duration-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
-            <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">{{
+          <h2 id="duration-step" class="flex items-baseline gap-2 text-sm font-semibold">
+            <span class="tabular font-mono text-xs text-on-surface-variant">{{
               steps.duration
             }}</span>
             Duración
-            <span class="text-[0.6875rem] font-normal text-on-surface-variant">Opcional</span>
+            <span class="text-xs font-normal text-on-surface-variant">Opcional</span>
           </h2>
           <div class="mt-3 flex items-end gap-2">
             <BaseInput
@@ -354,7 +355,7 @@ function submit() {
               @beforeinput="allowDigitsOnly"
               @update:model-value="minutes = digitsOnly($event)"
             />
-            <span class="pb-2.5 font-mono text-on-surface-variant" aria-hidden="true">:</span>
+            <span class="pb-3 font-mono text-on-surface-variant" aria-hidden="true">:</span>
             <BaseInput
               id="report-seconds"
               :model-value="seconds"
@@ -369,7 +370,7 @@ function submit() {
             />
           </div>
           <p
-            class="mt-2 text-[0.6875rem]"
+            class="mt-2 text-xs"
             :class="
               durationProblem || fieldError('review_duration')
                 ? 'text-danger'
@@ -389,15 +390,12 @@ function submit() {
       <div
         v-if="firstError"
         role="alert"
-        class="flex gap-2.5 rounded-lg border border-danger/40 bg-danger/8 px-3.75 py-3.25"
+        class="flex gap-3 rounded-lg border border-danger/40 bg-danger/8 px-4 py-3"
       >
-        <i
-          class="bi bi-exclamation-triangle-fill mt-0.5 text-[0.8125rem] text-danger"
-          aria-hidden="true"
-        />
+        <i class="bi bi-exclamation-triangle-fill mt-0.5 text-ui text-danger" aria-hidden="true" />
         <div>
-          <p class="text-[0.78125rem] font-semibold text-danger">{{ firstError.message }}</p>
-          <p v-if="firstError.hint" class="mt-1 text-[0.71875rem] text-on-surface-variant">
+          <p class="text-xs font-semibold text-danger">{{ firstError.message }}</p>
+          <p v-if="firstError.hint" class="mt-1 text-xs text-on-surface-variant">
             {{ firstError.hint }}
           </p>
         </div>
@@ -406,19 +404,16 @@ function submit() {
       <div
         v-if="form.serviceUnavailable"
         role="alert"
-        class="flex gap-2.5 rounded-lg border border-hairline bg-surface px-3.75 py-3.25"
+        class="flex gap-3 rounded-lg border border-hairline bg-surface px-4 py-3"
       >
-        <i
-          class="bi bi-wifi-off mt-0.5 text-[0.8125rem] text-on-surface-variant"
-          aria-hidden="true"
-        />
+        <i class="bi bi-wifi-off mt-0.5 text-ui text-on-surface-variant" aria-hidden="true" />
         <div>
-          <p class="text-[0.78125rem] font-semibold">No se guardó nada, inténtalo de nuevo</p>
-          <p class="mt-1 text-[0.71875rem] text-on-surface-variant">
+          <p class="text-xs font-semibold">No se guardó nada, inténtalo de nuevo</p>
+          <p class="mt-1 text-xs text-on-surface-variant">
             El servicio no está disponible ahora mismo. Tu intento sigue en el formulario.
           </p>
           <BaseButton
-            class="mt-2.5"
+            class="mt-3"
             variant="ghost"
             size="sm"
             icon="bi-arrow-clockwise"
@@ -439,7 +434,7 @@ function submit() {
           <span class="tabular font-mono">{{ formatDayMonthTime(now) }}</span
           >.
         </p>
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-3">
           <BaseButton variant="ghost" @click="emit('cancel')">Cancelar</BaseButton>
           <BaseButton
             type="submit"
@@ -455,14 +450,12 @@ function submit() {
     </div>
 
     <aside class="flex flex-col gap-4 lg:sticky lg:top-6">
-      <section
-        class="flex flex-col gap-2.75 rounded-lg border border-hairline bg-surface px-4 py-4"
-      >
+      <section class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4">
         <h2 class="field-label">Tu intento</h2>
-        <p class="text-[0.84375rem] leading-snug font-semibold">
+        <p class="text-sm leading-snug font-semibold">
           {{ problem?.problem_name ?? 'Sin problema elegido' }}
         </p>
-        <dl class="flex flex-col gap-2 text-[0.78125rem]">
+        <dl class="flex flex-col gap-2 text-xs">
           <div class="flex justify-between gap-3">
             <dt class="text-on-surface-variant">Dificultad</dt>
             <dd>{{ problem?.difficulty ? DIFFICULTY_LABEL[problem.difficulty] : '—' }}</dd>

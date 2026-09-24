@@ -36,6 +36,7 @@ import { retentionColor, useUserDashboard } from '@/features/Dashboard/composabl
 
 const {
   store,
+  demo,
   overview,
   subtitle,
   pendingCaption,
@@ -68,12 +69,12 @@ const {
 onMounted(() => store.fetchUserOverview())
 
 /** Card titles, shared with the pattern screens. */
-const TITLE = 'text-[0.84375rem] font-semibold'
+const TITLE = 'text-sm font-semibold'
 </script>
 
 <template>
   <section class="flex flex-col gap-4">
-    <AppPageHeader title="Tu resumen" :subtitle="subtitle" />
+    <AppPageHeader data-tour="summary" title="Tu resumen" :subtitle="subtitle" />
 
     <div
       v-if="store.loadingOverview || (!overview && !store.error)"
@@ -83,7 +84,7 @@ const TITLE = 'text-[0.84375rem] font-semibold'
     >
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <BaseCard v-for="slot in 4" :key="slot">
-          <div class="flex flex-col gap-2.5">
+          <div class="flex flex-col gap-3">
             <BaseSkeleton width="5rem" intensity="strong" />
             <BaseSkeleton width="3.5rem" height="1.5rem" rounded="md" />
           </div>
@@ -133,10 +134,10 @@ const TITLE = 'text-[0.84375rem] font-semibold'
             <RouterLink
               v-if="overview.reviews.pending > 0"
               :to="{ name: 'review' }"
-              class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-accent hover:underline sm:min-h-0"
+              class="inline-flex min-h-11 items-center gap-2 font-semibold text-primary-accent hover:underline sm:min-h-0"
             >
               Empezar repaso
-              <i class="bi bi-arrow-right text-[0.625rem]" aria-hidden="true" />
+              <i class="bi bi-arrow-right text-micro" aria-hidden="true" />
             </RouterLink>
           </span>
         </BaseStatCard>
@@ -172,22 +173,25 @@ const TITLE = 'text-[0.84375rem] font-semibold'
       />
 
       <div v-else class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <BaseCard :padded="false">
-          <div class="flex items-start justify-between gap-4 px-4.5 pt-4">
+        <BaseCard data-tour="curve" :padded="false">
+          <div class="flex items-start justify-between gap-4 px-4 pt-4">
             <div class="flex min-w-0 flex-col gap-2">
-              <h2 :class="TITLE">Curva de aprendizaje</h2>
-              <div class="flex flex-wrap items-center gap-2.5">
+              <h2 :class="[TITLE, 'flex items-center gap-2']">
+                Curva de aprendizaje
+                <BaseBadge v-if="demo">Ejemplo</BaseBadge>
+              </h2>
+              <div class="flex flex-wrap items-center gap-3">
                 <BaseBadge mono>T{{ lastPracticed.pattern.tier }}</BaseBadge>
                 <RouterLink
                   :to="{ name: 'patterns.show', params: { pattern: lastPracticed.pattern.slug } }"
-                  class="text-base font-bold tracking-tight transition hover:text-primary-accent"
+                  class="text-base font-bold tracking-tight transition hover:text-primary-accent max-sm:touch-target"
                 >
                   {{ lastPracticed.pattern.pattern_name }}
                 </RouterLink>
                 <MemoryStateBadge v-if="lastPracticed.state" :state="lastPracticed.state.state" />
               </div>
             </div>
-            <div class="flex flex-col items-end gap-1.5">
+            <div class="flex flex-col items-end gap-2">
               <span class="text-xs font-medium text-on-surface-variant">Recuerdo hoy</span>
               <span
                 class="tabular font-mono text-xl leading-none font-semibold tracking-tight"
@@ -198,7 +202,7 @@ const TITLE = 'text-[0.84375rem] font-semibold'
             </div>
           </div>
 
-          <div class="px-4.5 pt-2.5">
+          <div class="px-4 pt-3">
             <BaseLineChart
               v-if="curvePoints.length > 0"
               :points="curvePoints"
@@ -217,7 +221,7 @@ const TITLE = 'text-[0.84375rem] font-semibold'
 
           <dl class="mt-3 grid grid-cols-2 border-t border-hairline sm:grid-cols-4">
             <div
-              class="flex flex-col gap-1 border-hairline px-4.5 py-3 max-sm:border-r max-sm:border-b sm:border-r"
+              class="flex flex-col gap-1 border-hairline px-4 py-3 max-sm:border-r max-sm:border-b sm:border-r"
             >
               <dt class="text-xs text-on-surface-variant">Fuerza</dt>
               <dd
@@ -229,9 +233,7 @@ const TITLE = 'text-[0.84375rem] font-semibold'
                 {{ lastPracticed.strength ? STRENGTH_LABEL[lastPracticed.strength] : '—' }}
               </dd>
             </div>
-            <div
-              class="flex flex-col gap-1 border-hairline px-4.5 py-3 max-sm:border-b sm:border-r"
-            >
+            <div class="flex flex-col gap-1 border-hairline px-4 py-3 max-sm:border-b sm:border-r">
               <dt class="text-xs text-on-surface-variant">Dificultad</dt>
               <dd
                 class="text-sm font-semibold"
@@ -246,13 +248,11 @@ const TITLE = 'text-[0.84375rem] font-semibold'
                 </span>
               </dd>
             </div>
-            <div
-              class="flex flex-col gap-1 border-hairline px-4.5 py-3 max-sm:border-r sm:border-r"
-            >
+            <div class="flex flex-col gap-1 border-hairline px-4 py-3 max-sm:border-r sm:border-r">
               <dt class="text-xs text-on-surface-variant">Intentos</dt>
               <dd class="tabular font-mono text-sm font-semibold">{{ lastPracticed.attempts }}</dd>
             </div>
-            <div class="flex flex-col gap-1 px-4.5 py-3">
+            <div class="flex flex-col gap-1 px-4 py-3">
               <dt class="text-xs text-on-surface-variant">Próximo repaso</dt>
               <dd
                 class="text-sm font-semibold"
@@ -265,30 +265,33 @@ const TITLE = 'text-[0.84375rem] font-semibold'
         </BaseCard>
 
         <BaseCard :padded="false">
-          <div class="flex items-center justify-between gap-3 px-4.5 pt-4">
-            <h2 :class="TITLE">Tu último report</h2>
-            <span class="tabular font-mono text-[0.6875rem] text-on-surface-variant">
+          <div class="flex items-center justify-between gap-3 px-4 pt-4">
+            <h2 :class="[TITLE, 'flex items-center gap-2']">
+              Tu último report
+              <BaseBadge v-if="demo">Ejemplo</BaseBadge>
+            </h2>
+            <span class="tabular font-mono text-xs text-on-surface-variant">
               {{ lastReportDate }}
             </span>
           </div>
-          <div class="px-4.5 pt-3">
+          <div class="px-4 pt-3">
             <a
               v-if="overview.last_report.problem.url"
               :href="overview.last_report.problem.url"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.75 text-sm leading-snug font-bold text-primary-accent hover:underline"
+              class="inline-flex items-center gap-2 text-sm leading-snug font-bold text-primary-accent hover:underline max-sm:touch-target"
               :aria-label="`Abrir ${overview.last_report.problem.problem_name} en LeetCode`"
             >
               {{ overview.last_report.problem.problem_name }}
-              <i class="bi bi-box-arrow-up-right text-[0.6875rem]" aria-hidden="true" />
+              <i class="bi bi-box-arrow-up-right text-xs" aria-hidden="true" />
             </a>
             <p v-else class="text-sm leading-snug font-bold">
               {{ overview.last_report.problem.problem_name }}
             </p>
             <div
               v-if="overview.last_report.problem.difficulty"
-              class="mt-1.5 flex flex-wrap items-center gap-2"
+              class="mt-2 flex flex-wrap items-center gap-2"
             >
               <DifficultyBadge :difficulty="overview.last_report.problem.difficulty" shape="pill" />
             </div>
@@ -296,15 +299,15 @@ const TITLE = 'text-[0.84375rem] font-semibold'
               <ResultBadge :result="overview.last_report.result" />
               <span
                 v-if="overview.last_report.review_duration !== null"
-                class="tabular inline-flex items-center gap-1.5 rounded-md border border-hairline px-2.5 py-1.5 font-mono text-xs text-on-surface-variant"
+                class="tabular inline-flex items-center gap-2 rounded-md border border-hairline px-3 py-2 font-mono text-xs text-on-surface-variant"
               >
-                <i class="bi bi-stopwatch text-[0.6875rem]" aria-hidden="true" />
+                <i class="bi bi-stopwatch text-xs" aria-hidden="true" />
                 {{ duration(overview.last_report.review_duration) }}
               </span>
             </div>
           </div>
 
-          <div class="mt-3.5 flex flex-col gap-2.5 border-t border-hairline px-4.5 py-3">
+          <div class="mt-4 flex flex-col gap-3 border-t border-hairline px-4 py-3">
             <div class="flex items-center justify-between gap-3">
               <p class="field-label">Estado de tu memoria</p>
               <StrengthBadge v-if="lastPracticed.strength" :strength="lastPracticed.strength" />
@@ -329,9 +332,7 @@ const TITLE = 'text-[0.84375rem] font-semibold'
             </div>
           </div>
 
-          <p
-            class="border-t border-hairline px-4.5 py-2.75 text-[0.6875rem] text-on-surface-variant"
-          >
+          <p class="border-t border-hairline px-4 py-3 text-xs text-on-surface-variant">
             Patrón asignado:
             <span class="font-semibold text-on-surface">
               {{ overview.last_report.pattern.pattern_name }}
@@ -344,12 +345,12 @@ const TITLE = 'text-[0.84375rem] font-semibold'
       <!-- Both cards stretch to the taller one, so the strength legend spreads over the height
            the review queue sets instead of leaving a gap above its footer. -->
       <div class="grid items-stretch gap-4 lg:grid-cols-2">
-        <BaseCard :padded="false" class="h-full">
-          <div class="flex h-full flex-col gap-3.5 px-4.5 py-4">
+        <BaseCard data-tour="strength" :padded="false" class="h-full">
+          <div class="flex h-full flex-col gap-4 px-4 py-4">
             <div class="flex items-baseline justify-between gap-3">
               <h2 :class="TITLE">Fuerza de memoria</h2>
-              <span class="text-[0.6875rem] text-on-surface-variant">
-                <span class="tabular font-mono font-bold text-on-surface">
+              <span class="text-xs text-on-surface-variant">
+                <span class="tabular font-mono font-semibold text-on-surface">
                   {{ patternsStarted }}
                 </span>
                 {{ plural(patternsStarted, 'patrón iniciado', 'patrones iniciados') }}
@@ -363,10 +364,10 @@ const TITLE = 'text-[0.84375rem] font-semibold'
             />
           </div>
           <template #footer>
-            <p class="flex items-center gap-2 text-[0.71875rem] text-on-surface-variant">
+            <p class="flex items-center gap-2 text-xs text-on-surface-variant">
               <i
                 :class="[
-                  'bi text-[0.6875rem]',
+                  'bi text-xs',
                   atRiskMessage
                     ? 'bi-exclamation-triangle text-danger'
                     : 'bi-check-circle text-success',
@@ -379,22 +380,20 @@ const TITLE = 'text-[0.84375rem] font-semibold'
         </BaseCard>
 
         <BaseCard :padded="false" class="h-full">
-          <div class="flex items-center justify-between gap-3 px-4.5 pt-4 pb-3">
+          <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
             <h2 :class="TITLE">Próximos repasos</h2>
             <RouterLink
               v-if="overview.reviews.pending > 0"
               :to="{ name: 'review' }"
-              class="text-[0.71875rem] font-medium text-primary-accent hover:underline"
+              class="text-xs font-medium text-primary-accent hover:underline max-sm:touch-target"
             >
               Repasar
             </RouterLink>
-            <span v-else class="text-[0.6875rem] text-on-surface-variant">
-              El más urgente primero
-            </span>
+            <span v-else class="text-xs text-on-surface-variant"> El más urgente primero </span>
           </div>
           <p
             v-if="queue.length === 0"
-            class="border-t border-hairline px-4.5 py-6 text-center text-xs text-on-surface-variant"
+            class="border-t border-hairline px-4 py-6 text-center text-xs text-on-surface-variant"
           >
             Sin patrones programados.
           </p>
@@ -402,14 +401,14 @@ const TITLE = 'text-[0.84375rem] font-semibold'
             v-for="(item, index) in queue"
             :key="item.pattern.id"
             :to="{ name: 'patterns.show', params: { pattern: item.pattern.slug } }"
-            class="flex min-h-11 items-center gap-3 border-t border-hairline px-4.5 py-2.75 transition hover:bg-surface-2 active:bg-surface-2 sm:min-h-0"
+            class="flex min-h-11 items-center gap-3 border-t border-hairline px-4 py-3 transition hover:bg-surface-2 active:bg-surface-2 sm:min-h-0"
           >
             <BaseBadge mono>T{{ item.pattern.tier }}</BaseBadge>
-            <span class="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">
+            <span class="min-w-0 flex-1 truncate text-ui font-bold">
               {{ item.pattern.pattern_name }}
             </span>
             <span
-              class="h-1.25 w-19.5 shrink-0 overflow-hidden rounded-sm bg-on-surface/10 max-sm:hidden"
+              class="h-1.25 w-20 shrink-0 overflow-hidden rounded-sm bg-on-surface/10 max-sm:hidden"
               role="meter"
               :aria-valuenow="retentionPercent(item.retention)"
               aria-valuemin="0"
@@ -425,13 +424,11 @@ const TITLE = 'text-[0.84375rem] font-semibold'
                 }"
               />
             </span>
-            <span
-              class="tabular shrink-0 text-right font-mono text-[0.71875rem] font-semibold sm:w-8.5"
-            >
+            <span class="tabular shrink-0 text-right font-mono text-xs font-semibold sm:w-9">
               {{ percent(item.retention) }}
             </span>
             <span
-              class="shrink-0 text-right text-[0.6875rem] whitespace-nowrap sm:w-18"
+              class="shrink-0 text-right text-xs whitespace-nowrap sm:w-18"
               :class="
                 isOverdue(item.next_review_due)
                   ? 'font-bold text-danger'
@@ -446,12 +443,12 @@ const TITLE = 'text-[0.84375rem] font-semibold'
 
       <!-- Activity + how you solve -->
       <BaseCard :padded="false">
-        <div class="grid gap-7 px-4.5 py-4 lg:grid-cols-[minmax(0,1fr)_18.75rem]">
+        <div class="grid gap-7 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_18.75rem]">
           <div class="flex flex-col gap-3">
             <div class="flex items-baseline justify-between gap-3">
               <h2 :class="TITLE">Actividad · últimos 14 días</h2>
-              <span class="text-[0.6875rem] text-on-surface-variant">
-                <span class="tabular font-mono font-bold text-on-surface">
+              <span class="text-xs text-on-surface-variant">
+                <span class="tabular font-mono font-semibold text-on-surface">
                   {{ activityTotal }}
                 </span>
                 {{ plural(activityTotal, 'intento', 'intentos') }}
@@ -463,7 +460,7 @@ const TITLE = 'text-[0.84375rem] font-semibold'
               label="Intentos registrados por día en los últimos 14 días"
             />
             <div
-              class="flex items-center justify-between font-mono text-[0.625rem] text-on-surface-variant"
+              class="flex items-center justify-between font-mono text-xs text-on-surface-variant sm:text-micro"
             >
               <span>{{ activityAxis.first }}</span>
               <span>{{ activityAxis.middle }}</span>

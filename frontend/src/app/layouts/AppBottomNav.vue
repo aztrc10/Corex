@@ -26,7 +26,7 @@ defineProps<{
           :class="active === link.name ? 'text-primary' : 'text-on-surface-variant'"
         >
           <i :class="['bi', link.icon, 'text-base leading-none']" aria-hidden="true" />
-          <span class="text-[0.625rem] leading-none font-medium tracking-tight">
+          <span class="text-micro leading-none font-medium tracking-tight">
             {{ link.label }}
           </span>
         </RouterLink>

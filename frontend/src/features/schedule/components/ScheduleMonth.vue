@@ -54,6 +54,11 @@ const options = computed<CalendarOptions>(() => ({
   // Class generators only run when FullCalendar draws a cell, so the (changing) highlight is
   // marked from the reactive day content instead; the reviews on a day do not change on screen.
   dayCellClassNames: (arg) => (reviewDays.value.has(dayOf(arg.date)) ? ['fc-day-has-reviews'] : []),
+  // The welcome tour spotlights today's cell. FullCalendar owns that markup, so its mount hook is
+  // the one place to label it.
+  dayCellDidMount: (arg) => {
+    if (arg.isToday) arg.el.setAttribute('data-tour', 'schedule-day')
+  },
   dateClick: (arg) => {
     if (reviewDays.value.has(arg.dateStr)) emit('select', arg.dateStr)
   },
@@ -78,9 +83,7 @@ function reviewOf(extendedProps: Record<string, unknown>) {
 </script>
 
 <template>
-  <div
-    class="calendar-surface overflow-hidden rounded-[0.625rem] border border-hairline bg-surface"
-  >
+  <div class="calendar-surface overflow-hidden rounded-lg border border-hairline bg-surface">
     <FullCalendar ref="calendar" :options="options">
       <template #dayCellContent="arg">
         <span
@@ -98,7 +101,7 @@ function reviewOf(extendedProps: Record<string, unknown>) {
           </span>
           <span
             v-if="arg.isToday && overdueCount > 0"
-            class="rounded-sm bg-danger/14 px-1.25 py-px text-[0.59375rem] font-semibold text-danger max-sm:hidden"
+            class="rounded-sm bg-danger/14 px-1 py-px text-micro font-semibold text-danger max-sm:hidden"
           >
             {{ overdueCount }} {{ overdueCount === 1 ? 'vencido' : 'vencidos' }}
           </span>

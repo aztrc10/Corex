@@ -76,10 +76,10 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
 </script>
 
 <template>
-  <section class="flex flex-col gap-3.5">
+  <section class="flex flex-col gap-4">
     <AppPageHeader title="Roadmap" :subtitle="subtitle" />
 
-    <div v-if="showSkeleton" role="status" aria-live="polite" class="flex flex-col gap-3.5">
+    <div v-if="showSkeleton" role="status" aria-live="polite" class="flex flex-col gap-4">
       <BaseSkeleton height="22rem" rounded="md" />
       <span class="sr-only">Cargando el roadmap…</span>
     </div>
@@ -121,7 +121,8 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
       <!-- Board: the map owns the full width and the detail floats over it. -->
       <div
         v-if="isBoard"
-        class="relative overflow-hidden rounded-[0.625rem] border border-hairline bg-surface"
+        data-tour="roadmap-board"
+        class="relative overflow-hidden rounded-lg border border-hairline bg-surface"
       >
         <RoadmapBoard
           :nodes="store.nodes"
@@ -161,6 +162,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
       <!-- Phone: one tier per screen. The arrows become navigation inside the sheet. -->
       <RoadmapMobileList
         v-else
+        data-tour="roadmap-board"
         :tiers="tierColumns"
         :tier="store.activeTier"
         :rows="store.visibleInTier"
@@ -180,7 +182,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
       @close="store.clearSelection()"
     >
       <template #header>
-        <h2 class="text-[1.1875rem] font-bold tracking-tight">
+        <h2 class="text-base font-bold tracking-tight">
           {{ store.selectedNode?.name }}
         </h2>
       </template>

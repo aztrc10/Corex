@@ -1,18 +1,30 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue'
 import AppBottomNav from '@/app/layouts/AppBottomNav.vue'
+import OnboardingTour from '@/features/onboarding/components/OnboardingTour.vue'
 import LogoutButton from '@/features/auth/components/LogoutButton.vue'
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore'
 import { homeRouteFor } from '@/app/router/guards'
 
 const route = useRoute()
 const auth = useAuthStore()
+const onboarding = useOnboardingStore()
 
 const isAdmin = computed(() => auth.user?.role === 'admin')
+
+// Started on any /app route, not only the summary: a reload in the middle of the tour lands on
+// whichever page its step was on, and resumes there. The store decides whether this account has
+// ever seen it; `auth.user` is watched because it is set before mount, and again after login.
+watch(
+  () => auth.user,
+  () => onboarding.start(),
+  { immediate: true },
+)
 
 const adminLinks = [
   { name: 'admin.dashboard', label: 'Resumen', icon: 'bi-speedometer2' },
@@ -56,27 +68,27 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
   <div class="min-h-dvh bg-canvas text-on-surface">
     <header class="border-b border-hairline bg-surface">
       <div
-        class="mx-auto flex max-w-[62.5rem] flex-wrap items-center justify-between gap-4 px-4 py-2.5 sm:px-6"
+        class="mx-auto flex max-w-[62.5rem] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6"
       >
         <div class="flex min-w-0 items-center gap-6">
           <RouterLink
             :to="homeRoute"
-            class="flex shrink-0 items-center gap-2.5 text-[1.0625rem] font-bold tracking-tight"
+            class="flex min-h-11 shrink-0 items-center gap-3 text-base font-bold tracking-tight sm:min-h-0"
           >
-            <img src="/media/logo.png" alt="Corex" class="h-8.5 w-8.5 rounded-md" />
+            <img src="/media/logo.png" alt="Corex" class="h-8 w-8 rounded-md" />
             Corex
           </RouterLink>
 
           <!-- Below md the same links live in AppBottomNav. -->
           <nav
             :aria-label="isAdmin ? 'Administración' : 'Navegación principal'"
-            class="hidden items-center gap-5 text-[0.8125rem] md:flex"
+            class="hidden items-center gap-5 text-ui md:flex"
           >
             <RouterLink
               v-for="link in navLinks"
               :key="link.name"
               :to="{ name: link.name }"
-              class="border-b-2 py-1.5 transition"
+              class="border-b-2 py-2 transition"
               :class="activeNav === link.name ? ACTIVE : IDLE"
             >
               {{ link.label }}
@@ -84,7 +96,7 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
           </nav>
         </div>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-3">
           <BaseBadge v-if="isAdmin" shape="pill" icon="bi-shield-lock">Admin</BaseBadge>
           <ThemeToggle />
           <LogoutButton />
@@ -97,5 +109,7 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
     </main>
 
     <AppBottomNav :links="navLinks" :active="String(activeNav)" />
+
+    <OnboardingTour v-if="!isAdmin" />
   </div>
 </template>
