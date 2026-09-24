@@ -14,6 +14,8 @@ const props = withDefaults(
     subtitleMono?: boolean
     width?: 'sm' | 'md'
     closeOnBackdrop?: boolean
+    /** Pins the footer to the bottom of the panel, for a long sheet whose action must stay reachable. */
+    stickyFooter?: boolean
   }>(),
   {
     title: '',
@@ -22,6 +24,7 @@ const props = withDefaults(
     subtitleMono: false,
     width: 'md',
     closeOnBackdrop: true,
+    stickyFooter: false,
   },
 )
 
@@ -156,6 +159,11 @@ onBeforeUnmount(() => {
           <div
             v-if="$slots.footer"
             class="flex flex-wrap items-center justify-end gap-2.5 border-t border-hairline bg-surface-2 px-5 py-3.5"
+            :class="
+              stickyFooter
+                ? 'sticky bottom-0 z-1 bg-surface/90 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-lg'
+                : ''
+            "
           >
             <slot name="footer" />
           </div>

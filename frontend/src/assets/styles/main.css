@@ -146,6 +146,16 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Horizontal strip that scrolls by touch without a bar stealing height from the row.
+   Only for strips whose overflow is already obvious from a half-visible next item. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Frosted-glass panel — lets the video background bleed through. */
 .glass-panel {
   background: color-mix(in srgb, var(--color-surface) 55%, transparent);
