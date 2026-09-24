@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { flushPromises, mount } from '@vue/test-utils'
+
+import RoadmapPage from '@/features/roadmap/pages/RoadmapPage.vue'
+import * as roadmapService from '@/features/roadmap/services/roadmapService'
+import type { Roadmap, RoadmapNode } from '@/features/roadmap/types/roadmap'
+
+vi.mock('@/features/roadmap/services/roadmapService')
+
+function node(id: number, tier: number, name: string, practiced = false): RoadmapNode {
+  return {
+    id,
+    name,
+    slug: `pattern-${id}`,
+    tier,
+    sort_order: 0,
+    description: '',
+    problems_count: 0,
+    state: practiced
+      ? { strength: 'solid', retention: 0.9, next_review_due: null, is_overdue: false }
+      : null,
+  }
+}
+
+const roadmap: Roadmap = {
+  nodes: [
+    node(1, 1, 'HashMap / HashSet', true),
+    node(2, 1, 'Two Pointers'),
+    node(3, 2, 'Merge Intervals', true),
+  ],
+  edges: [{ pattern_id: 2, prerequisite_pattern_id: 1 }],
+}
+
+/** Drives `useMediaQuery`: jsdom has no matchMedia, so both branches need one supplied. */
+function stubViewport(wide: boolean) {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query.includes('min-width') ? wide : false,
+      media: query,
+      addEventListener: vi.fn<() => void>(),
+      removeEventListener: vi.fn<() => void>(),
+    })),
+  )
+}
+
+async function mountPage(wide: boolean) {
+  stubViewport(wide)
+  vi.mocked(roadmapService.get).mockResolvedValue({
+    data: { data: roadmap },
+  } as Awaited<ReturnType<typeof roadmapService.get>>)
+
+  const wrapper = mount(RoadmapPage, {
+    global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+  })
+  await flushPromises()
+
+  return wrapper
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.clearAllMocks()
+  // The board scrolls a selection into view; jsdom has no layout, so the call must not throw.
+  Element.prototype.scrollTo = vi.fn<
+    (options?: ScrollToOptions) => void
+  >() as unknown as Element['scrollTo']
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('RoadmapPage', () => {
+  it('summarises the catalogue in the subtitle', async () => {
+    const wrapper = await mountPage(true)
+
+    expect(wrapper.text()).toContain('3 patrones en 2 tiers · 2 en práctica')
+  })
+
+  it('renders the board with a column per tier above the breakpoint', async () => {
+    const wrapper = await mountPage(true)
+
+    expect(wrapper.text()).toContain('Tier 1')
+    expect(wrapper.text()).toContain('Tier 2')
+    expect(wrapper.text()).toContain('HashMap / HashSet')
+    // Six chips on the board, each carrying its own count.
+    expect(wrapper.findAll('[aria-pressed]').length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('opens the floating detail on the board and closes it again', async () => {
+    const wrapper = await mountPage(true)
+
+    await wrapper.find('button[aria-label^="Two Pointers"]').trigger('click')
+    expect(wrapper.find('aside[aria-label="Detalle del patrón"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Necesita (1)')
+
+    await wrapper.find('button[aria-label="Cerrar detalle"]').trigger('click')
+    expect(wrapper.find('aside[aria-label="Detalle del patrón"]').exists()).toBe(false)
+  })
+
+  it('replaces the board with one tier per screen below the breakpoint', async () => {
+    const wrapper = await mountPage(false)
+
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('HashMap / HashSet')
+    // Tier 2 lives behind its own tab, so its patterns are not on screen.
+    expect(wrapper.text()).not.toContain('Merge Intervals')
+    expect(wrapper.text()).toContain('Siguiente: Tier 2')
+  })
+
+  it('switches tier from the tab strip', async () => {
+    const wrapper = await mountPage(false)
+
+    await wrapper.findAll('[role="tab"]')[1]!.trigger('click')
+
+    expect(wrapper.text()).toContain('Merge Intervals')
+    expect(wrapper.text()).not.toContain('HashMap / HashSet')
+  })
+
+  it('narrows the board with a state filter', async () => {
+    const wrapper = await mountPage(true)
+
+    const unpracticed = wrapper
+      .findAll('button')
+      .find((button) => button.text().startsWith('Sin practicar'))
+    await unpracticed!.trigger('click')
+
+    expect(wrapper.text()).toContain('Two Pointers')
+    expect(wrapper.text()).not.toContain('HashMap / HashSet')
+  })
+})

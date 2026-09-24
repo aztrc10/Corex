@@ -56,6 +56,11 @@ const routes = [
         component: () => import('@/features/patterns/pages/PatternProgressPage.vue'),
       },
       {
+        path: 'roadmap',
+        name: 'roadmap',
+        component: () => import('@/features/roadmap/pages/RoadmapPage.vue'),
+      },
+      {
         path: 'schedule',
         name: 'schedule',
         component: () => import('@/features/schedule/pages/SchedulePage.vue'),

@@ -21,11 +21,15 @@ const adminLinks = [
 ]
 
 // Only the user screens that exist; Patrones and Problemas arrive with their own screens.
+// Nav labels stay short even on desktop (the page's own <h1> carries the full name) — five
+// cells need it below md, and "Agenda" is reserved: it is one of the Mes/Agenda view modes
+// inside the Calendario page itself, so the nav says "Repasos" instead.
 const userLinks = [
   { name: 'dashboard', label: 'Resumen', icon: 'bi-speedometer2' },
   { name: 'patterns', label: 'Patrones', icon: 'bi-diagram-3' },
-  { name: 'schedule', label: 'Calendario', icon: 'bi-calendar3' },
+  { name: 'schedule', label: 'Repasos', icon: 'bi-calendar3' },
   { name: 'reports', label: 'Reports', icon: 'bi-journal-text' },
+  { name: 'roadmap', label: 'Roadmap', icon: 'bi-diagram-2' },
 ]
 
 const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
