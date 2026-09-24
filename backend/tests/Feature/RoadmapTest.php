@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Pattern;
+use App\Models\PatternState;
+use App\Models\Problem;
 use App\Models\User;
 
 it('rejects unauthenticated access to the roadmap', function (): void {
@@ -16,7 +18,7 @@ it('returns every pattern as a node with no edges when there are no prerequisite
         ->assertJsonStructure([
             'message',
             'data' => [
-                'nodes' => [['id', 'name', 'slug', 'tier', 'sort_order']],
+                'nodes' => [['id', 'name', 'slug', 'tier', 'sort_order', 'description', 'problems_count', 'state']],
                 'edges',
             ],
         ])
@@ -42,4 +44,74 @@ it('exposes prerequisites as edges', function (): void {
     $edges = $response->json('data.edges');
     expect($edges)->toContain(['pattern_id' => $twoPointers->id, 'prerequisite_pattern_id' => $hashmap->id])
         ->and($edges)->toContain(['pattern_id' => $sliding->id, 'prerequisite_pattern_id' => $twoPointers->id]);
+});
+
+it('reports state as null for a pattern the user never practiced', function (): void {
+    $user = User::factory()->create();
+    Pattern::factory()->create();
+
+    $response = $this->actingAs($user)->getJson('/api/user/roadmap')->assertOk();
+
+    expect($response->json('data.nodes.0.state'))->toBeNull();
+});
+
+it('carries the caller strength, retention and due date on a practiced pattern', function (): void {
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+    PatternState::factory()->reviewed()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'next_review_due' => now()->subDay(),
+    ]);
+
+    $response = $this->actingAs($user)->getJson('/api/user/roadmap')->assertOk();
+
+    $node = collect($response->json('data.nodes'))->firstWhere('id', $pattern->id);
+
+    expect($node['state'])->not->toBeNull()
+        ->and($node['state']['strength'])->toBeIn(['fragile', 'growing', 'solid'])
+        ->and($node['state']['retention'])->toBeFloat()
+        ->and($node['state']['is_overdue'])->toBeTrue()
+        ->and($node['state']['next_review_due'])->toBeString();
+});
+
+it('does not leak another user state into the caller roadmap', function (): void {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+
+    PatternState::factory()->reviewed()->create([
+        'user_id' => $other->id,
+        'pattern_id' => $pattern->id,
+    ]);
+
+    $response = $this->actingAs($user)->getJson('/api/user/roadmap')->assertOk();
+
+    $node = collect($response->json('data.nodes'))->firstWhere('id', $pattern->id);
+
+    expect($node['state'])->toBeNull();
+});
+
+it('counts the problems linked to each pattern', function (): void {
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+    $problems = Problem::factory()->count(4)->create();
+    $pattern->problems()->attach($problems->pluck('id'));
+
+    $response = $this->actingAs($user)->getJson('/api/user/roadmap')->assertOk();
+
+    $node = collect($response->json('data.nodes'))->firstWhere('id', $pattern->id);
+
+    expect($node['problems_count'])->toBe(4);
+});
+
+it('carries the pattern description, for the detail panel', function (): void {
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create(['description' => 'Dos punteros sobre una lista ordenada.']);
+
+    $response = $this->actingAs($user)->getJson('/api/user/roadmap')->assertOk();
+
+    $node = collect($response->json('data.nodes'))->firstWhere('id', $pattern->id);
+
+    expect($node['description'])->toBe('Dos punteros sobre una lista ordenada.');
 });
