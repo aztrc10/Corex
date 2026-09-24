@@ -19,11 +19,13 @@ const props = withDefaults(
     meta: PaginationMeta | null
     filters: ProblemFilters
     patternOptions: PatternSummary[]
+    /** Set when the pattern is already settled: the list is narrowed to it upstream. */
+    lockedPattern?: PatternSummary | null
     status: 'idle' | 'loading' | 'ok' | 'error'
     selectedId: number | null
     error?: string
   }>(),
-  { error: '' },
+  { lockedPattern: null, error: '' },
 )
 
 const emit = defineEmits<{
@@ -45,6 +47,16 @@ const patternSelectOptions = computed<SelectOption[]>(() =>
 const isFiltered = computed(() =>
   Boolean(props.filters.problem_name || props.filters.difficulty || props.filters.pattern),
 )
+
+/**
+ * A settled pattern is already on screen above the list, so repeating its chip on every row is
+ * noise. Any *other* pattern a problem belongs to is still worth saying.
+ */
+function chipsFor(problem: ProblemOption): PatternSummary[] {
+  const locked = props.lockedPattern
+
+  return locked ? problem.patterns.filter((option) => option.id !== locked.id) : problem.patterns
+}
 
 const countCaption = computed(() => {
   const total = props.meta?.total ?? 0
@@ -91,7 +103,7 @@ const countCaption = computed(() => {
           @update:model-value="emit('search', { difficulty: $event as ProblemDifficulty | '' })"
         />
       </div>
-      <div class="w-full sm:w-48">
+      <div v-if="!lockedPattern" class="w-full sm:w-48">
         <BaseSelect
           id="report-problem-pattern"
           label="Patrón"
@@ -174,7 +186,7 @@ const countCaption = computed(() => {
             </span>
             <span class="flex flex-wrap gap-1.5 pl-7 sm:shrink-0 sm:justify-end sm:pl-0">
               <span
-                v-for="pattern in problem.patterns"
+                v-for="pattern in chipsFor(problem)"
                 :key="pattern.id"
                 class="tabular inline-flex items-center gap-1.5 rounded-[5px] border border-hairline px-1.75 py-0.5 font-mono text-[0.65625rem] text-on-surface-variant"
               >

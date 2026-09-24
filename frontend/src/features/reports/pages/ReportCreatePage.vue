@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
@@ -9,13 +9,29 @@ import ReportForm from '@/features/reports/components/ReportForm.vue'
 import { useReportFormStore } from '@/features/reports/stores/reportFormStore'
 import { useReportsStore } from '@/features/reports/stores/reportsStore'
 
+const route = useRoute()
 const router = useRouter()
 const form = useReportFormStore()
 const reports = useReportsStore()
 
+/** `?pattern=<slug>`, set by the roadmap's "Practicar". */
+const patternSlug = computed(() =>
+  typeof route.query.pattern === 'string' ? route.query.pattern : '',
+)
+
+/**
+ * The pattern the roadmap sent us to practise. It resolves once the options land, and settles
+ * step 02 so the form never asks for a pattern the user already chose on the map.
+ */
+const lockedPattern = computed(
+  () => reports.patternOptions.find((option) => option.slug === patternSlug.value) ?? null,
+)
+
 onMounted(() => {
   form.reset()
-  form.searchProblems()
+  // Landing here without a pattern clears the filter, so a stale narrowing never hides the
+  // catalogue from someone who came straight to "Registrar intento".
+  form.searchProblems({ pattern: patternSlug.value })
   reports.loadPatternOptions()
 })
 
@@ -48,6 +64,6 @@ function goToHistory() {
         </BaseButton>
       </template>
     </AppPageHeader>
-    <ReportForm @cancel="goToHistory" />
+    <ReportForm :locked-pattern="lockedPattern" @cancel="goToHistory" />
   </section>
 </template>

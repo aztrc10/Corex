@@ -135,7 +135,7 @@ function skip() {
         <ReportForm
           :key="review.current.pattern.id"
           :suggested-problem="review.current.suggested_problem"
-          :suggested-pattern-id="review.current.pattern.id"
+          :locked-pattern="review.current.pattern"
           @cancel="router.push({ name: 'dashboard' })"
         />
       </template>
