@@ -28,7 +28,7 @@ withDefaults(
       :key="row"
       class="flex items-center gap-4 border-b border-hairline px-4 py-4"
     >
-      <div class="flex w-45 shrink-0 flex-col gap-1.5">
+      <div class="flex w-45 shrink-0 flex-col gap-2">
         <BaseSkeleton width="8.125rem" height="0.5625rem" />
         <BaseSkeleton width="5.125rem" height="0.4375rem" />
       </div>
@@ -40,9 +40,7 @@ withDefaults(
       </div>
     </div>
 
-    <p
-      class="flex items-center gap-2 bg-surface-2 px-4 py-3 text-[0.6875rem] text-on-surface-variant"
-    >
+    <p class="flex items-center gap-2 bg-surface-2 px-4 py-3 text-xs text-on-surface-variant">
       <i class="bi bi-arrow-repeat" aria-hidden="true" />{{ message }}
     </p>
   </div>

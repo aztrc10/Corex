@@ -42,11 +42,8 @@ const look = computed(() => {
 </script>
 
 <template>
-  <BaseCard
-    class="group transition duration-200 hover:-translate-y-0.5 hover:border-hairline-hover motion-reduce:hover:translate-y-0"
-    :class="look ? ['border-l-2', look.edge] : ''"
-  >
-    <div class="flex flex-col" :class="compact ? 'gap-1.5' : 'gap-3.5'">
+  <BaseCard :class="look ? ['border-l-2', look.edge] : ''">
+    <div class="flex flex-col" :class="compact ? 'gap-2' : 'gap-4'">
       <div class="flex items-center justify-between gap-3">
         <span
           class="min-w-0 leading-tight"
@@ -63,23 +60,19 @@ const look = computed(() => {
         </span>
         <i
           v-else-if="icon"
-          :class="[
-            'bi',
-            icon,
-            'text-[0.8125rem] text-on-surface-variant/70 transition-colors group-hover:text-telemetry-cyan',
-          ]"
+          :class="['bi', icon, 'text-ui text-on-surface-variant/70']"
           aria-hidden="true"
         />
       </div>
-      <span class="flex items-baseline gap-1.5">
+      <span class="flex items-baseline gap-2">
         <span
           class="tabular leading-none tracking-tight"
           :class="
             subtle
-              ? ['text-lg font-semibold', look ? look.value : 'text-on-surface']
+              ? ['text-xl font-semibold', look ? look.value : 'text-on-surface']
               : compact
-                ? ['font-mono text-2xl font-bold', look ? look.value : 'text-on-surface']
-                : 'font-mono text-[2.5rem] font-bold text-telemetry-cyan'
+                ? ['font-mono text-2xl font-semibold', look ? look.value : 'text-on-surface']
+                : 'font-mono text-display font-semibold text-telemetry-cyan'
           "
         >
           {{ value }}
@@ -87,12 +80,12 @@ const look = computed(() => {
         <span
           v-if="unit"
           class="font-medium text-on-surface-variant"
-          :class="subtle ? 'text-xs' : 'text-[0.8125rem]'"
+          :class="subtle ? 'text-xs' : 'text-ui'"
         >
           {{ unit }}
         </span>
       </span>
-      <div v-if="$slots.default" class="text-[0.6875rem] text-on-surface-variant">
+      <div v-if="$slots.default" class="text-xs text-on-surface-variant">
         <slot />
       </div>
     </div>

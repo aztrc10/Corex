@@ -82,7 +82,7 @@ function setOrder(value: string) {
     <template v-if="hasFilters" #meta>
       <button
         type="button"
-        class="py-2 text-primary-accent hover:underline sm:py-0"
+        class="text-primary-accent hover:underline max-sm:touch-target"
         @click="emit('clear')"
       >
         Limpiar filtros

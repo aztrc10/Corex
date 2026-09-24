@@ -23,18 +23,18 @@ function time(iso: string): string {
 </script>
 
 <template>
-  <ul class="flex flex-col gap-2.5" aria-label="Historial de intentos">
+  <ul class="flex flex-col gap-3" aria-label="Historial de intentos">
     <li v-for="report in reports" :key="report.id">
       <RouterLink
         :to="{ name: 'reports.show', params: { report: report.id } }"
-        class="flex flex-col gap-2.25 rounded-lg border border-hairline bg-surface px-3.25 py-3 transition hover:border-hairline-hover active:bg-surface-2"
+        class="flex flex-col gap-2 rounded-lg border border-hairline bg-surface px-3 py-3 transition hover:border-hairline-hover active:bg-surface-2"
       >
         <span class="flex items-center gap-2">
-          <span class="min-w-0 truncate text-[0.84375rem] font-semibold">
+          <span class="min-w-0 truncate text-sm font-semibold">
             {{ report.problem.problem_name }}
           </span>
           <i
-            class="bi bi-chevron-right ml-auto text-[0.625rem] text-on-surface-variant"
+            class="bi bi-chevron-right ml-auto text-micro text-on-surface-variant"
             aria-hidden="true"
           />
         </span>
@@ -53,13 +53,13 @@ function time(iso: string): string {
           />
         </span>
 
-        <span class="flex items-center gap-1.75 text-[0.71875rem] text-on-surface-variant">
+        <span class="flex items-center gap-2 text-xs text-on-surface-variant">
           <TierChip :tier="report.pattern.tier" />
           <span class="min-w-0 truncate">{{ report.pattern.pattern_name }}</span>
         </span>
 
         <span
-          class="tabular flex items-center justify-between gap-2.5 font-mono text-[0.71875rem] text-on-surface-variant"
+          class="tabular flex items-center justify-between gap-3 font-mono text-xs text-on-surface-variant"
         >
           <span>{{ day(report.created_at) }} · {{ time(report.created_at) }}</span>
           <span :class="report.review_duration === null ? '' : 'text-on-surface'">

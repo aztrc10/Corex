@@ -25,14 +25,14 @@ const tone = computed(() => retentionTone(props.item.state.retention))
 </script>
 
 <template>
-  <section class="rounded-[0.625rem] border border-hairline bg-surface px-4.5 py-4">
+  <section class="rounded-lg border border-hairline bg-surface px-4 py-4">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex min-w-0 flex-col gap-2">
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-3">
           <TierChip :tier="item.pattern.tier" />
           <RouterLink
             :to="{ name: 'patterns.show', params: { pattern: item.pattern.slug } }"
-            class="text-base font-bold tracking-tight transition hover:text-primary-accent"
+            class="text-base font-bold tracking-tight transition hover:text-primary-accent max-sm:touch-target"
           >
             {{ item.pattern.pattern_name }}
           </RouterLink>
@@ -41,16 +41,14 @@ const tone = computed(() => retentionTone(props.item.state.retention))
           <StrengthBadge :strength="item.state.strength" />
           <span
             v-if="item.is_overdue"
-            class="rounded-sm bg-danger/12 px-1.5 py-0.5 text-[0.65625rem] font-semibold text-danger"
+            class="rounded-sm bg-danger/12 px-2 py-0.5 text-xs font-semibold text-danger"
           >
             Vencido el {{ dueLabel }}
           </span>
-          <span v-else class="text-[0.71875rem] text-on-surface-variant">
-            Vence el {{ dueLabel }}
-          </span>
+          <span v-else class="text-xs text-on-surface-variant"> Vence el {{ dueLabel }} </span>
         </div>
       </div>
-      <div class="flex flex-col items-start gap-1.5 sm:items-end">
+      <div class="flex flex-col items-start gap-2 sm:items-end">
         <span class="text-xs font-medium text-on-surface-variant">Recuerdo hoy</span>
         <span
           class="tabular font-mono text-xl leading-none font-semibold tracking-tight"
@@ -61,12 +59,12 @@ const tone = computed(() => retentionTone(props.item.state.retention))
       </div>
     </div>
 
-    <div class="mt-3.5 flex flex-col gap-2.5 border-t border-hairline pt-3.5">
+    <div class="mt-4 flex flex-col gap-3 border-t border-hairline pt-4">
       <p class="field-label">Problema sugerido</p>
 
       <template v-if="item.suggested_problem">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="text-[0.84375rem] font-semibold">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-sm font-semibold">
             {{ item.suggested_problem.problem_name }}
           </span>
           <DifficultyBadge
@@ -76,29 +74,29 @@ const tone = computed(() => retentionTone(props.item.state.retention))
           />
           <span
             v-if="item.suggested_problem.last_attempted_at === null"
-            class="text-[0.6875rem] text-on-surface-variant"
+            class="text-xs text-on-surface-variant"
           >
             Nunca lo has intentado
           </span>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-3">
           <a
             v-if="item.suggested_problem.url"
             :href="item.suggested_problem.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex h-11 items-center gap-2 rounded-md border border-hairline bg-canvas px-3.5 text-[0.8125rem] font-medium text-primary-accent transition hover:border-hairline-hover active:bg-surface-2 sm:h-8.5"
+            class="inline-flex h-11 items-center gap-2 rounded-md border border-hairline bg-canvas px-4 text-ui font-medium text-primary-accent transition hover:border-hairline-hover active:bg-surface-2 sm:h-9"
             :aria-label="`Abrir ${item.suggested_problem.problem_name} en LeetCode`"
           >
             Abrir en LeetCode
-            <i class="bi bi-box-arrow-up-right text-[0.6875rem]" aria-hidden="true" />
+            <i class="bi bi-box-arrow-up-right text-xs" aria-hidden="true" />
           </a>
           <BaseButton variant="ghost" size="sm" @click="$emit('skip')">Saltar</BaseButton>
         </div>
       </template>
 
       <template v-else>
-        <p class="text-[0.78125rem] text-on-surface-variant">
+        <p class="text-xs text-on-surface-variant">
           Este patrón todavía no tiene problemas asociados. Puedes registrar el intento eligiendo
           cualquier problema del catálogo.
         </p>

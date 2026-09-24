@@ -72,7 +72,7 @@ async function submit() {
       class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]"
     />
 
-    <div class="mb-6 flex flex-col gap-1.5">
+    <div class="mb-6 flex flex-col gap-2">
       <h1 class="text-3xl font-semibold tracking-tight text-on-surface">Bienvenido de nuevo</h1>
       <p class="text-sm text-on-surface-variant">
         Reanuda tu entrenamiento y mantén tu
@@ -123,7 +123,7 @@ async function submit() {
         </button>
       </div>
 
-      <div class="pt-1.5">
+      <div class="pt-2">
         <BaseButton
           type="submit"
           variant="primary"

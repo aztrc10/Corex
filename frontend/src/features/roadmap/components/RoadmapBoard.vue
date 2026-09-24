@@ -120,7 +120,7 @@ watch(
 </script>
 
 <template>
-  <div ref="scroller" class="max-h-[36rem] overflow-auto px-4 pt-3.5 pb-4.5">
+  <div ref="scroller" class="max-h-[36rem] overflow-auto px-4 pt-4 pb-4">
     <div
       class="relative mx-auto"
       :style="{
@@ -132,20 +132,18 @@ watch(
       <div
         v-for="column in layout.columns"
         :key="column.tier"
-        class="absolute top-0 z-0 flex flex-col gap-1.5"
+        class="absolute top-0 z-0 flex flex-col gap-2"
         :style="{ left: `${column.x}px`, width: `${layout.colW}px` }"
       >
         <div class="flex items-baseline justify-between gap-2">
-          <span class="tabular font-mono text-[0.6875rem] font-bold tracking-[0.04em]">
+          <span class="tabular font-mono text-xs font-semibold tracking-[0.04em]">
             Tier {{ column.tier }}
           </span>
-          <span class="tabular font-mono text-[0.625rem] text-on-surface-variant">
+          <span class="tabular font-mono text-micro text-on-surface-variant">
             {{ counterFor(column) }}
           </span>
         </div>
-        <span
-          class="text-[0.5625rem] font-semibold tracking-[0.09em] text-on-surface-variant uppercase"
-        >
+        <span class="text-micro font-semibold tracking-[0.09em] text-on-surface-variant uppercase">
           {{ tierNote(column.tier) }}
         </span>
         <RoadmapMeter :value="column.progress" />
@@ -172,9 +170,7 @@ watch(
         class="absolute top-[4.375rem] left-0 z-2 flex w-full flex-col items-center gap-2 text-center"
       >
         <i class="bi bi-search text-base text-on-surface-variant" aria-hidden="true" />
-        <p class="text-[0.8125rem] text-on-surface-variant">
-          Ningún patrón coincide con el filtro.
-        </p>
+        <p class="text-ui text-on-surface-variant">Ningún patrón coincide con el filtro.</p>
         <BaseButton variant="ghost" size="sm" @click="emit('reset')">Limpiar filtros</BaseButton>
       </div>
     </div>

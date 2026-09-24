@@ -26,9 +26,9 @@ const shown = computed(() => props.attempts.slice(0, SHOWN))
 
 /** Shared by the column headings and the rows, so both line up. */
 const TIMELINE_GRID =
-  'grid items-center gap-2.5 grid-cols-[3.25rem_1fr_auto] sm:grid-cols-[3.75rem_1fr_7rem_4.5rem]'
+  'grid items-center gap-3 grid-cols-[3.25rem_1fr_auto] sm:grid-cols-[3.75rem_1fr_7rem_4.5rem]'
 
-const RECENT_GRID = 'grid items-center gap-2.5 grid-cols-[1fr_auto]'
+const RECENT_GRID = 'grid items-center gap-3 grid-cols-[1fr_auto]'
 
 function durationLabel(attempt: PatternAttempt): string {
   return attempt.review_duration === null ? 'Sin tiempo' : clock(attempt.review_duration)
@@ -42,16 +42,14 @@ function day(iso: string): string {
 </script>
 
 <template>
-  <section
-    class="flex flex-col overflow-hidden rounded-[0.625rem] border border-hairline bg-surface"
-  >
-    <header class="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-2.75">
+  <section class="flex flex-col overflow-hidden rounded-lg border border-hairline bg-surface">
+    <header class="flex items-baseline justify-between gap-3 px-4 pt-4 pb-3">
       <h2 v-if="variant === 'recent'" class="field-label">Intentos recientes</h2>
-      <h2 v-else class="text-[0.84375rem] font-semibold">Evolución por intentos</h2>
+      <h2 v-else class="text-sm font-semibold">Evolución por intentos</h2>
       <RouterLink
         v-if="total > 0"
         :to="historyTo"
-        class="text-[0.71875rem] font-medium text-primary-accent hover:underline"
+        class="text-xs font-medium text-primary-accent hover:underline max-sm:touch-target"
       >
         {{ variant === 'recent' ? 'Ver todo' : 'Ver historial' }}
       </RouterLink>
@@ -84,7 +82,7 @@ function day(iso: string): string {
 
     <p
       v-else-if="attempts.length === 0"
-      class="flex flex-col items-center gap-2 border-t border-hairline px-4.5 py-5 text-center text-[0.71875rem] leading-normal text-on-surface-variant"
+      class="flex flex-col items-center gap-2 border-t border-hairline px-4 py-5 text-center text-xs leading-normal text-on-surface-variant"
     >
       <i class="bi bi-list-ul text-base" aria-hidden="true" />
       No hay intentos registrados en este patrón, así que aún no podemos mostrar su evolución.
@@ -93,7 +91,7 @@ function day(iso: string): string {
     <template v-else>
       <p
         v-if="variant === 'timeline'"
-        class="flex items-center gap-1.75 px-4.5 pb-3 text-[0.6875rem] text-on-surface-variant"
+        class="flex items-center gap-2 px-4 pb-3 text-xs text-on-surface-variant"
       >
         <i class="bi bi-info-circle" aria-hidden="true" />
         {{ `Mostrando los últimos ${shown.length} de ${total} intentos.` }}
@@ -112,24 +110,24 @@ function day(iso: string): string {
         <li v-for="attempt in shown" :key="attempt.id" class="border-t border-hairline">
           <RouterLink
             :to="{ name: 'reports.show', params: { report: attempt.id } }"
-            class="min-h-11 px-4 py-2.5 transition hover:bg-surface-2 active:bg-surface-2 sm:min-h-0"
+            class="min-h-11 px-4 py-3 transition hover:bg-surface-2 active:bg-surface-2 sm:min-h-0"
             :class="variant === 'timeline' ? TIMELINE_GRID : RECENT_GRID"
           >
             <span
               v-if="variant === 'timeline'"
-              class="tabular font-mono text-[0.71875rem] text-on-surface-variant"
+              class="tabular font-mono text-xs text-on-surface-variant"
             >
               {{ day(attempt.created_at) }}
             </span>
             <span class="flex min-w-0 flex-col gap-1">
-              <span class="truncate text-[0.78125rem] font-medium">
+              <span class="truncate text-xs font-medium">
                 {{ attempt.problem.problem_name }}
               </span>
               <ResultBadge v-if="variant === 'recent'" :result="attempt.result" appearance="dot" />
             </span>
             <ResultBadge v-if="variant === 'timeline'" :result="attempt.result" appearance="dot" />
             <span
-              class="tabular text-right font-mono text-[0.6875rem] text-on-surface-variant"
+              class="tabular text-right font-mono text-xs text-on-surface-variant"
               :class="variant === 'timeline' ? 'max-sm:hidden' : ''"
             >
               {{ variant === 'timeline' ? durationLabel(attempt) : day(attempt.created_at) }}

@@ -27,7 +27,7 @@ function cellValue(row: Row, key: string): string {
 <template>
   <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
     <div class="overflow-x-auto">
-      <table class="w-full border-collapse text-[0.8125rem]" :style="{ minWidth }">
+      <table class="w-full border-collapse text-ui" :style="{ minWidth }">
         <caption v-if="caption" class="sr-only">
           {{
             caption
@@ -52,7 +52,7 @@ function cellValue(row: Row, key: string): string {
             <td
               v-for="column in columns"
               :key="column.key"
-              class="border-b border-hairline px-3 py-3.5 align-middle first:pl-4 last:pr-4"
+              class="border-b border-hairline px-3 py-4 align-middle first:pl-4 last:pr-4"
               :class="[
                 column.align === 'right' ? 'text-right' : 'text-left',
                 column.mono ? 'tabular font-mono' : '',

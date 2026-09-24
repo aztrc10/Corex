@@ -186,7 +186,7 @@ function submit() {
         @update:model-value="touch('problem_name')"
       />
 
-      <fieldset v-if="showPatternPicker" class="flex flex-col gap-1.5">
+      <fieldset v-if="showPatternPicker" class="flex flex-col gap-2">
         <legend class="field-label">Patrones vinculados *</legend>
         <div
           class="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border p-2"
@@ -195,7 +195,7 @@ function submit() {
           <label
             v-for="option in patternOptions"
             :key="option.id"
-            class="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs transition hover:bg-surface-2"
+            class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-xs transition hover:bg-surface-2"
           >
             <input
               type="checkbox"
@@ -203,7 +203,7 @@ function submit() {
               :checked="form.pattern_ids.includes(option.id)"
               @change="togglePattern(option.id)"
             />
-            <span class="tabular font-mono text-[0.625rem] text-on-surface-variant">
+            <span class="tabular font-mono text-xs text-on-surface-variant">
               T{{ option.tier }}
             </span>
             <span class="truncate">{{ option.pattern_name }}</span>
@@ -212,7 +212,7 @@ function submit() {
         <p v-if="fieldError('pattern_ids')" class="text-xs text-danger">
           {{ fieldError('pattern_ids') }}
         </p>
-        <p v-else class="text-[0.65rem] leading-relaxed text-on-surface-variant">
+        <p v-else class="text-xs leading-relaxed text-on-surface-variant">
           Un problema puede pertenecer a varios patrones.
         </p>
       </fieldset>

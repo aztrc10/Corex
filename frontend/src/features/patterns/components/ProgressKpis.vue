@@ -22,13 +22,11 @@ const props = defineProps<{
   now: Date
 }>()
 
-const CARD =
-  'flex flex-col gap-2.5 rounded-[0.625rem] border border-hairline bg-surface px-4.5 py-4'
+const CARD = 'flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4'
 const LABEL = 'text-xs font-medium text-on-surface-variant'
 const VALUE = 'tabular text-xl leading-none font-semibold tracking-tight'
-const HINT = 'text-[0.71875rem] text-on-surface-variant'
-const CHIP =
-  'inline-flex items-center gap-1.5 self-start rounded-md px-2 py-0.75 text-[0.6875rem] font-semibold'
+const HINT = 'text-xs text-on-surface-variant'
+const CHIP = 'inline-flex items-center gap-2 self-start rounded-md px-2 py-1 text-xs font-semibold'
 const chipClass = (tone: Tone) => [TONE_TINT[tone], TONE_TEXT[tone]]
 
 const strengthFill = computed(() => TONE_FILL[STRENGTH_TONE[props.state.strength]])
@@ -160,7 +158,7 @@ const schedule = computed(() => {
     <section :class="CARD" aria-labelledby="kpi-strength">
       <h2 id="kpi-strength" :class="LABEL">Fuerza</h2>
       <template v-if="scale && state.stability !== null">
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-3">
           <StrengthBadge :strength="state.strength" />
           <span :class="HINT">
             <span class="tabular font-mono text-on-surface">{{ state.stability.toFixed(1) }}</span>
@@ -168,10 +166,10 @@ const schedule = computed(() => {
           </span>
         </div>
 
-        <div class="flex flex-col gap-1.5 pt-1">
-          <div class="relative h-2 rounded-[3px] bg-on-surface/8" aria-hidden="true">
+        <div class="flex flex-col gap-2 pt-1">
+          <div class="relative h-2 rounded-xs bg-on-surface/8" aria-hidden="true">
             <span
-              class="meter-fill absolute inset-y-0 left-0 rounded-[3px]"
+              class="meter-fill absolute inset-y-0 left-0 rounded-xs"
               :class="strengthFill"
               :style="{ width: `${scale.fillPct}%` }"
             />
@@ -191,7 +189,7 @@ const schedule = computed(() => {
             <span
               v-for="zone in zones"
               :key="zone.key"
-              class="flex min-w-0 flex-col truncate text-[0.65625rem]"
+              class="flex min-w-0 flex-col truncate text-xs"
               :class="
                 state.strength === zone.key
                   ? ['font-semibold', TONE_TEXT[STRENGTH_TONE[zone.key]]]
@@ -237,9 +235,9 @@ const schedule = computed(() => {
           {{ schedule.overdue ? 'Repásalo ya' : schedule.today ? 'Toca hoy' : 'Aún no toca' }}
         </span>
 
-        <div class="flex flex-col gap-1.5 pt-1">
+        <div class="flex flex-col gap-2 pt-1">
           <div
-            class="relative h-2 rounded-[3px] bg-on-surface/8"
+            class="relative h-2 rounded-xs bg-on-surface/8"
             role="progressbar"
             :aria-valuenow="schedule.fillPct"
             aria-valuemin="0"
@@ -247,7 +245,7 @@ const schedule = computed(() => {
             aria-label="Tiempo transcurrido hasta el próximo repaso"
           >
             <span
-              class="meter-fill absolute inset-y-0 left-0 rounded-[3px]"
+              class="meter-fill absolute inset-y-0 left-0 rounded-xs"
               :class="TONE_FILL[schedule.tone]"
               :style="{ width: `${schedule.fillPct}%` }"
             />
@@ -259,7 +257,7 @@ const schedule = computed(() => {
             />
           </div>
           <div
-            class="tabular flex items-center justify-between gap-3 font-mono text-[0.65625rem] text-on-surface-variant"
+            class="tabular flex items-center justify-between gap-3 font-mono text-xs text-on-surface-variant"
           >
             <span>{{ schedule.from }}</span>
             <span v-if="schedule.overdue" class="font-sans font-semibold text-danger">

@@ -26,10 +26,10 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5">
+  <div class="flex flex-col gap-2">
     <label v-if="label" :for="id" class="field-label">{{ label }}</label>
     <div
-      class="focus-ring-within flex items-center gap-2 rounded-md border bg-surface px-3 transition"
+      class="focus-ring-within flex min-h-12 items-center gap-2 rounded-md border bg-surface px-3 transition sm:min-h-10"
       :class="[
         error ? 'border-danger' : 'border-hairline hover:border-hairline-hover',
         { 'cursor-not-allowed opacity-60': disabled },
@@ -57,13 +57,13 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
         :required="required"
         :autocomplete="autocomplete"
         v-bind="$attrs"
-        class="w-full min-w-0 border-0 bg-transparent py-3 text-base text-on-surface outline-none placeholder:text-on-surface-variant/60 disabled:cursor-not-allowed sm:py-2.5 sm:text-xs"
+        class="w-full min-w-0 self-stretch border-0 bg-transparent py-2 text-base text-on-surface outline-none placeholder:text-on-surface-variant/60 disabled:cursor-not-allowed sm:text-ui"
         :class="mono ? 'font-mono' : ''"
         @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       />
     </div>
     <p v-if="error" class="text-xs text-danger">{{ error }}</p>
-    <p v-else-if="hint" class="text-[0.65rem] leading-relaxed text-on-surface-variant">
+    <p v-else-if="hint" class="text-xs leading-relaxed text-on-surface-variant">
       {{ hint }}
     </p>
   </div>

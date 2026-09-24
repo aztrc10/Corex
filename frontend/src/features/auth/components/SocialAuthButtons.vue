@@ -13,7 +13,7 @@ function comingSoon(provider: string) {
       <button
         type="button"
         :disabled="disabled"
-        class="group flex flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 py-2.5 text-on-surface transition-all duration-200 hover:border-hairline-hover hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
+        class="group flex flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 py-3 text-on-surface transition-[background-color,border-color,scale] duration-150 ease-out enabled:active:scale-[0.96] hover:border-hairline-hover hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
         @click="comingSoon('GitHub')"
       >
         <i
@@ -24,7 +24,7 @@ function comingSoon(provider: string) {
       <button
         type="button"
         :disabled="disabled"
-        class="group flex flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 py-2.5 text-on-surface transition-all duration-200 hover:border-hairline-hover hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
+        class="group flex flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 py-3 text-on-surface transition-[background-color,border-color,scale] duration-150 ease-out enabled:active:scale-[0.96] hover:border-hairline-hover hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
         @click="comingSoon('Google')"
       >
         <i

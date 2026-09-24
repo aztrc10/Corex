@@ -15,7 +15,7 @@ const tone = computed(() => retentionTone(props.retention))
   <span class="flex items-center gap-2">
     <RetentionBar class="flex-1" :retention="retention" :tone="tone" />
     <span
-      class="tabular min-w-9 text-right font-mono text-[0.71875rem] font-semibold"
+      class="tabular min-w-9 text-right font-mono text-xs font-semibold"
       :class="TONE_TEXT[tone]"
     >
       {{ percent(retention) }}

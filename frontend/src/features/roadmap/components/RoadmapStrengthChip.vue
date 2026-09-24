@@ -23,17 +23,17 @@ const tone = computed(() =>
 <template>
   <span
     v-if="strength !== null && tone !== null"
-    class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[0.625rem] font-semibold whitespace-nowrap"
+    class="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-micro font-semibold whitespace-nowrap"
     :class="[TONE_TINT[tone], TONE_TEXT[tone], ROADMAP_TONE_BORDER[tone]]"
   >
-    <i :class="['bi', ROADMAP_STRENGTH_ICON[strength], 'text-[0.5625rem]']" aria-hidden="true" />
+    <i :class="['bi', ROADMAP_STRENGTH_ICON[strength], 'text-micro']" aria-hidden="true" />
     {{ STRENGTH_LABEL[strength] }}
   </span>
   <span
     v-else
-    class="inline-flex items-center gap-1.5 rounded-md border border-hairline px-2 py-1 text-[0.625rem] font-semibold whitespace-nowrap text-on-surface-variant"
+    class="inline-flex items-center gap-2 rounded-md border border-hairline px-2 py-1 text-micro font-semibold whitespace-nowrap text-on-surface-variant"
   >
-    <i class="bi bi-circle text-[0.5625rem]" aria-hidden="true" />
+    <i class="bi bi-circle text-micro" aria-hidden="true" />
     Sin practicar
   </span>
 </template>

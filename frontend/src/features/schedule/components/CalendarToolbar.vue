@@ -25,9 +25,9 @@ function setView(value: string | number | null) {
 
 <template>
   <div
-    class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-hairline bg-surface px-3.5 py-2.75"
+    class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-hairline bg-surface px-4 py-3"
   >
-    <div v-if="view === 'month'" class="flex items-center gap-2.5 max-sm:w-full">
+    <div v-if="view === 'month'" class="flex items-center gap-3 max-sm:w-full">
       <BaseButton
         variant="ghost"
         size="sm"

@@ -36,7 +36,7 @@ const statusIcon = computed(() => {
     :aria-pressed="active"
     :aria-label="`${node.name}, ${meta}`"
     :title="`${node.name} · Tier ${node.tier}`"
-    class="focus-ring absolute flex items-center gap-2 rounded-[0.4375rem] border px-2.5 text-left transition-[opacity,border-color,box-shadow,background-color] duration-200 ease-out"
+    class="focus-ring absolute flex items-center gap-2 rounded-md border px-3 text-left transition-[opacity,border-color,box-shadow,background-color] duration-200 ease-out"
     :class="[
       active
         ? 'border-primary bg-primary/8 shadow-[0_0_0_3px_rgba(0,102,254,0.14)]'
@@ -60,13 +60,13 @@ const statusIcon = computed(() => {
       :class="[
         'bi',
         statusIcon,
-        'shrink-0 text-[0.5625rem]',
+        'shrink-0 text-micro',
         node.state?.is_overdue ? 'text-danger' : 'text-on-surface-variant/60',
       ]"
       aria-hidden="true"
     />
     <span
-      class="tabular shrink-0 font-mono text-[0.625rem] font-semibold whitespace-nowrap"
+      class="tabular shrink-0 font-mono text-micro font-semibold whitespace-nowrap"
       :class="node.state?.is_overdue ? 'text-danger' : 'text-on-surface-variant'"
     >
       {{ meta }}

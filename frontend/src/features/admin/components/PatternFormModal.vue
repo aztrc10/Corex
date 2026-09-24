@@ -159,7 +159,7 @@ function submit() {
         @update:model-value="touch('pattern_name')"
       />
 
-      <div class="grid gap-3.5 sm:grid-cols-2">
+      <div class="grid gap-4 sm:grid-cols-2">
         <BaseSegmented
           label="Tier *"
           mono

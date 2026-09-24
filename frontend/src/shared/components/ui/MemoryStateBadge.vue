@@ -13,9 +13,9 @@ const ICON: Record<PatternStateName, string> = {
 
 <template>
   <span
-    class="inline-flex items-center gap-1.75 whitespace-nowrap rounded-md border border-hairline px-2.5 py-1.25 text-xs text-on-surface-variant"
+    class="inline-flex items-center gap-2 whitespace-nowrap rounded-md border border-hairline px-3 py-1 text-xs text-on-surface-variant"
   >
-    <i :class="['bi', ICON[state], 'text-[0.6875rem]']" aria-hidden="true" />
+    <i :class="['bi', ICON[state], 'text-xs']" aria-hidden="true" />
     {{ STATE_LABEL[state] }}
   </span>
 </template>

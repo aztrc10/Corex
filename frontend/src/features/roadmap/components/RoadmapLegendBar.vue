@@ -10,13 +10,13 @@ const STRENGTHS: MemoryStrength[] = ['solid', 'growing', 'fragile', 'building']
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-hairline px-4 py-2.5 text-[0.6875rem] text-on-surface-variant"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline px-4 py-3 text-xs text-on-surface-variant"
   >
-    <span v-for="strength in STRENGTHS" :key="strength" class="flex items-center gap-1.5">
+    <span v-for="strength in STRENGTHS" :key="strength" class="flex items-center gap-2">
       <RoadmapDot :strength="strength" size="lg" />
       {{ STRENGTH_LABEL[strength] }}
     </span>
-    <span class="flex items-center gap-1.5">
+    <span class="flex items-center gap-2">
       <RoadmapDot :strength="null" size="lg" />
       Sin practicar
     </span>

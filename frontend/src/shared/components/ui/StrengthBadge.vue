@@ -27,22 +27,18 @@ const tone = computed(() => STRENGTH_TONE[props.strength])
 <template>
   <span
     v-if="appearance === 'chip'"
-    class="inline-flex items-center gap-1.75 whitespace-nowrap rounded-md px-2.5 py-1.25 text-xs font-semibold"
+    class="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold"
     :class="[TONE_TINT[tone], TONE_TEXT[tone]]"
   >
-    <i :class="['bi', ICON[strength], 'text-[0.6875rem]']" aria-hidden="true" />
+    <i :class="['bi', ICON[strength], 'text-xs']" aria-hidden="true" />
     {{ STRENGTH_LABEL[strength] }}
   </span>
   <span
     v-else
-    class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold"
+    class="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold"
     :class="TONE_TEXT[tone]"
   >
-    <span
-      class="h-1.75 w-1.75 shrink-0 rounded-[2px]"
-      :class="TONE_FILL[tone]"
-      aria-hidden="true"
-    />
+    <span class="h-1.75 w-1.75 shrink-0 rounded-xs" :class="TONE_FILL[tone]" aria-hidden="true" />
     {{ STRENGTH_LABEL[strength] }}
   </span>
 </template>

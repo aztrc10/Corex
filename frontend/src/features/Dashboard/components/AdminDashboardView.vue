@@ -25,7 +25,7 @@ onMounted(() => store.fetchAdminOverview())
       class="grid gap-4 sm:grid-cols-3"
     >
       <BaseCard v-for="slot in 3" :key="slot">
-        <div class="flex flex-col gap-3.5">
+        <div class="flex flex-col gap-4">
           <BaseSkeleton width="6rem" intensity="strong" />
           <BaseSkeleton width="5.5rem" height="2.5rem" rounded="md" />
         </div>

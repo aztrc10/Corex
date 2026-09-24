@@ -146,7 +146,7 @@ async function confirmRemove() {
       </BaseButton>
     </BaseEmptyState>
 
-    <div v-else-if="store.status === 'error'" class="flex flex-col gap-2.5">
+    <div v-else-if="store.status === 'error'" class="flex flex-col gap-3">
       <AlertMessage
         title="No se pudieron cargar los prerrequisitos."
         :message="store.error"
@@ -155,7 +155,7 @@ async function confirmRemove() {
       <div
         class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface px-6 py-8 text-center"
       >
-        <p class="text-[0.8125rem] text-on-surface-variant">La lista no se ha podido mostrar.</p>
+        <p class="text-ui text-on-surface-variant">La lista no se ha podido mostrar.</p>
         <BaseButton
           variant="ghost"
           size="sm"
@@ -189,7 +189,7 @@ async function confirmRemove() {
       >
         <template #cell-pattern_name="{ row }">
           <span class="block font-semibold">{{ row.pattern_name }}</span>
-          <span class="mt-1 block font-mono text-[0.65rem] text-on-surface-variant">
+          <span class="mt-1 block font-mono text-xs text-on-surface-variant">
             {{ row.slug }}
           </span>
         </template>
@@ -223,7 +223,7 @@ async function confirmRemove() {
         </template>
 
         <template #footer>
-          <p class="px-4 py-3 text-[0.6875rem] text-on-surface-variant">
+          <p class="px-4 py-3 text-xs text-on-surface-variant">
             <span class="tabular font-mono">{{ store.items.length }}</span>
             {{ store.items.length === 1 ? 'prerrequisito' : 'prerrequisitos' }} · quitar uno solo
             elimina el vínculo, el patrón se conserva
@@ -257,7 +257,7 @@ async function confirmRemove() {
       «{{ store.patternName }}» dejará de requerirlo. El patrón «{{ removing?.pattern_name }}»
       seguirá existiendo con sus problemas intactos.
       <span
-        class="mt-3 flex items-center gap-2 rounded-lg border border-hairline bg-on-surface/5 px-3 py-2.5 text-[0.71875rem]"
+        class="mt-3 flex items-center gap-2 rounded-lg border border-hairline bg-on-surface/5 px-3 py-3 text-xs"
       >
         <i class="bi bi-info-circle text-xs" aria-hidden="true" />
         Solo se elimina el vínculo entre los dos patrones.

@@ -26,7 +26,7 @@ const name = uid('radio-cards')
   <fieldset class="flex flex-col gap-2" :aria-invalid="error ? 'true' : undefined">
     <legend class="sr-only">{{ label }}</legend>
     <div
-      class="grid gap-2.5"
+      class="grid gap-3"
       :class="columns === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2'"
     >
       <label
@@ -35,8 +35,8 @@ const name = uid('radio-cards')
         class="focus-ring-within flex cursor-pointer rounded-lg border transition"
         :class="[
           layout === 'stacked'
-            ? 'flex-col items-center justify-center gap-1.25 px-2 py-3 text-center'
-            : 'items-center gap-2.5 px-3.25 py-2.75',
+            ? 'flex-col items-center justify-center gap-1 px-2 py-3 text-center'
+            : 'items-center gap-3 px-3 py-3',
           modelValue === option.value
             ? 'border-primary bg-primary/8 text-primary-accent'
             : error
@@ -63,21 +63,18 @@ const name = uid('radio-cards')
           "
           aria-hidden="true"
         >
-          <i v-if="modelValue === option.value" class="bi bi-check-lg text-[0.53125rem]" />
+          <i v-if="modelValue === option.value" class="bi bi-check-lg text-micro" />
         </span>
         <span
-          class="text-[0.8125rem] font-semibold"
+          class="text-ui font-semibold"
           :class="layout === 'inline' && modelValue !== option.value ? 'text-on-surface' : ''"
         >
           {{ option.label }}
         </span>
-        <span v-if="option.description" class="text-[0.65625rem] leading-snug">
+        <span v-if="option.description" class="text-xs leading-snug">
           {{ option.description }}
         </span>
-        <span
-          v-if="option.meta"
-          class="tabular ml-auto font-mono text-[0.65625rem] text-on-surface-variant"
-        >
+        <span v-if="option.meta" class="tabular ml-auto font-mono text-xs text-on-surface-variant">
           {{ option.meta }}
         </span>
       </label>

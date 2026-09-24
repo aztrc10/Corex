@@ -32,7 +32,7 @@ const columns: TableColumn[] = [
       >
         {{ row.pattern_name }}
       </RouterLink>
-      <span class="mt-1 block font-mono text-[0.65rem] text-on-surface-variant">
+      <span class="mt-1 block font-mono text-xs text-on-surface-variant">
         {{ row.slug }}
       </span>
     </template>

@@ -52,7 +52,7 @@ function time(iso: string): string {
     <template #cell-pattern="{ row }">
       <div class="flex flex-col gap-1">
         <span>{{ row.pattern.pattern_name }}</span>
-        <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">
+        <span class="tabular font-mono text-xs text-on-surface-variant">
           Tier {{ row.pattern.tier }}
         </span>
       </div>
@@ -68,13 +68,13 @@ function time(iso: string): string {
     <template #cell-created_at="{ row }">
       <div class="tabular flex flex-col gap-1 font-mono">
         <span class="text-xs">{{ day(row.created_at) }}</span>
-        <span class="text-[0.65625rem] text-on-surface-variant">{{ time(row.created_at) }}</span>
+        <span class="text-xs text-on-surface-variant">{{ time(row.created_at) }}</span>
       </div>
     </template>
     <template #cell-pattern_state="{ row }">
       <div v-if="row.pattern_state" class="flex flex-col gap-1">
         <StrengthBadge :strength="row.pattern_state.strength" appearance="dot" />
-        <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">
+        <span class="tabular font-mono text-xs text-on-surface-variant">
           Repaso {{ day(row.pattern_state.next_review_due) }}
         </span>
       </div>

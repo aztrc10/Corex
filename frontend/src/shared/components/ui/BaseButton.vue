@@ -40,13 +40,13 @@ const variants: Record<string, string> = {
 
 // Phones get a 44px-tall control; from sm up the denser desktop sizing takes over.
 const sizes: Record<string, string> = {
-  md: 'px-4 py-3 text-sm sm:py-2.5',
-  sm: 'px-3.5 py-2.5 text-xs sm:py-2',
+  md: 'min-h-11 px-4 py-2 text-sm sm:min-h-10',
+  sm: 'min-h-11 px-3 py-2 text-xs sm:min-h-0',
 }
 
 const iconOnlySizes: Record<string, string> = {
-  md: 'h-11 w-11 text-sm sm:h-7.5 sm:w-7.5 sm:text-xs',
-  sm: 'h-10 w-10 text-xs sm:h-7 sm:w-7 sm:text-[0.625rem]',
+  md: 'h-11 w-11 text-sm sm:h-8 sm:w-8 sm:text-xs',
+  sm: 'h-11 w-11 text-xs sm:h-7 sm:w-7 sm:text-micro',
 }
 </script>
 
@@ -56,7 +56,7 @@ const iconOnlySizes: Record<string, string> = {
     :disabled="loading || disabled"
     :aria-label="iconOnly ? label : undefined"
     :title="iconOnly ? label : undefined"
-    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
+    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium transition-[background-color,border-color,color,box-shadow,opacity,scale] duration-150 ease-out enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:active:scale-100"
     :class="[
       variants[variant],
       iconOnly ? iconOnlySizes[size] : sizes[size],

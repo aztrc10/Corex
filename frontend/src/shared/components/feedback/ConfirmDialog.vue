@@ -29,15 +29,15 @@ const headingId = uid('confirm-title')
 
 <template>
   <BaseModal :open="open" width="sm" :labelled-by="headingId" @close="emit('close')">
-    <div class="flex gap-3.5">
+    <div class="flex gap-4">
       <span
-        class="inline-flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-lg border border-danger/40 bg-danger/10 text-danger"
+        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-danger/40 bg-danger/10 text-danger"
       >
-        <i :class="['bi', icon, 'text-[0.9375rem]']" aria-hidden="true" />
+        <i :class="['bi', icon, 'text-base']" aria-hidden="true" />
       </span>
       <div class="min-w-0">
-        <h2 :id="headingId" class="text-[0.9375rem] font-semibold">{{ title }}</h2>
-        <p class="mt-1.5 text-[0.78125rem] leading-relaxed text-on-surface-variant">
+        <h2 :id="headingId" class="text-base font-semibold">{{ title }}</h2>
+        <p class="mt-2 text-xs leading-relaxed text-on-surface-variant">
           <slot>{{ description }}</slot>
         </p>
       </div>

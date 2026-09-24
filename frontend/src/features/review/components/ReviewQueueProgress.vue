@@ -10,7 +10,7 @@ const percent = computed(() => (props.total === 0 ? 0 : (props.step / props.tota
   <div class="flex flex-col gap-2">
     <div class="flex items-baseline justify-between gap-3">
       <p class="field-label">Repaso guiado</p>
-      <p class="tabular font-mono text-[0.71875rem] text-on-surface-variant">
+      <p class="tabular font-mono text-xs text-on-surface-variant">
         Paso <span class="font-semibold text-on-surface">{{ step }}</span> de {{ total }}
       </p>
     </div>

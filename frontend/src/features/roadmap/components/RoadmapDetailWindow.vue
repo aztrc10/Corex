@@ -11,7 +11,7 @@ const emit = defineEmits<{ close: [] }>()
 <template>
   <aside
     aria-label="Detalle del patrón"
-    class="absolute z-30 flex max-h-[calc(100%-1.75rem)] flex-col gap-3.25 overflow-y-auto rounded-[0.625rem] border border-hairline bg-surface/85 p-3.75 shadow-[0_14px_40px_rgba(11,28,48,0.16)] backdrop-blur-xl"
+    class="absolute z-30 flex max-h-[calc(100%-1.75rem)] flex-col gap-3 overflow-y-auto rounded-lg border border-hairline bg-surface/85 p-4 shadow-[0_14px_40px_rgba(11,28,48,0.16)] backdrop-blur-xl"
     :style="{
       top: `${PANEL_INSET}px`,
       right: `${PANEL_INSET}px`,
@@ -19,15 +19,15 @@ const emit = defineEmits<{ close: [] }>()
       maxWidth: `calc(100% - ${PANEL_INSET * 2}px)`,
     }"
   >
-    <div class="flex items-start gap-2.25">
-      <h2 class="min-w-0 flex-1 text-[0.9375rem] font-bold tracking-tight">{{ title }}</h2>
+    <div class="flex items-start gap-2">
+      <h2 class="min-w-0 flex-1 text-base font-bold tracking-tight">{{ title }}</h2>
       <button
         type="button"
         aria-label="Cerrar detalle"
-        class="focus-ring inline-flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-hairline bg-surface text-on-surface-variant transition-colors duration-200 ease-out hover:text-on-surface"
+        class="focus-ring inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-hairline bg-surface text-on-surface-variant transition-colors duration-200 ease-out hover:text-on-surface"
         @click="emit('close')"
       >
-        <i class="bi bi-x-lg text-[0.5625rem]" aria-hidden="true" />
+        <i class="bi bi-x-lg text-micro" aria-hidden="true" />
       </button>
     </div>
 

@@ -73,17 +73,17 @@ const countCaption = computed(() => {
     class="overflow-hidden rounded-lg border border-hairline bg-surface"
     aria-labelledby="problem-step"
   >
-    <header class="flex items-baseline justify-between gap-3 px-4.5 pt-4">
-      <h2 id="problem-step" class="flex items-baseline gap-2 text-[0.84375rem] font-semibold">
-        <span class="tabular font-mono text-[0.65625rem] text-on-surface-variant">01</span>
+    <header class="flex items-baseline justify-between gap-3 px-4 pt-4">
+      <h2 id="problem-step" class="flex items-baseline gap-2 text-sm font-semibold">
+        <span class="tabular font-mono text-xs text-on-surface-variant">01</span>
         Elige el problema
       </h2>
-      <span v-if="meta" class="text-[0.6875rem] text-on-surface-variant">
+      <span v-if="meta" class="text-xs text-on-surface-variant">
         <span class="tabular font-mono">{{ meta.total }}</span> {{ countCaption }}
       </span>
     </header>
 
-    <div class="flex flex-wrap items-end gap-2.5 px-4.5 pt-3">
+    <div class="flex flex-wrap items-end gap-3 px-4 pt-3">
       <div class="min-w-0 flex-1 basis-56">
         <BaseSearchField
           id="report-problem-search"
@@ -114,17 +114,17 @@ const countCaption = computed(() => {
         />
       </div>
     </div>
-    <p v-if="error" class="px-4.5 pt-2 text-xs text-danger">{{ error }}</p>
+    <p v-if="error" class="px-4 pt-2 text-xs text-danger">{{ error }}</p>
 
     <div class="mt-3 border-t border-hairline">
       <p
         v-if="status === 'loading' && problems.length === 0"
         role="status"
-        class="px-4.5 py-6 text-center text-xs text-on-surface-variant"
+        class="px-4 py-6 text-center text-xs text-on-surface-variant"
       >
         Buscando problemas…
       </p>
-      <div v-else-if="status === 'error'" class="flex flex-col items-center gap-2.5 px-4.5 py-6">
+      <div v-else-if="status === 'error'" class="flex flex-col items-center gap-3 px-4 py-6">
         <p class="text-xs text-on-surface-variant">No pudimos cargar el catálogo.</p>
         <BaseButton
           variant="ghost"
@@ -138,7 +138,7 @@ const countCaption = computed(() => {
       </div>
       <p
         v-else-if="problems.length === 0"
-        class="px-4.5 py-6 text-center text-xs text-on-surface-variant"
+        class="px-4 py-6 text-center text-xs text-on-surface-variant"
       >
         Ningún problema coincide con la búsqueda.
       </p>
@@ -155,7 +155,7 @@ const countCaption = computed(() => {
           <button
             type="button"
             :aria-pressed="problem.id === selectedId"
-            class="flex w-full flex-col items-start gap-2 px-4.5 py-3 text-left transition sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-2.75"
+            class="flex w-full flex-col items-start gap-2 px-4 py-3 text-left transition sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-3"
             :class="
               problem.id === selectedId
                 ? 'bg-primary/6'
@@ -163,7 +163,7 @@ const countCaption = computed(() => {
             "
             @click="emit('select', problem)"
           >
-            <span class="flex w-full min-w-0 items-center gap-2.5 sm:w-auto">
+            <span class="flex w-full min-w-0 items-center gap-3 sm:w-auto">
               <span
                 class="inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border"
                 :class="
@@ -173,22 +173,20 @@ const countCaption = computed(() => {
                 "
                 aria-hidden="true"
               >
-                <i v-if="problem.id === selectedId" class="bi bi-check-lg text-[0.5625rem]" />
+                <i v-if="problem.id === selectedId" class="bi bi-check-lg text-micro" />
               </span>
-              <span class="truncate text-[0.84375rem] font-semibold">{{
-                problem.problem_name
-              }}</span>
+              <span class="truncate text-sm font-semibold">{{ problem.problem_name }}</span>
               <DifficultyBadge
                 v-if="problem.difficulty"
                 :difficulty="problem.difficulty"
                 shape="pill"
               />
             </span>
-            <span class="flex flex-wrap gap-1.5 pl-7 sm:shrink-0 sm:justify-end sm:pl-0">
+            <span class="flex flex-wrap gap-2 pl-7 sm:shrink-0 sm:justify-end sm:pl-0">
               <span
                 v-for="pattern in chipsFor(problem)"
                 :key="pattern.id"
-                class="tabular inline-flex items-center gap-1.5 rounded-[5px] border border-hairline px-1.75 py-0.5 font-mono text-[0.65625rem] text-on-surface-variant"
+                class="tabular inline-flex items-center gap-2 rounded-sm border border-hairline px-2 py-0.5 font-mono text-xs text-on-surface-variant"
               >
                 <span class="font-semibold text-on-surface">T{{ pattern.tier }}</span>
                 {{ pattern.pattern_name }}

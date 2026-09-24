@@ -133,13 +133,13 @@ async function confirmRemove() {
 
     <BaseTableSkeleton v-if="showSkeleton" :rows="5" message="Cargando problemas del patrón…" />
 
-    <div v-else-if="store.status === 'error'" class="flex flex-col gap-2.5">
+    <div v-else-if="store.status === 'error'" class="flex flex-col gap-3">
       <AlertMessage :title="store.errorTitle" :message="store.error" :icon="errorIcon" />
       <div
         class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface px-6 py-8 text-center"
       >
-        <p class="text-[0.8125rem] text-on-surface-variant">La tabla no se ha podido mostrar.</p>
-        <div class="flex flex-wrap justify-center gap-2.5">
+        <p class="text-ui text-on-surface-variant">La tabla no se ha podido mostrar.</p>
+        <div class="flex flex-wrap justify-center gap-3">
           <BaseButton
             variant="ghost"
             size="sm"

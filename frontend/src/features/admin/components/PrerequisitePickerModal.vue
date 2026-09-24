@@ -106,7 +106,7 @@ function submit() {
     :subtitle="subtitle"
     @close="emit('close')"
   >
-    <div class="flex flex-col gap-3.5">
+    <div class="flex flex-col gap-4">
       <AlertMessage
         v-if="showFieldError"
         :message="fieldError"
@@ -120,25 +120,22 @@ function submit() {
 
       <div
         v-if="current"
-        class="flex items-center gap-3 rounded-lg border border-hairline bg-on-surface/5 px-3 py-2.5"
+        class="flex items-center gap-3 rounded-lg border border-hairline bg-on-surface/5 px-3 py-3"
       >
         <div class="min-w-0 flex-1">
           <p class="field-label mb-1">Actual</p>
-          <p class="truncate text-[0.78125rem] font-semibold">{{ current.pattern_name }}</p>
-          <p class="truncate font-mono text-[0.625rem] text-on-surface-variant">
+          <p class="truncate text-xs font-semibold">{{ current.pattern_name }}</p>
+          <p class="truncate font-mono text-xs text-on-surface-variant">
             {{ current.slug }}
           </p>
         </div>
-        <i
-          class="bi bi-arrow-right shrink-0 text-[0.8125rem] text-on-surface-variant"
-          aria-hidden="true"
-        />
+        <i class="bi bi-arrow-right shrink-0 text-ui text-on-surface-variant" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <p class="field-label mb-1 text-primary-accent!">Nuevo</p>
-          <p class="truncate text-[0.78125rem] font-semibold">
+          <p class="truncate text-xs font-semibold">
             {{ selected?.pattern_name ?? '—' }}
           </p>
-          <p class="truncate font-mono text-[0.625rem] text-on-surface-variant">
+          <p class="truncate font-mono text-xs text-on-surface-variant">
             {{ selected?.slug ?? 'elige un patrón' }}
           </p>
         </div>
@@ -165,7 +162,7 @@ function submit() {
             role="radio"
             :aria-checked="selectedId === candidate.id"
             :disabled="blockReason(candidate) !== ''"
-            class="flex w-full items-center gap-3 border-b border-hairline px-3 py-2.5 text-left transition last:border-b-0 disabled:cursor-not-allowed disabled:opacity-45"
+            class="flex w-full items-center gap-3 border-b border-hairline px-3 py-3 text-left transition last:border-b-0 disabled:cursor-not-allowed disabled:opacity-45"
             :class="
               selectedId === candidate.id
                 ? showFieldError
@@ -176,7 +173,7 @@ function submit() {
             @click="choose(candidate)"
           >
             <span
-              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border"
               :class="
                 selectedId === candidate.id
                   ? showFieldError
@@ -187,24 +184,24 @@ function submit() {
             >
               <i
                 v-if="selectedId === candidate.id || blockReason(candidate) === 'ya asignado'"
-                class="bi bi-check-lg text-[0.5625rem]"
+                class="bi bi-check-lg text-micro"
                 aria-hidden="true"
               />
               <i
                 v-else-if="blockReason(candidate) === 'este patrón'"
-                class="bi bi-slash-lg text-[0.5625rem]"
+                class="bi bi-slash-lg text-micro"
                 aria-hidden="true"
               />
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-[0.78125rem] font-semibold">
+              <span class="block truncate text-xs font-semibold">
                 {{ candidate.pattern_name }}
               </span>
-              <span class="mt-0.5 block truncate font-mono text-[0.625rem] text-on-surface-variant">
+              <span class="mt-0.5 block truncate font-mono text-xs text-on-surface-variant">
                 {{ candidate.slug }}
               </span>
             </span>
-            <span v-if="blockReason(candidate)" class="text-[0.625rem] text-on-surface-variant">
+            <span v-if="blockReason(candidate)" class="text-xs text-on-surface-variant">
               {{ blockReason(candidate) }}
             </span>
             <BaseBadge mono>T{{ candidate.tier }}</BaseBadge>
@@ -216,9 +213,7 @@ function submit() {
             Ningún patrón coincide con la búsqueda.
           </p>
         </div>
-        <p
-          class="border-t border-hairline bg-surface-2 px-3 py-2 text-[0.65rem] text-on-surface-variant"
-        >
+        <p class="border-t border-hairline bg-surface-2 px-3 py-2 text-xs text-on-surface-variant">
           {{
             isReplace
               ? 'Solo cambia el patrón vinculado; no hay más campos que editar.'
@@ -227,10 +222,7 @@ function submit() {
         </p>
       </div>
 
-      <p
-        v-if="isCycle && selected"
-        class="text-[0.6875rem] leading-relaxed text-on-surface-variant"
-      >
+      <p v-if="isCycle && selected" class="text-xs leading-relaxed text-on-surface-variant">
         «{{ selected.pattern_name }}» ya requiere «{{ patternName }}», de forma directa o a través
         de otro patrón. Elige otro patrón o retira antes ese vínculo.
       </p>

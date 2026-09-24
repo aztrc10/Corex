@@ -36,8 +36,8 @@ defineEmits<{ 'update:modelValue': [value: RoadmapFilterKey] }>()
       class="focus-ring inline-flex shrink-0 items-center whitespace-nowrap transition-[color,background-color,border-color] duration-200 ease-out"
       :class="[
         appearance === 'chips'
-          ? 'gap-1.75 rounded-full border px-3 py-1.5 text-[0.6875rem] font-medium'
-          : 'min-h-11 gap-1.5 border-b-2 px-0.5 pt-1 pb-2.25 text-[0.8125rem]',
+          ? 'gap-2 rounded-full border px-3 py-2 text-xs font-medium'
+          : 'min-h-11 gap-2 border-b-2 px-0.5 pt-1 pb-2 text-ui',
         modelValue === filter.key
           ? appearance === 'chips'
             ? 'border-primary bg-primary/10 text-primary'
@@ -55,7 +55,7 @@ defineEmits<{ 'update:modelValue': [value: RoadmapFilterKey] }>()
         <span v-else class="h-1.5 w-1.5 shrink-0 rounded-full" :class="TONE_FILL[filter.dot]" />
       </template>
       {{ filter.label }}
-      <span class="tabular font-mono text-[0.625rem] opacity-70">{{ counts[filter.key] }}</span>
+      <span class="tabular font-mono text-micro opacity-70">{{ counts[filter.key] }}</span>
     </button>
   </div>
 </template>

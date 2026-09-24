@@ -25,13 +25,13 @@ const columns: TableColumn[] = [
 const due = (row: PatternCatalogItem) => dueInfo(row.state, props.now)
 
 const LINK =
-  'inline-flex h-7 items-center rounded-md border border-hairline bg-canvas px-2.5 text-[0.71875rem] transition hover:border-hairline-hover'
+  'inline-flex h-7 items-center rounded-md border border-hairline bg-canvas px-3 text-xs transition hover:border-hairline-hover'
 </script>
 
 <template>
   <BaseTable :columns="columns" :rows="patterns" row-key="id" caption="Catálogo de patrones">
     <template #cell-pattern="{ row }">
-      <div class="flex max-w-72 min-w-0 items-center gap-2.25">
+      <div class="flex max-w-72 min-w-0 items-center gap-2">
         <TierChip :tier="row.tier" />
         <RouterLink
           :to="{ name: 'patterns.show', params: { pattern: row.slug } }"
@@ -49,15 +49,15 @@ const LINK =
         <MemoryStateBadge :state="row.state.state" />
         <StrengthBadge :strength="row.state.strength" appearance="dot" />
       </div>
-      <div v-else class="flex flex-col items-start gap-1 text-[0.6875rem] text-on-surface-variant">
+      <div v-else class="flex flex-col items-start gap-1 text-xs text-on-surface-variant">
         <span>Sin practicar</span>
         <span>Aún sin medir</span>
       </div>
     </template>
     <template #cell-retention="{ row }">
-      <div v-if="row.state" class="flex w-28 flex-col gap-1.25">
+      <div v-if="row.state" class="flex w-28 flex-col gap-1">
         <span
-          class="tabular font-mono text-[0.8125rem] font-semibold"
+          class="tabular font-mono text-ui font-semibold"
           :class="TONE_TEXT[retentionTone(row.state.retention)]"
         >
           {{ percent(row.state.retention) }}
@@ -67,9 +67,9 @@ const LINK =
       <span v-else class="text-on-surface-variant">—</span>
     </template>
     <template #cell-due="{ row }">
-      <div class="tabular flex flex-col gap-0.75 font-mono">
+      <div class="tabular flex flex-col gap-1 font-mono">
         <span
-          class="text-[0.78125rem]"
+          class="text-xs"
           :class="
             due(row).overdue
               ? 'font-semibold text-danger'
@@ -80,11 +80,11 @@ const LINK =
         >
           {{ due(row).relative }}
         </span>
-        <span class="text-[0.65625rem] text-on-surface-variant">{{ due(row).date }}</span>
+        <span class="text-xs text-on-surface-variant">{{ due(row).date }}</span>
       </div>
     </template>
     <template #cell-actions="{ row }">
-      <div class="flex items-center justify-end gap-1.5">
+      <div class="flex items-center justify-end gap-2">
         <RouterLink
           :to="{ name: 'patterns.show', params: { pattern: row.slug } }"
           :class="[LINK, 'text-on-surface-variant']"

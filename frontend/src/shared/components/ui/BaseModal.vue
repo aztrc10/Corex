@@ -101,15 +101,22 @@ watch(
 onBeforeUnmount(() => {
   if (props.open) unlock()
 })
+
+// A fade with a slight grow from 0.96. Scale never pushes the panel past the scrollable backdrop,
+// which a slide would, and on phones it grows from the bottom edge the sheet sits on. The classes
+// land on the backdrop and reach the panel through the dialog selector; reduced motion keeps only
+// the fade.
+const FADE = 'transition-opacity duration-200 ease-out'
+const HIDDEN = 'opacity-0 motion-safe:[&>[role=dialog]]:scale-[0.96]'
 </script>
 
 <template>
   <Teleport to="body">
     <Transition
-      enter-active-class="transition-opacity duration-150 ease-out motion-reduce:transition-none"
-      enter-from-class="opacity-0"
-      leave-active-class="transition-opacity duration-100 ease-in motion-reduce:transition-none"
-      leave-to-class="opacity-0"
+      :enter-active-class="FADE"
+      :enter-from-class="HIDDEN"
+      :leave-active-class="FADE"
+      :leave-to-class="HIDDEN"
     >
       <div
         v-if="open"
@@ -123,7 +130,7 @@ onBeforeUnmount(() => {
           aria-modal="true"
           :aria-labelledby="labelledBy || (title ? titleId : undefined)"
           tabindex="-1"
-          class="max-h-[90dvh] w-full overflow-y-auto rounded-t-xl border border-hairline bg-surface text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.25)] outline-none sm:overflow-hidden sm:rounded-lg"
+          class="max-h-[90dvh] w-full overflow-y-auto origin-bottom rounded-t-xl transition-[scale] duration-200 ease-out sm:origin-center border border-hairline bg-surface text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.25)] outline-none sm:overflow-hidden sm:rounded-lg"
           :class="width === 'sm' ? 'max-w-[26.875rem]' : 'max-w-[29.375rem]'"
         >
           <div
@@ -132,10 +139,10 @@ onBeforeUnmount(() => {
           >
             <slot name="header">
               <div class="min-w-0">
-                <h2 :id="titleId" class="text-[0.9375rem] font-semibold">{{ title }}</h2>
+                <h2 :id="titleId" class="text-base font-semibold">{{ title }}</h2>
                 <p
                   v-if="subtitle"
-                  class="mt-1 text-[0.6875rem] text-on-surface-variant"
+                  class="mt-1 text-xs text-on-surface-variant"
                   :class="subtitleMono ? 'break-all font-mono' : ''"
                 >
                   {{ subtitle }}
@@ -145,7 +152,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               aria-label="Cerrar"
-              class="focus-ring -mr-1 -mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-transparent text-on-surface-variant transition hover:bg-surface-2 hover:text-on-surface sm:h-7 sm:w-7"
+              class="focus-ring -mr-1 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-transparent text-on-surface-variant transition hover:bg-surface-2 hover:text-on-surface sm:h-7 sm:w-7"
               @click="emit('close')"
             >
               <i class="bi bi-x-lg text-xs" aria-hidden="true" />
@@ -158,10 +165,10 @@ onBeforeUnmount(() => {
 
           <div
             v-if="$slots.footer"
-            class="flex flex-wrap items-center justify-end gap-2.5 border-t border-hairline bg-surface-2 px-5 py-3.5"
+            class="flex flex-wrap items-center justify-end gap-3 border-t border-hairline bg-surface-2 px-5 py-4"
             :class="
               stickyFooter
-                ? 'sticky bottom-0 z-1 bg-surface/90 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-lg'
+                ? 'sticky bottom-0 z-1 bg-surface/90 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-lg'
                 : ''
             "
           >

@@ -15,19 +15,19 @@ const due = (pattern: PatternCatalogItem) => dueInfo(pattern.state, props.now)
 </script>
 
 <template>
-  <ul class="flex flex-col gap-2.5" aria-label="Catálogo de patrones">
+  <ul class="flex flex-col gap-3" aria-label="Catálogo de patrones">
     <li v-for="pattern in patterns" :key="pattern.id">
       <RouterLink
         :to="{ name: 'patterns.show', params: { pattern: pattern.slug } }"
-        class="flex flex-col gap-2.25 rounded-lg border border-hairline bg-surface px-3.25 py-3 transition hover:border-hairline-hover active:bg-surface-2"
+        class="flex flex-col gap-2 rounded-lg border border-hairline bg-surface px-3 py-3 transition hover:border-hairline-hover active:bg-surface-2"
       >
         <span class="flex items-center gap-2">
           <TierChip :tier="pattern.tier" />
-          <span class="min-w-0 truncate text-[0.84375rem] font-semibold">
+          <span class="min-w-0 truncate text-sm font-semibold">
             {{ pattern.pattern_name }}
           </span>
           <i
-            class="bi bi-chevron-right ml-auto text-[0.625rem] text-on-surface-variant"
+            class="bi bi-chevron-right ml-auto text-micro text-on-surface-variant"
             aria-hidden="true"
           />
         </span>
@@ -36,11 +36,9 @@ const due = (pattern: PatternCatalogItem) => dueInfo(pattern.state, props.now)
           <MemoryStateBadge :state="pattern.state.state" />
           <StrengthBadge :strength="pattern.state.strength" appearance="dot" />
         </span>
-        <span v-else class="text-[0.6875rem] text-on-surface-variant"
-          >Sin practicar · Aún sin medir</span
-        >
+        <span v-else class="text-xs text-on-surface-variant">Sin practicar · Aún sin medir</span>
 
-        <span v-if="pattern.state" class="flex items-center gap-2.5">
+        <span v-if="pattern.state" class="flex items-center gap-3">
           <RetentionBar
             class="flex-1"
             :retention="pattern.state.retention"
@@ -54,9 +52,7 @@ const due = (pattern: PatternCatalogItem) => dueInfo(pattern.state, props.now)
           </span>
         </span>
 
-        <span
-          class="flex items-center justify-between gap-2.5 text-[0.71875rem] text-on-surface-variant"
-        >
+        <span class="flex items-center justify-between gap-3 text-xs text-on-surface-variant">
           <span
             ><span class="tabular font-mono">{{ pattern.problems_per_pattern }}</span>
             problemas</span

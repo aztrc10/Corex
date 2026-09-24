@@ -42,7 +42,7 @@ const variants: Record<string, string> = {
   <div
     v-if="!hidden && (message || title || $slots.default)"
     role="alert"
-    class="flex items-start gap-2.5 rounded-md border px-4 py-3 text-xs"
+    class="flex items-start gap-3 rounded-md border px-4 py-3 text-xs"
     :class="variants[variant]"
   >
     <i v-if="icon" :class="['bi', icon, 'mt-px shrink-0']" aria-hidden="true" />
@@ -55,10 +55,10 @@ const variants: Record<string, string> = {
       v-if="dismissible"
       type="button"
       aria-label="Cerrar"
-      class="-my-2 ml-1 inline-flex h-10 w-10 shrink-0 items-center justify-center opacity-70 transition hover:opacity-100 sm:my-0 sm:h-auto sm:w-auto"
+      class="-my-3 ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center opacity-70 transition hover:opacity-100 sm:my-0 sm:h-auto sm:w-auto"
       @click="dismiss"
     >
-      <i class="bi bi-x-lg text-[0.625rem]" aria-hidden="true" />
+      <i class="bi bi-x-lg text-micro" aria-hidden="true" />
     </button>
   </div>
 </template>

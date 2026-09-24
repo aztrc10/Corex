@@ -29,10 +29,10 @@ const dots: Record<string, string> = {
 
 <template>
   <span
-    class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap border px-2 py-1 text-[0.625rem] font-semibold uppercase tracking-[0.06em]"
+    class="inline-flex items-center justify-center gap-2 whitespace-nowrap border px-2 py-1 text-micro font-semibold uppercase tracking-[0.08em]"
     :class="[
       variants[variant],
-      shape === 'pill' ? 'rounded-full px-2.5' : 'rounded-md',
+      shape === 'pill' ? 'rounded-full px-3' : 'rounded-md',
       mono ? 'tabular font-mono' : '',
     ]"
   >

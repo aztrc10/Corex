@@ -32,9 +32,9 @@ function setDifficulty(value: string | number | null) {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-[0.625rem] border border-hairline bg-surface">
-    <header class="flex flex-wrap items-center justify-between gap-3 px-4.5 pt-3.75 pb-3">
-      <h2 class="text-[0.84375rem] font-semibold">
+  <section class="overflow-hidden rounded-lg border border-hairline bg-surface">
+    <header class="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
+      <h2 class="text-sm font-semibold">
         Problemas asociados
         <span class="tabular ml-1 font-mono text-xs font-medium text-on-surface-variant">
           {{ problems.length }}
@@ -52,13 +52,13 @@ function setDifficulty(value: string | number | null) {
 
     <p
       v-if="problems.length === 0"
-      class="border-t border-hairline px-4.5 py-5 text-center text-xs text-on-surface-variant"
+      class="border-t border-hairline px-4 py-5 text-center text-xs text-on-surface-variant"
     >
       Este patrón aún no tiene problemas.
     </p>
     <p
       v-else-if="visible.length === 0"
-      class="border-t border-hairline px-4.5 py-5 text-center text-xs text-on-surface-variant"
+      class="border-t border-hairline px-4 py-5 text-center text-xs text-on-surface-variant"
     >
       Ningún problema de esta dificultad.
     </p>
@@ -66,9 +66,9 @@ function setDifficulty(value: string | number | null) {
       <li
         v-for="problem in visible"
         :key="problem.id"
-        class="grid min-h-11 grid-cols-[1fr_auto_4.5rem] items-center gap-2.5 border-t border-hairline px-4.5 py-2.75 sm:min-h-0 sm:gap-3.5"
+        class="grid min-h-11 grid-cols-[1fr_auto_4.5rem] items-center gap-3 border-t border-hairline px-4 py-3 sm:min-h-0 sm:gap-4"
       >
-        <span class="min-w-0 truncate text-[0.8125rem]">{{ problem.problem_name }}</span>
+        <span class="min-w-0 truncate text-ui">{{ problem.problem_name }}</span>
         <DifficultyBadge v-if="problem.difficulty" :difficulty="problem.difficulty" shape="pill" />
         <span v-else class="text-xs text-on-surface-variant">—</span>
         <a
@@ -76,13 +76,13 @@ function setDifficulty(value: string | number | null) {
           :href="problem.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-1.25 justify-self-end text-[0.71875rem] font-medium text-primary-accent hover:underline"
+          class="inline-flex items-center gap-1 justify-self-end text-xs font-medium text-primary-accent hover:underline max-sm:touch-target"
           :aria-label="`Abrir ${problem.problem_name} en LeetCode`"
         >
           Abrir
-          <i class="bi bi-box-arrow-up-right text-[0.5625rem]" aria-hidden="true" />
+          <i class="bi bi-box-arrow-up-right text-micro" aria-hidden="true" />
         </a>
-        <span v-else class="justify-self-end text-[0.71875rem] text-on-surface-variant">—</span>
+        <span v-else class="justify-self-end text-xs text-on-surface-variant">—</span>
       </li>
     </ul>
   </section>

@@ -16,12 +16,12 @@ const title = computed(() => capitalize(formatWeekdayDayMonth(toDate(props.date)
 
 <template>
   <section
-    class="flex flex-col gap-3 rounded-[0.625rem] border border-hairline bg-surface p-3.5"
+    class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface p-4"
     aria-live="polite"
   >
     <header>
-      <h2 class="text-[0.8125rem] font-semibold">{{ title }}</h2>
-      <p class="mt-0.75 text-[0.71875rem] text-on-surface-variant">
+      <h2 class="text-sm font-semibold">{{ title }}</h2>
+      <p class="mt-1 text-xs text-on-surface-variant">
         <template v-if="reviews.length > 0">
           {{ reviews.length }}
           {{ plural(reviews.length, 'repaso programado', 'repasos programados') }}
@@ -34,25 +34,25 @@ const title = computed(() => capitalize(formatWeekdayDayMonth(toDate(props.date)
       <li
         v-for="review in reviews"
         :key="review.pattern.id"
-        class="flex flex-col gap-1.75 border-t border-hairline py-2.75"
+        class="flex flex-col gap-2 border-t border-hairline py-3"
       >
-        <span class="flex min-w-0 items-center gap-1.75">
+        <span class="flex min-w-0 items-center gap-2">
           <TierChip :tier="review.pattern.tier" />
           <RouterLink
             :to="{ name: 'patterns.show', params: { pattern: review.pattern.slug } }"
-            class="-my-2 truncate py-2 text-[0.78125rem] font-semibold text-primary-accent hover:underline sm:my-0 sm:py-0"
+            class="-my-3 truncate py-3 text-xs/5 font-semibold text-primary-accent hover:underline sm:my-0 sm:py-0"
           >
             {{ review.pattern.pattern_name }}
           </RouterLink>
         </span>
         <span class="flex flex-wrap items-center gap-2">
           <MemoryStateBadge :state="review.state" />
-          <span class="tabular font-mono text-[0.71875rem] text-on-surface-variant">
+          <span class="tabular font-mono text-xs text-on-surface-variant">
             {{ reviewTime(review) }}
           </span>
           <span
             v-if="review.is_overdue"
-            class="rounded-sm bg-danger/12 px-1.5 py-0.5 text-[0.65625rem] font-semibold text-danger"
+            class="rounded-sm bg-danger/12 px-2 py-0.5 text-xs font-semibold text-danger"
           >
             Vencido
           </span>

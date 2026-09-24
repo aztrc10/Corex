@@ -61,7 +61,7 @@ function move(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5">
+  <div class="flex flex-col gap-2">
     <span v-if="label" :id="labelId" :class="hideLabel ? 'sr-only' : 'field-label'">{{
       label
     }}</span>
@@ -69,7 +69,7 @@ function move(event: KeyboardEvent, index: number) {
       role="radiogroup"
       :aria-labelledby="label ? labelId : undefined"
       :aria-invalid="error ? 'true' : undefined"
-      class="flex gap-1.5"
+      class="flex gap-2"
       :class="{ 'cursor-not-allowed opacity-60': disabled }"
     >
       <button
@@ -84,8 +84,8 @@ function move(event: KeyboardEvent, index: number) {
         class="focus-ring flex-1 rounded-md border text-center transition disabled:cursor-not-allowed"
         :class="[
           plain
-            ? 'px-4 py-3 text-xs sm:py-1.75'
-            : 'px-2 py-3 text-[0.6875rem] uppercase tracking-[0.06em] sm:py-2.5',
+            ? 'min-h-11 px-4 py-2 text-xs sm:min-h-0'
+            : 'min-h-11 px-2 py-2 text-micro uppercase tracking-[0.08em] sm:min-h-9',
           mono ? 'tabular font-mono text-xs normal-case tracking-normal' : '',
           modelValue === option.value
             ? 'border-primary bg-primary/10 font-semibold text-primary-accent'
@@ -100,7 +100,7 @@ function move(event: KeyboardEvent, index: number) {
       </button>
     </div>
     <p v-if="error" class="text-xs text-danger">{{ error }}</p>
-    <p v-else-if="hint" class="text-[0.65rem] leading-relaxed text-on-surface-variant">
+    <p v-else-if="hint" class="text-xs leading-relaxed text-on-surface-variant">
       {{ hint }}
     </p>
   </div>

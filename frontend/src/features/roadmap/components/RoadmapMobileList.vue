@@ -32,15 +32,15 @@ const nextTier = computed(() => {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-[0.625rem] border border-hairline bg-surface">
+  <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
     <RoadmapTierTabs
       :tiers="tiers"
       :model-value="tier"
       @update:model-value="$emit('update:tier', $event)"
     />
 
-    <div class="flex items-baseline gap-2.25 px-5 pt-3.75 pb-2.25">
-      <h2 class="text-[0.9375rem] font-bold tracking-tight">Tier {{ tier }}</h2>
+    <div class="flex items-baseline gap-2 px-5 pt-4 pb-2">
+      <h2 class="text-base font-bold tracking-tight">Tier {{ tier }}</h2>
       <span class="text-xs text-on-surface-variant">{{ tierNote(tier ?? 0) }}</span>
     </div>
 
@@ -54,7 +54,7 @@ const nextTier = computed(() => {
       @pick="$emit('pick', node.id)"
     />
 
-    <div v-if="rows.length === 0" class="flex flex-col items-center gap-2.5 px-8 py-13 text-center">
+    <div v-if="rows.length === 0" class="flex flex-col items-center gap-3 px-8 py-13 text-center">
       <i class="bi bi-search text-base text-on-surface-variant" aria-hidden="true" />
       <p class="text-sm text-on-surface-variant">
         Ningún patrón de este tier coincide con el filtro.
@@ -67,7 +67,7 @@ const nextTier = computed(() => {
     <button
       v-if="nextTier"
       type="button"
-      class="focus-ring flex min-h-15 w-full items-center justify-between gap-3 border-t border-hairline px-5 py-4.5 text-left text-[0.8125rem] text-on-surface-variant transition-colors duration-200 ease-out active:bg-surface-2"
+      class="focus-ring flex min-h-15 w-full items-center justify-between gap-3 border-t border-hairline px-5 py-4 text-left text-ui text-on-surface-variant transition-colors duration-200 ease-out active:bg-surface-2"
       @click="$emit('update:tier', nextTier.tier)"
     >
       Siguiente: Tier {{ nextTier.tier }} · {{ tierNote(nextTier.tier) }}

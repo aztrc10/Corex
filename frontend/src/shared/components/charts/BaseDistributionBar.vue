@@ -38,11 +38,11 @@ function color(_: Row, index: number): string {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3.5" :class="fill ? 'h-full' : ''">
+  <div class="flex flex-col gap-4" :class="fill ? 'h-full' : ''">
     <div
       role="img"
       :aria-label="label"
-      class="vis-chart vis-chart-segmented h-2.5 overflow-hidden rounded-[3px] bg-on-surface/10"
+      class="vis-chart vis-chart-segmented h-2.5 overflow-hidden rounded-xs bg-on-surface/10"
     >
       <VisXYContainer
         v-if="total > 0"
@@ -64,13 +64,13 @@ function color(_: Row, index: number): string {
     </div>
 
     <ul
-      class="grid gap-x-4.5 gap-y-2.5"
+      class="grid gap-x-5 gap-y-3"
       :class="[columns === 2 ? 'grid-cols-2' : 'grid-cols-1', fill ? 'flex-1 content-between' : '']"
     >
       <li v-for="segment in segments" :key="segment.key" class="flex items-center gap-2 text-xs">
         <span class="h-2 w-2 shrink-0 rounded-xs" :style="{ background: segment.color }" />
         <span class="text-on-surface-variant">{{ segment.label }}</span>
-        <span class="tabular ml-auto font-mono font-bold">{{ segment.value }}</span>
+        <span class="tabular ml-auto font-mono font-semibold">{{ segment.value }}</span>
       </li>
     </ul>
   </div>

@@ -25,7 +25,7 @@ function counterFor(tier: BoardColumn): string {
       type="button"
       role="tab"
       :aria-selected="modelValue === tier.tier"
-      class="focus-ring flex min-h-12 min-w-21 shrink-0 flex-col items-start justify-center gap-1.75 rounded-[0.625rem] border px-3.25 py-2.25 transition-[color,background-color,border-color] duration-200 ease-out"
+      class="focus-ring flex min-h-12 min-w-21 shrink-0 flex-col items-start justify-center gap-2 rounded-lg border px-3 py-2 transition-[color,background-color,border-color] duration-200 ease-out"
       :class="
         modelValue === tier.tier
           ? 'border-primary bg-primary/9 text-primary'
@@ -33,9 +33,9 @@ function counterFor(tier: BoardColumn): string {
       "
       @click="$emit('update:modelValue', tier.tier)"
     >
-      <span class="flex items-center gap-1.75">
-        <span class="font-mono text-xs font-bold tracking-[0.02em]">T{{ tier.tier }}</span>
-        <span class="tabular font-mono text-[0.625rem] opacity-70">{{ counterFor(tier) }}</span>
+      <span class="flex items-center gap-2">
+        <span class="font-mono text-xs font-semibold tracking-[0.02em]">T{{ tier.tier }}</span>
+        <span class="tabular font-mono text-micro opacity-70">{{ counterFor(tier) }}</span>
       </span>
       <RoadmapMeter class="w-full" :value="tier.progress" :active="modelValue === tier.tier" />
     </button>

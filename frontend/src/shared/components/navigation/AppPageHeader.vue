@@ -20,7 +20,7 @@ withDefaults(
 <template>
   <div class="flex flex-col gap-4">
     <nav v-if="breadcrumbs.length > 1" aria-label="Ruta de navegación">
-      <ol class="flex flex-wrap items-center gap-2 text-[0.6875rem] text-on-surface-variant">
+      <ol class="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
         <li
           v-for="(item, index) in breadcrumbs"
           :key="`${item.label}-${index}`"
@@ -46,7 +46,7 @@ withDefaults(
           </span>
           <i
             v-if="index < breadcrumbs.length - 1"
-            class="bi bi-chevron-right text-[0.5rem]"
+            class="bi bi-chevron-right text-micro"
             aria-hidden="true"
           />
         </li>
@@ -58,12 +58,12 @@ withDefaults(
         <h1 class="text-xl font-bold tracking-tight">{{ title }}</h1>
         <p
           v-if="subtitle || $slots.subtitle"
-          class="mt-1.5 flex flex-wrap items-center gap-2.5 text-[0.8125rem] text-on-surface-variant"
+          class="mt-2 flex flex-wrap items-center gap-3 text-ui text-on-surface-variant"
         >
           <slot name="subtitle">{{ subtitle }}</slot>
         </p>
       </div>
-      <div v-if="$slots.actions" class="flex items-center gap-2.5">
+      <div v-if="$slots.actions" class="flex items-center gap-3">
         <slot name="actions" />
       </div>
     </div>

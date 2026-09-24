@@ -23,17 +23,15 @@ const segments = computed<DistributionSegment[]>(() =>
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-3.5 rounded-[0.625rem] border border-hairline bg-surface px-4.5 py-4"
-  >
+  <section class="flex flex-col gap-4 rounded-lg border border-hairline bg-surface px-4 py-4">
     <header class="flex items-baseline justify-between gap-3">
-      <h2 class="text-[0.84375rem] font-semibold">Distribución de resultados</h2>
-      <span class="text-[0.71875rem] text-on-surface-variant">
+      <h2 class="text-sm font-semibold">Distribución de resultados</h2>
+      <span class="text-xs text-on-surface-variant">
         <span class="tabular font-mono text-on-surface">{{ attempts.total }}</span>
         {{ attempts.total === 1 ? 'intento' : 'intentos' }}
       </span>
     </header>
-    <p class="text-[0.78125rem] leading-relaxed text-on-surface-variant">
+    <p class="text-xs leading-relaxed text-on-surface-variant">
       Cómo te fue en cada intento de este patrón, desde el primero.
     </p>
     <BaseDistributionBar

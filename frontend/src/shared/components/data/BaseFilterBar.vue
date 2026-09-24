@@ -34,12 +34,12 @@ const open = ref(false)
 
     <div :id="id" :class="collapsible && !open ? 'max-md:hidden' : ''">
       <div
-        class="flex flex-wrap items-end gap-3 rounded-lg border border-hairline bg-surface px-4 py-3.5"
+        class="flex flex-wrap items-end gap-3 rounded-lg border border-hairline bg-surface px-4 py-4"
       >
         <slot />
         <p
           v-if="$slots.meta"
-          class="self-center text-[0.6875rem] text-on-surface-variant max-sm:w-full sm:ml-auto"
+          class="self-center text-xs text-on-surface-variant max-sm:w-full sm:ml-auto"
         >
           <slot name="meta" />
         </p>

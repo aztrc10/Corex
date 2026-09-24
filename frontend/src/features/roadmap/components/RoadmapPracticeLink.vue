@@ -10,8 +10,8 @@ withDefaults(defineProps<{ slug: string; name: string; dense?: boolean }>(), { d
     class="focus-ring inline-flex w-full items-center justify-center gap-2 border border-white/10 bg-primary font-medium text-on-primary transition-colors duration-200 ease-out hover:bg-primary-hover active:bg-primary-active"
     :class="
       dense
-        ? 'min-h-9 rounded-md px-4 py-2 text-[0.8125rem]'
-        : 'min-h-12.5 rounded-xl px-4 py-3 text-[0.9375rem] font-semibold'
+        ? 'min-h-9 rounded-md px-4 py-2 text-ui'
+        : 'min-h-12 rounded-md px-4 py-3 text-base font-semibold'
     "
   >
     {{ dense ? 'Practicar' : 'Practicar ahora' }}

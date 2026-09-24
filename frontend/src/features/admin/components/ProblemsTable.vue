@@ -34,7 +34,7 @@ const columns = computed<TableColumn[]>(() => [
   >
     <template #cell-problem_name="{ row }">
       <span class="block truncate font-semibold">{{ row.problem_name }}</span>
-      <span class="mt-1 block truncate font-mono text-[0.65rem] text-on-surface-variant">
+      <span class="mt-1 block truncate font-mono text-xs text-on-surface-variant">
         {{ row.slug }}
       </span>
     </template>
@@ -45,7 +45,7 @@ const columns = computed<TableColumn[]>(() => [
     </template>
 
     <template #cell-patterns="{ row }">
-      <span v-if="row.patterns?.length" class="flex flex-wrap gap-1.5">
+      <span v-if="row.patterns?.length" class="flex flex-wrap gap-2">
         <BaseBadge v-for="linked in row.patterns" :key="linked.id" mono>
           T{{ linked.tier }}
         </BaseBadge>
@@ -62,9 +62,9 @@ const columns = computed<TableColumn[]>(() => [
         :href="row.url"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex max-w-full items-center gap-1.5 text-xs text-primary transition hover:underline"
+        class="inline-flex max-w-full items-center gap-2 text-xs text-primary transition hover:underline"
       >
-        <i class="bi bi-box-arrow-up-right shrink-0 text-[0.625rem]" aria-hidden="true" />
+        <i class="bi bi-box-arrow-up-right shrink-0 text-micro" aria-hidden="true" />
         <span class="truncate">{{ toDisplayUrl(row.url) }}</span>
       </a>
       <span v-else class="text-on-surface-variant">—</span>

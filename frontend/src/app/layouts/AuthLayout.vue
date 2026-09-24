@@ -22,7 +22,7 @@ const route = useRoute()
             >
           </span>
         </RouterLink>
-        <nav class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <nav class="flex shrink-0 items-center gap-2 sm:gap-2">
           <RouterLink
             v-for="link in [
               { name: 'login', label: 'Iniciar sesión' },
@@ -30,7 +30,7 @@ const route = useRoute()
             ]"
             :key="link.name"
             :to="{ name: link.name }"
-            class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors sm:px-3.5"
+            class="rounded-md px-3 py-1 text-xs font-medium transition-colors sm:px-4"
             :class="
               route.name === link.name
                 ? 'bg-primary text-on-primary shadow-[0_1px_2px_rgba(0,102,254,0.2)] dark:shadow-[0_0_15px_rgba(0,102,254,0.4)]'
@@ -54,7 +54,7 @@ const route = useRoute()
     <!-- Footer -->
     <footer class="relative z-10 w-full border-t border-hairline bg-canvas/90 py-3">
       <div
-        class="flex w-full items-center justify-end px-6 text-[10px] text-on-surface-variant md:px-10"
+        class="flex w-full items-center justify-end px-6 text-micro text-on-surface-variant md:px-10"
       >
         <span>© 2026 Corex</span>
       </div>

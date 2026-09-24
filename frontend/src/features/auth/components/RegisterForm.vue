@@ -75,7 +75,7 @@ async function submit() {
       class="mb-4 inline-block h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)]"
     />
 
-    <div class="mb-6 flex flex-col gap-1.5">
+    <div class="mb-6 flex flex-col gap-2">
       <h1 class="text-3xl font-semibold tracking-tight text-on-surface">Crear cuenta</h1>
       <p class="text-sm text-on-surface-variant">
         Vence la <span class="font-medium text-on-surface">curva del olvido</span> y monitorea tu
@@ -91,7 +91,7 @@ async function submit() {
     <AlertMessage v-if="store.error" :message="store.error" variant="danger" class="mb-4" />
 
     <form class="flex flex-col gap-4" @submit.prevent="submit">
-      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <BaseInput
           id="name"
           v-model="form.name"
@@ -132,7 +132,7 @@ async function submit() {
         @update:model-value="clearFieldError('email')"
       />
 
-      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <BaseInput
           id="password"
           v-model="form.password"
@@ -163,7 +163,7 @@ async function submit() {
         />
       </div>
 
-      <div class="pt-1.5">
+      <div class="pt-2">
         <BaseButton
           type="submit"
           variant="primary"

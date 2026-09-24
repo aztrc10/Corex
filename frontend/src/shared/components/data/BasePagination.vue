@@ -35,21 +35,21 @@ function go(page: number) {
 
 <template>
   <div class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
-    <p v-if="hasRange" class="text-[0.6875rem] text-on-surface-variant">
+    <p v-if="hasRange" class="text-xs text-on-surface-variant">
       Mostrando <span class="tabular font-mono">{{ from }}–{{ to }}</span> de
       <span class="tabular font-mono">{{ total }}</span> {{ itemLabel }}
     </p>
     <span v-else />
 
-    <nav v-if="lastPage > 1" aria-label="Paginación" class="flex items-center gap-1.5">
+    <nav v-if="lastPage > 1" aria-label="Paginación" class="flex items-center gap-2">
       <button
         type="button"
         aria-label="Página anterior"
         :disabled="currentPage <= 1"
-        class="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
+        class="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
         @click="go(currentPage - 1)"
       >
-        <i class="bi bi-chevron-left text-[0.625rem]" aria-hidden="true" />
+        <i class="bi bi-chevron-left text-micro" aria-hidden="true" />
       </button>
 
       <button
@@ -58,7 +58,7 @@ function go(page: number) {
         type="button"
         :aria-label="`Página ${page}`"
         :aria-current="page === currentPage ? 'page' : undefined"
-        class="focus-ring tabular inline-flex h-10 min-w-10 items-center justify-center rounded-md px-1.5 font-mono text-[0.6875rem] transition sm:h-7 sm:min-w-7"
+        class="focus-ring tabular inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 font-mono text-xs transition sm:h-7 sm:min-w-7"
         :class="
           page === currentPage
             ? 'border border-transparent bg-primary font-semibold text-on-primary'
@@ -73,10 +73,10 @@ function go(page: number) {
         type="button"
         aria-label="Página siguiente"
         :disabled="currentPage >= lastPage"
-        class="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
+        class="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
         @click="go(currentPage + 1)"
       >
-        <i class="bi bi-chevron-right text-[0.625rem]" aria-hidden="true" />
+        <i class="bi bi-chevron-right text-micro" aria-hidden="true" />
       </button>
     </nav>
   </div>

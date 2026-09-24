@@ -14,14 +14,14 @@ const TABS = [
 <template>
   <nav
     aria-label="Secciones del patrón"
-    class="flex h-11 w-full overflow-hidden rounded-[0.4375rem] border border-hairline bg-surface sm:inline-flex sm:h-8.5 sm:w-auto"
+    class="flex w-full overflow-hidden rounded-md border border-hairline bg-surface sm:inline-flex sm:h-9 sm:w-auto"
   >
     <RouterLink
       v-for="(tab, index) in TABS"
       :key="tab.name"
       :to="{ name: tab.name, params: { pattern } }"
       :aria-current="route.name === tab.name ? 'page' : undefined"
-      class="inline-flex flex-1 items-center justify-center px-3.75 text-[0.8125rem] transition sm:flex-none"
+      class="inline-flex min-h-11 flex-1 items-center justify-center px-4 text-ui transition sm:min-h-0 sm:flex-none"
       :class="[
         index > 0 ? 'border-l border-hairline' : '',
         route.name === tab.name
