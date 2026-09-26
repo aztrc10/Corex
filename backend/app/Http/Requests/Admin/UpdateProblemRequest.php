@@ -22,7 +22,7 @@ class UpdateProblemRequest extends FormRequest
     {
         return [
             'problem_name' => ['sometimes', 'required', 'string', 'max:150'],
-            'url' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'url' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
             'difficulty' => ['sometimes', 'nullable', 'in:easy,medium,hard'],
         ];

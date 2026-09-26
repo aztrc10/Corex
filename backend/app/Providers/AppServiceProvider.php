@@ -3,11 +3,18 @@
 namespace App\Providers;
 
 use App\Exceptions\Problem;
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,36 +33,97 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by((string) optional($request->user())->id ?: $request->ip());
         });
 
+        // The account budget must not depend on the caller's IP, or rotating addresses resets it.
         RateLimiter::for('auth-login', function (Request $request) {
-            $key = sprintf('auth-login:%s|%s', $request->input('email'), $request->ip());
+            $email = mb_strtolower(trim((string) $request->input('email')));
+            $tooMany = fn (Request $request, array $headers) => $this->tooManyAttempts('Demasiados intentos de inicio de sesión. Intenta de nuevo más tarde.', $headers);
 
-            return Limit::perMinute(5)
-                ->by($key)
-                ->response(function () {
-                    return Problem::response(
-                        'rate-limit-exceeded',
-                        'Demasiadas solicitudes',
-                        Response::HTTP_TOO_MANY_REQUESTS,
-                        'Demasiados intentos de inicio de sesión. Intenta de nuevo en un minuto.',
-                        ['retry_after' => 60],
-                        ['Retry-After' => '60'],
-                    );
-                });
+            return [
+                Limit::perMinute(5)->by('auth-login-account:'.$email)->response($tooMany),
+                Limit::perMinute(20)->by('auth-login-ip:'.$request->ip())->response($tooMany),
+            ];
         });
 
         RateLimiter::for('auth-register', function (Request $request) {
-            return Limit::perMinute(3)
-                ->by($request->ip())
-                ->response(function () {
-                    return Problem::response(
-                        'rate-limit-exceeded',
-                        'Demasiadas solicitudes',
-                        Response::HTTP_TOO_MANY_REQUESTS,
-                        'Demasiados intentos de registro. Intenta de nuevo en un minuto.',
-                        ['retry_after' => 60],
-                        ['Retry-After' => '60'],
-                    );
-                });
+            $tooMany = fn (Request $request, array $headers) => $this->tooManyAttempts('Demasiados intentos de registro. Intenta de nuevo más tarde.', $headers);
+
+            return [
+                Limit::perMinute(3)->by('auth-register-minute:'.$request->ip())->response($tooMany),
+                Limit::perHour(20)->by('auth-register-hour:'.$request->ip())->response($tooMany),
+            ];
         });
+        // Email-driven recovery (verification resend, forgot password): per IP and per mailbox.
+        RateLimiter::for('auth-recovery', function (Request $request) {
+            $email = mb_strtolower(trim((string) $request->input('email')));
+            $tooMany = fn (Request $request, array $headers) => $this->tooManyAttempts('Demasiadas solicitudes de correo. Intenta de nuevo más tarde.', $headers);
+
+            return [
+                Limit::perMinute(3)->by('auth-recovery-ip:'.$request->ip())->response($tooMany),
+                Limit::perHour(5)->by('auth-recovery-email:'.$email)->response($tooMany),
+            ];
+        });
+
+        Password::defaults(fn () => Password::min(8)->max(255));
+
+        $this->configureAuthEmails();
+    }
+
+    /**
+     * Emailed links point at the SPA, which calls the API with their parameters. The verification
+     * signature is relative so it holds whether the API is reached through the Vite proxy or a
+     * production domain.
+     */
+    private function configureAuthEmails(): void
+    {
+        VerifyEmail::createUrlUsing(function (User $user): string {
+            $signed = URL::temporarySignedRoute(
+                'verification.verify',
+                now()->addMinutes((int) config('auth.verification.expire', 60)),
+                ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())],
+                absolute: false,
+            );
+            parse_str((string) parse_url($signed, PHP_URL_QUERY), $query);
+
+            return rtrim((string) config('app.frontend_url'), '/').'/auth/verify-email?'.http_build_query([
+                'id' => $user->getKey(),
+                'hash' => sha1($user->getEmailForVerification()),
+                'expires' => $query['expires'] ?? null,
+                'signature' => $query['signature'] ?? null,
+            ]);
+        });
+
+        VerifyEmail::toMailUsing(fn (User $user, string $url): MailMessage => (new MailMessage)
+            ->subject('Confirma tu correo en Corex')
+            ->greeting('¡Hola, '.$user->name.'!')
+            ->line('Confirma tu correo para activar tu cuenta de Corex.')
+            ->action('Confirmar correo', $url)
+            ->line('El enlace vence en '.config('auth.verification.expire', 60).' minutos. Si no creaste esta cuenta, ignora este correo.'));
+
+        $resetUrl = fn (User $user, string $token): string => rtrim((string) config('app.frontend_url'), '/')
+            .'/auth/reset-password?'.http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()]);
+
+        ResetPassword::createUrlUsing($resetUrl);
+
+        ResetPassword::toMailUsing(fn (User $user, string $token): MailMessage => (new MailMessage)
+            ->subject('Restablece tu contraseña de Corex')
+            ->greeting('¡Hola, '.$user->name.'!')
+            ->line('Recibimos una solicitud para restablecer la contraseña de tu cuenta.')
+            ->action('Restablecer contraseña', $resetUrl($user, $token))
+            ->line('El enlace vence en '.config('auth.passwords.users.expire', 60).' minutos. Si no lo pediste, ignora este correo.'));
+    }
+
+    /**
+     * @param  array<string, string|int>  $headers  Rate-limit headers from the limiter, including Retry-After.
+     */
+    private function tooManyAttempts(string $detail, array $headers): JsonResponse
+    {
+        return Problem::response(
+            'rate-limit-exceeded',
+            'Demasiadas solicitudes',
+            Response::HTTP_TOO_MANY_REQUESTS,
+            $detail,
+            ['retry_after' => (int) ($headers['Retry-After'] ?? 60)],
+            $headers,
+        );
     }
 }

@@ -197,6 +197,14 @@ it('validates the report payload', function (): void {
         'pattern_id' => $pattern->id,
         'result' => 'cheated',
     ])->assertStatus(422)->assertJsonValidationErrors(['result']);
+
+    $this->actingAs($user2)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+        'review_duration' => 60_000_000,
+    ])->assertStatus(422)->assertJsonValidationErrors(['review_duration']);
+    Http::assertNothingSent();
 });
 
 it('rejects a problem that does not belong to the pattern', function (): void {
@@ -252,6 +260,57 @@ it('returns 503 and saves nothing when the FSRS service fails', function (): voi
     $this->assertDatabaseCount('reports', 0);
     $this->assertDatabaseCount('pattern_states', 0);
 });
+
+it('refuses to send the FSRS secret over plain http outside loopback or without a secret', function (array $config): void {
+    config($config);
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern, $problem] = reportFixtures();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])
+        ->assertStatus(503)
+        ->assertJsonPath('type', 'https://corex.app/problems/fsrs-unavailable');
+
+    Http::assertNothingSent();
+    $this->assertDatabaseCount('reports', 0);
+})->with([
+    'plain http to a remote host' => [['services.fsrs.url' => 'http://fsrs.internal:8001']],
+    'missing shared secret' => [['services.fsrs.secret' => '']],
+]);
+
+it('sends the FSRS review over https to a remote host', function (): void {
+    config(['services.fsrs.url' => 'https://fsrs.internal']);
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern, $problem] = reportFixtures();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertStatus(201);
+});
+
+it('fails closed with 503 when the FSRS service answers outside its contract', function (array $body): void {
+    Http::fake(['*/review' => Http::response($body)]);
+    [$user, $pattern, $problem] = reportFixtures();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])
+        ->assertStatus(503)
+        ->assertHeader('Content-Type', 'application/problem+json');
+
+    $this->assertDatabaseCount('reports', 0);
+    $this->assertDatabaseCount('pattern_states', 0);
+})->with([
+    'unknown state' => fn (): array => fsrsResponse(['state' => 'suspended']),
+    'missing stability' => fn (): array => array_diff_key(fsrsResponse(), ['stability' => true]),
+]);
 
 it('renders the message date in Mexico time without changing the returned UTC date', function (): void {
     // Freeze "now" well before the due date so the message uses an absolute date, not "en X días".

@@ -9,6 +9,7 @@ use App\Http\Resources\PatternStateResource;
 use App\Http\Resources\ReportResource;
 use App\Models\PatternState;
 use App\Models\Report;
+use App\Models\User;
 use App\Services\Fsrs\FsrsClient;
 use App\Services\Fsrs\FsrsReviewData;
 use App\Services\Fsrs\PatternStrength;
@@ -236,7 +237,7 @@ class ReportController extends Controller
 
         // Freeze only patterns already scheduled far out; near-due or overdue reviews run normally.
         if (ReviewCooldown::isActive($state?->next_review_due, $now)) {
-            $this->recordReport($data, $user->id);
+            $this->recordReport($data, $user);
 
             $date = $state->next_review_due->copy()->locale('es')->timezone(config('app.display_timezone'))->isoFormat('LL');
             $remainingHours = ReviewCooldown::remainingHours($state->next_review_due, $now);
@@ -268,10 +269,10 @@ class ReportController extends Controller
         ));
 
         $patternState = DB::transaction(function () use ($data, $user, $result) {
-            $this->recordReport($data, $user->id);
+            $this->recordReport($data, $user);
 
-            return PatternState::updateOrCreate(
-                ['user_id' => $user->id, 'pattern_id' => $data['pattern_id']],
+            return $user->patternStates()->updateOrCreate(
+                ['pattern_id' => $data['pattern_id']],
                 [
                     'state' => $result->state,
                     'step' => $result->step,
@@ -305,10 +306,9 @@ class ReportController extends Controller
     /**
      * @param  array<string, mixed>  $data
      */
-    private function recordReport(array $data, int $userId): void
+    private function recordReport(array $data, User $user): void
     {
-        Report::create([
-            'user_id' => $userId,
+        $user->reports()->create([
             'problem_id' => $data['problem_id'],
             'pattern_id' => $data['pattern_id'],
             'result' => $data['result'],

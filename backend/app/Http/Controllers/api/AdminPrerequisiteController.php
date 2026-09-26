@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StorePrerequisiteRequest;
 use App\Http\Requests\Admin\UpdatePrerequisiteRequest;
 use App\Http\Resources\PatternResource;
 use App\Models\Pattern;
+use App\Services\Catalog\PrerequisiteGraph;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
@@ -16,7 +17,6 @@ use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 
 #[Group('Admin · Prerequisites', 'Prerequisitos entre patrones (aristas del roadmap). Requiere rol admin activo.')]
 class AdminPrerequisiteController extends Controller
@@ -97,7 +97,7 @@ class AdminPrerequisiteController extends Controller
             'detail' => 'Revisa los datos enviados e inténtalo de nuevo.', 'errors' => ['prerequisite_pattern_id' => ['Eso crearía un ciclo de prerequisitos.']],
         ], 'Error de validación')]
     )]
-    public function store(StorePrerequisiteRequest $request, string $pattern): JsonResponse
+    public function store(StorePrerequisiteRequest $request, string $pattern, PrerequisiteGraph $graph): JsonResponse
     {
         $model = $this->resolvePattern($pattern);
 
@@ -108,7 +108,7 @@ class AdminPrerequisiteController extends Controller
         $this->authorize('updatePattern', $model);
 
         $prerequisiteId = (int) $request->validated()['prerequisite_pattern_id'];
-        $model->prerequisites()->syncWithoutDetaching($prerequisiteId);
+        $graph->writeWithoutCycle($model->id, $prerequisiteId, fn () => $model->prerequisites()->syncWithoutDetaching($prerequisiteId));
 
         return (new PatternResource(Pattern::find($prerequisiteId)))
             ->additional([
@@ -150,7 +150,7 @@ class AdminPrerequisiteController extends Controller
             'detail' => 'Revisa los datos enviados e inténtalo de nuevo.', 'errors' => ['prerequisite_pattern_id' => ['Eso crearía un ciclo de prerequisitos.']],
         ], 'Error de validación')]
     )]
-    public function update(UpdatePrerequisiteRequest $request, string $pattern, string $prerequisite): JsonResponse
+    public function update(UpdatePrerequisiteRequest $request, string $pattern, string $prerequisite, PrerequisiteGraph $graph): JsonResponse
     {
         $model = $this->resolvePattern($pattern);
         $current = $this->resolvePattern($prerequisite);
@@ -167,7 +167,7 @@ class AdminPrerequisiteController extends Controller
 
         $newId = (int) $request->validated()['prerequisite_pattern_id'];
 
-        DB::transaction(function () use ($model, $current, $newId): void {
+        $graph->writeWithoutCycle($model->id, $newId, function () use ($model, $current, $newId): void {
             $model->prerequisites()->detach($current->id);
             $model->prerequisites()->syncWithoutDetaching($newId);
         });
