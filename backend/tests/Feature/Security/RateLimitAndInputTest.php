@@ -29,6 +29,39 @@ it('throttles login after five attempts in a minute', function (): void {
         ->assertHeader('Content-Type', 'application/problem+json');
 });
 
+it('keeps the per-account login budget when the caller switches source IP', function (): void {
+    User::factory()->create(['email' => 'victim@example.com', 'password' => 'secret123']);
+    $payload = ['email' => 'victim@example.com', 'password' => 'wrong-password'];
+
+    for ($attempt = 1; $attempt <= 5; $attempt++) {
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
+            ->postJson('/api/auth/login', $payload)->assertStatus(401);
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+        ->postJson('/api/auth/login', $payload)
+        ->assertStatus(429)
+        ->assertJsonPath('type', 'https://corex.app/problems/rate-limit-exceeded');
+});
+
+it('counts differently cased emails against the same login budget', function (): void {
+    User::factory()->create(['email' => 'victim@example.com', 'password' => 'secret123']);
+
+    for ($attempt = 1; $attempt <= 5; $attempt++) {
+        $this->postJson('/api/auth/login', ['email' => 'victim@example.com', 'password' => 'wrong'])->assertStatus(401);
+    }
+
+    $this->postJson('/api/auth/login', ['email' => 'Victim@Example.com', 'password' => 'wrong'])->assertStatus(429);
+});
+
+it('throttles one IP that sprays login attempts across many accounts', function (): void {
+    for ($attempt = 1; $attempt <= 20; $attempt++) {
+        $this->postJson('/api/auth/login', ['email' => "user{$attempt}@example.com", 'password' => 'wrong'])->assertStatus(401);
+    }
+
+    $this->postJson('/api/auth/login', ['email' => 'user21@example.com', 'password' => 'wrong'])->assertStatus(429);
+});
+
 it('throttles register after three attempts in a minute', function (): void {
     for ($attempt = 1; $attempt <= 3; $attempt++) {
         $this->postJson('/api/auth/register', [
@@ -37,7 +70,7 @@ it('throttles register after three attempts in a minute', function (): void {
             'email' => "user{$attempt}@example.com",
             'password' => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertStatus(201);
+        ])->assertStatus(202);
     }
 
     $this->postJson('/api/auth/register', [
@@ -122,6 +155,33 @@ it('serves problem+json on a missing resource (404)', function (): void {
     $this->actingAs($admin)->getJson('/api/admin/patterns/999999')
         ->assertStatus(404)
         ->assertHeader('Content-Type', 'application/problem+json');
+});
+
+it('does not echo the request path or internals on an unmatched route', function (): void {
+    $this->getJson('/api/does-not-exist-probe')
+        ->assertStatus(404)
+        ->assertJsonPath('detail', 'El recurso solicitado no existe.');
+});
+
+it('sends anti-framing and hardening headers on API responses', function (): void {
+    $this->getJson('/api/ping')
+        ->assertOk()
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'")
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+});
+
+it('rejects problem URLs with a non-http scheme', function (): void {
+    $admin = User::factory()->admin()->create();
+    $pattern = Pattern::factory()->create();
+
+    $this->actingAs($admin)->postJson('/api/admin/problems', [
+        'problem_name' => 'Local File',
+        'url' => 'file:///etc/passwd',
+        'difficulty' => 'easy',
+        'pattern_ids' => [$pattern->id],
+    ])->assertStatus(422)->assertJsonValidationErrors(['url']);
 });
 
 it('serves problem+json on a validation error (422)', function (): void {

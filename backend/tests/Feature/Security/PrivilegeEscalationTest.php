@@ -21,7 +21,7 @@ it('ignores an injected role on register and always creates a regular user', fun
         'is_active' => false,
     ]);
 
-    $response->assertStatus(201)->assertJsonPath('data.role', 'user');
+    $response->assertStatus(202);
 
     $this->assertDatabaseHas('users', [
         'email' => 'sneaky@example.com',
