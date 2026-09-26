@@ -8,6 +8,7 @@ import type {
   PatternProgress,
   PatternReviewFilter,
 } from '@/features/patterns/types/patterns'
+import { segment } from '@/shared/utils/path'
 
 export interface PatternListParams {
   pattern_name?: string
@@ -22,10 +23,10 @@ export const list = (params: PatternListParams = {}) =>
 
 /** `pattern` is the id or the slug. */
 export const show = (pattern: Id) =>
-  apiClient.get<ApiResourceResponse<PatternDetail>>(`/user/patterns/${pattern}`)
+  apiClient.get<ApiResourceResponse<PatternDetail>>(`/user/patterns/${segment(pattern)}`)
 
 export const progress = (pattern: Id) =>
-  apiClient.get<ApiResourceResponse<PatternProgress>>(`/user/patterns/${pattern}/progress`)
+  apiClient.get<ApiResourceResponse<PatternProgress>>(`/user/patterns/${segment(pattern)}/progress`)
 
 /** Latest attempts first. */
 export const listAttempts = (patternId: number) =>

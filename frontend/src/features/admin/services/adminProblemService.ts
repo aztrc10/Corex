@@ -1,6 +1,7 @@
 import { apiClient } from '@/shared/services/apiClient'
 import type { ApiPaginatedResponse, ApiResourceResponse, Id } from 'types/api'
 import type { Difficulty, Problem, ProblemPayload } from '@/features/admin/types/admin'
+import { segment } from '@/shared/utils/path'
 
 export interface ProblemListParams {
   problem_name?: string
@@ -17,7 +18,7 @@ export const create = (payload: ProblemPayload) =>
   apiClient.post<ApiResourceResponse<Problem>>('/admin/problems', payload)
 
 export const update = (problem: Id, payload: ProblemPayload) =>
-  apiClient.patch<ApiResourceResponse<Problem>>(`/admin/problems/${problem}`, payload)
+  apiClient.patch<ApiResourceResponse<Problem>>(`/admin/problems/${segment(problem)}`, payload)
 
 export const remove = (problem: Id) =>
-  apiClient.delete<ApiResourceResponse<null>>(`/admin/problems/${problem}`)
+  apiClient.delete<ApiResourceResponse<null>>(`/admin/problems/${segment(problem)}`)
