@@ -26,6 +26,21 @@ const routes = [
         name: 'register',
         component: () => import('@/features/auth/pages/RegisterPage.vue'),
       },
+      {
+        path: 'forgot-password',
+        name: 'forgot-password',
+        component: () => import('@/features/auth/pages/ForgotPasswordPage.vue'),
+      },
+      {
+        path: 'reset-password',
+        name: 'reset-password',
+        component: () => import('@/features/auth/pages/ResetPasswordPage.vue'),
+      },
+      {
+        path: 'verify-email',
+        name: 'verify-email',
+        component: () => import('@/features/auth/pages/VerifyEmailPage.vue'),
+      },
     ],
   },
   {
@@ -86,6 +101,11 @@ const routes = [
         props: true,
         component: () => import('@/features/reports/pages/ReportDetailPage.vue'),
       },
+      {
+        path: 'account',
+        name: 'account',
+        component: () => import('@/features/auth/pages/AccountPage.vue'),
+      },
     ],
   },
   {
@@ -119,6 +139,11 @@ const routes = [
         name: 'admin.pattern.prerequisites',
         props: true,
         component: () => import('@/features/admin/pages/AdminPatternPrerequisitesPage.vue'),
+      },
+      {
+        path: 'account',
+        name: 'admin.account',
+        component: () => import('@/features/auth/pages/AccountPage.vue'),
       },
     ],
   },

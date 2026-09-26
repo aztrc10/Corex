@@ -48,7 +48,7 @@ const variants: Record<string, string> = {
     <i v-if="icon" :class="['bi', icon, 'mt-px shrink-0']" aria-hidden="true" />
     <span class="flex-1">
       <strong v-if="title" class="font-semibold">{{ title }}</strong>
-      <span v-if="title && message"> </span>
+      <template v-if="title && message">{{ ' ' }}</template>
       <slot>{{ message }}</slot>
     </span>
     <button

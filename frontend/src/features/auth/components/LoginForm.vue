@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { extractValidationErrors } from '@/shared/utils/http'
+import { extractValidationErrors, normalizeApiError } from '@/shared/utils/http'
 import { safeInternalRedirect } from '@/shared/utils/redirect'
 import BaseInput from '@/shared/components/ui/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
@@ -22,6 +22,9 @@ const form = reactive({
 
 const fieldErrors = ref<Record<string, string[]>>({})
 const notice = ref('')
+// The password was right but the email is not confirmed yet: offer to resend the link.
+const unverified = ref(false)
+const resending = ref(false)
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
@@ -57,11 +60,23 @@ function clearFieldError(field: string) {
 async function submit() {
   fieldErrors.value = {}
   notice.value = ''
+  unverified.value = false
   try {
     await store.login({ email: form.email, password: form.password, remember: form.remember })
     router.push(safeInternalRedirect(route.query.redirect) ?? { name: 'dashboard' })
   } catch (error) {
     fieldErrors.value = extractValidationErrors(error)
+    unverified.value = Boolean(normalizeApiError(error).type?.endsWith('/email-not-verified'))
+  }
+}
+
+async function resendVerification() {
+  resending.value = true
+  try {
+    showNotice(await store.resendVerification(form.email))
+    unverified.value = false
+  } finally {
+    resending.value = false
   }
 }
 </script>
@@ -82,6 +97,17 @@ async function submit() {
 
     <AlertMessage v-if="notice" :message="notice" variant="info" class="mb-4" />
     <AlertMessage v-if="store.error" :message="store.error" variant="danger" class="mb-4" />
+    <div v-if="unverified" class="mb-4">
+      <BaseButton
+        variant="ghost"
+        icon="bi-envelope"
+        block
+        :loading="resending"
+        @click="resendVerification"
+      >
+        Reenviar correo de confirmación
+      </BaseButton>
+    </div>
 
     <form class="flex flex-col gap-4" @submit.prevent="submit">
       <BaseInput
@@ -114,13 +140,12 @@ async function submit() {
 
       <div class="flex items-center justify-between">
         <BaseSwitch v-model="form.remember" label="Recordarme" :disabled="store.loading" />
-        <button
-          type="button"
+        <RouterLink
+          :to="{ name: 'forgot-password' }"
           class="-my-2 inline-flex min-h-11 items-center py-2 text-xs text-on-surface-variant underline-offset-2 transition-colors hover:text-primary hover:underline sm:my-0 sm:min-h-0 sm:py-0"
-          @click="showNotice('La recuperación de contraseña estará disponible próximamente.')"
         >
           ¿Olvidaste tu contraseña?
-        </button>
+        </RouterLink>
       </div>
 
       <div class="pt-2">

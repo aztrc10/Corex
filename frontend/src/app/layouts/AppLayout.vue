@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
+import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue'
 import AppBottomNav from '@/app/layouts/AppBottomNav.vue'
 import OnboardingTour from '@/features/onboarding/components/OnboardingTour.vue'
@@ -46,6 +47,7 @@ const userLinks = [
 
 const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
 const homeRoute = computed(() => homeRouteFor(auth.user?.role ?? null))
+const accountRoute = computed(() => ({ name: isAdmin.value ? 'admin.account' : 'account' }))
 
 // Nested views belong to the section of their parent resource.
 const NESTED_SECTION: Record<string, string> = {
@@ -99,6 +101,11 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
         <div class="flex items-center gap-3">
           <BaseBadge v-if="isAdmin" shape="pill" icon="bi-shield-lock">Admin</BaseBadge>
           <ThemeToggle />
+          <RouterLink :to="accountRoute" aria-label="Mi cuenta">
+            <BaseButton variant="ghost" size="sm" icon="bi-person-circle" icon-position="leading">
+              <span class="hidden sm:inline">Mi cuenta</span>
+            </BaseButton>
+          </RouterLink>
           <LogoutButton />
         </div>
       </div>

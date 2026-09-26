@@ -70,11 +70,13 @@ export function extractValidationErrors(error: unknown): ValidationErrors {
 
 /**
  * True when the API refused the session itself: an invalid/expired token (401)
- * or a deactivated account (403 `account-inactive`). Other failures — network,
+ * or a deactivated or unverified account (403 `account-inactive` / `email-not-verified`). Other failures — network,
  * 5xx, 429, a plain 403 — leave the session untouched.
  */
 export function isSessionRejected(error: unknown): boolean {
   const { status, type } = normalizeApiError(error)
 
-  return status === 401 || (status === 403 && Boolean(type?.endsWith('/account-inactive')))
+  const rejectedTypes = ['/account-inactive', '/email-not-verified']
+
+  return status === 401 || (status === 403 && rejectedTypes.some((suffix) => type?.endsWith(suffix)))
 }
