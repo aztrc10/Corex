@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Exceptions\Problem;
+use App\Http\Documentation\ProblemDocumentation;
 use App\Models\User;
+use Dedoc\Scramble\Scramble;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -35,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
 
         // The account budget must not depend on the caller's IP, or rotating addresses resets it.
         RateLimiter::for('auth-login', function (Request $request) {
-            $email = mb_strtolower(trim((string) $request->input('email')));
+            $email = $this->emailKey($request);
             $tooMany = fn (Request $request, array $headers) => $this->tooManyAttempts('Demasiados intentos de inicio de sesión. Intenta de nuevo más tarde.', $headers);
 
             return [
@@ -52,20 +54,40 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(20)->by('auth-register-hour:'.$request->ip())->response($tooMany),
             ];
         });
-        // Email-driven recovery (verification resend, forgot password): per IP and per mailbox.
-        RateLimiter::for('auth-recovery', function (Request $request) {
-            $email = mb_strtolower(trim((string) $request->input('email')));
+
+        // Requests that send an email (verification resend, forgot password): per IP and per mailbox.
+        RateLimiter::for('auth-mail', function (Request $request) {
+            $email = $this->emailKey($request);
             $tooMany = fn (Request $request, array $headers) => $this->tooManyAttempts('Demasiadas solicitudes de correo. Intenta de nuevo más tarde.', $headers);
 
             return [
-                Limit::perMinute(3)->by('auth-recovery-ip:'.$request->ip())->response($tooMany),
-                Limit::perHour(5)->by('auth-recovery-email:'.$email)->response($tooMany),
+                Limit::perMinute(3)->by('auth-mail-ip:'.$request->ip())->response($tooMany),
+                Limit::perHour(5)->by('auth-mail-email:'.$email)->response($tooMany),
             ];
+        });
+
+        // Redeeming a reset link has its own budget, so asking for links cannot lock the reset out.
+        RateLimiter::for('auth-reset', function (Request $request) {
+            $email = $this->emailKey($request);
+            $tooMany = fn (Request $request, array $headers) => $this->tooManyAttempts('Demasiados intentos de restablecer la contraseña. Intenta de nuevo más tarde.', $headers);
+
+            return [
+                Limit::perMinute(3)->by('auth-reset-ip:'.$request->ip())->response($tooMany),
+                Limit::perHour(5)->by('auth-reset-email:'.$email)->response($tooMany),
+            ];
+        });
+
+        RateLimiter::for('auth-password', function (Request $request) {
+            $tooMany = fn (Request $request, array $headers) => $this->tooManyAttempts('Demasiados intentos de cambiar la contraseña. Intenta de nuevo en un minuto.', $headers);
+
+            return Limit::perMinute(5)->by('auth-password:'.((string) optional($request->user())->id ?: $request->ip()))->response($tooMany);
         });
 
         Password::defaults(fn () => Password::min(8)->max(255));
 
         $this->configureAuthEmails();
+
+        Scramble::configure()->withDocumentTransformers(ProblemDocumentation::class);
     }
 
     /**
@@ -110,6 +132,17 @@ class AppServiceProvider extends ServiceProvider
             ->line('Recibimos una solicitud para restablecer la contraseña de tu cuenta.')
             ->action('Restablecer contraseña', $resetUrl($user, $token))
             ->line('El enlace vence en '.config('auth.passwords.users.expire', 60).' minutos. Si no lo pediste, ignora este correo.'));
+    }
+
+    /**
+     * Limiters run before the FormRequest, so a non-string `email` (an array or object) must not be
+     * cast to text here: it simply shares the empty key and is rejected by validation afterwards.
+     */
+    private function emailKey(Request $request): string
+    {
+        $email = $request->input('email');
+
+        return is_string($email) ? mb_strtolower(trim($email)) : '';
     }
 
     /**

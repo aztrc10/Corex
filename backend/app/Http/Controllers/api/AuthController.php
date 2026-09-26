@@ -6,6 +6,7 @@ use App\Exceptions\AccountInactiveException;
 use App\Exceptions\EmailNotVerifiedException;
 use App\Exceptions\InvalidCredentialsException;
 use App\Http\Controllers\Controller;
+use App\Http\Documentation\ProblemDocumentation;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
@@ -21,8 +22,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use stdClass;
 use Symfony\Component\HttpFoundation\Response;
 
 #[Group('Auth', 'Registro, inicio y cierre de sesión con tokens de Sanctum.')]
@@ -56,10 +59,11 @@ class AuthController extends Controller
     #[ScrambleResponse(
         status: 202,
         description: 'Solicitud aceptada; se envió un correo.',
+        type: ProblemDocumentation::EMPTY_ENVELOPE,
         examples: [new Example([
             'message' => 'Te enviamos un correo para confirmar tu cuenta.',
             'data' => null,
-            'meta' => [],
+            'meta' => new stdClass,
         ], 'Registro aceptado')]
     )]
     #[ScrambleResponse(
@@ -160,25 +164,22 @@ class AuthController extends Controller
     )]
     #[ScrambleResponse(
         status: 403,
-        description: 'La cuenta está desactivada; no se emite token.',
+        description: 'La cuenta está desactivada o su correo aún no está confirmado; no se emite token. Solo se responde tras la contraseña correcta.',
         mediaType: 'application/problem+json',
-        examples: [new Example([
-            'type' => 'https://corex.app/problems/account-inactive',
-            'title' => 'Cuenta desactivada',
-            'status' => 403,
-            'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
-        ], 'Cuenta desactivada')]
-    )]
-    #[ScrambleResponse(
-        status: 403,
-        description: 'El correo aún no está confirmado; no se emite token. Solo se responde tras la contraseña correcta.',
-        mediaType: 'application/problem+json',
-        examples: [new Example([
-            'type' => 'https://corex.app/problems/email-not-verified',
-            'title' => 'Correo sin confirmar',
-            'status' => 403,
-            'detail' => 'Confirma tu correo antes de continuar. Revisa tu bandeja de entrada.',
-        ], 'Correo sin confirmar')]
+        examples: [
+            new Example([
+                'type' => 'https://corex.app/problems/account-inactive',
+                'title' => 'Cuenta desactivada',
+                'status' => 403,
+                'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
+            ], 'Cuenta desactivada'),
+            new Example([
+                'type' => 'https://corex.app/problems/email-not-verified',
+                'title' => 'Correo sin confirmar',
+                'status' => 403,
+                'detail' => 'Confirma tu correo antes de continuar. Revisa tu bandeja de entrada.',
+            ], 'Correo sin confirmar'),
+        ]
     )]
     #[ScrambleResponse(
         status: 422,
@@ -209,42 +210,43 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $data = $request->validated();
-
-        $user = User::where('email', $data['email'])->first();
-
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
-            Log::warning('auth.login_failed', [
-                'email' => $data['email'],
-                'ip' => $request->ip(),
-            ]);
-
-            throw new InvalidCredentialsException;
-        }
-
-        if (! $user->isActive()) {
-            Log::warning('auth.login_inactive', [
-                'user_id' => $user->id,
-                'ip' => $request->ip(),
-            ]);
-
-            throw new AccountInactiveException;
-        }
-
-        if (! $user->hasVerifiedEmail()) {
-            throw new EmailNotVerifiedException;
-        }
-
-        $user->forceFill([
-            'last_login_at' => now(),
-        ])->save();
-
         $deviceName = $data['device_name'] ?? ($request->userAgent() ?: 'api-client');
         $remember = (bool) ($data['remember'] ?? false);
-
-        $user->tokens()->where('name', $deviceName)->delete();
-
         $expiresAt = $this->tokenExpiration($remember);
-        $token = $user->createToken($deviceName, ['*'], $expiresAt)->plainTextToken;
+
+        [$user, $token] = DB::transaction(function () use ($data, $request, $deviceName, $expiresAt): array {
+            $user = User::where('email', $data['email'])->lockForUpdate()->first();
+
+            if (! $user || ! Hash::check($data['password'], $user->password)) {
+                Log::warning('auth.login_failed', [
+                    'email' => $data['email'],
+                    'ip' => $request->ip(),
+                ]);
+
+                throw new InvalidCredentialsException;
+            }
+
+            if (! $user->isActive()) {
+                Log::warning('auth.login_inactive', [
+                    'user_id' => $user->id,
+                    'ip' => $request->ip(),
+                ]);
+
+                throw new AccountInactiveException;
+            }
+
+            if (! $user->hasVerifiedEmail()) {
+                throw new EmailNotVerifiedException;
+            }
+
+            $user->forceFill([
+                'last_login_at' => now(),
+            ])->save();
+
+            $user->tokens()->where('name', $deviceName)->delete();
+
+            return [$user, $user->createToken($deviceName, ['*'], $expiresAt)->plainTextToken];
+        });
 
         Log::info('auth.login_success', [
             'user_id' => $user->id,

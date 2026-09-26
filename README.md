@@ -208,6 +208,33 @@ cd frontend && npm run dev
 Start the backend **before** the frontend: the SPA restores the session before mounting, so a down
 backend renders a blank page (check the network tab, not the components).
 
+### Queue worker (auth emails)
+
+Password-reset links, verification resends and password-changed notices are queued on the
+`database` connection (`QUEUE_CONNECTION=database`) as encrypted jobs, and only a worker sends them.
+Without a worker the API still answers normally, but no email leaves.
+
+```bash
+cd backend && php artisan queue:work
+```
+
+- **Retries:** each job tries 3 times, waiting 60 s and then 300 s. An SMTP failure never turns a
+  password change into an HTTP error; it is retried by the worker.
+- **Deploys:** workers keep the old code in memory. Run `php artisan queue:restart` after every deploy
+  and let the process supervisor (systemd, Supervisor, Forge…) start them again.
+- **Failed jobs:** exhausted jobs land in `failed_jobs`. Watch them with `php artisan queue:failed`,
+  retry with `php artisan queue:retry <id|all>`, and discard with `php artisan queue:forget <id>`.
+  Payloads are encrypted with `APP_KEY`, so rotating the key strands the pending ones.
+- If the queue cannot store a request, `forgot-password` and `verification-notification` answer a
+  neutral `503 service-unavailable` for every address.
+
+**PostgreSQL tests.** Lock and concurrency tests live in `backend/tests/Postgres` and are skipped
+unless `DB_TEST_PGSQL_DATABASE` names a disposable database (they rebuild its schema on every test):
+
+```bash
+cd backend && DB_TEST_PGSQL_DATABASE=corex_testing php artisan test --compact tests/Postgres
+```
+
 **Health checks** (each failing one points at the broken layer):
 
 ```bash

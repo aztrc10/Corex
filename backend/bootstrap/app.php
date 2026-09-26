@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\Problem;
+use App\Exceptions\RequestNotPersistedException;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\SecurityHeaders;
 use App\Services\Fsrs\FsrsServiceException;
@@ -115,6 +116,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 'Servicio no disponible',
                 Response::HTTP_SERVICE_UNAVAILABLE,
                 'No pudimos registrar tu reporte en este momento. Inténtalo de nuevo en unos segundos.',
+            );
+        });
+
+        // An auth request could not be stored (mail queue or password transaction). The detail stays
+        // neutral: it never names the provider nor reveals whether the account exists.
+        $exceptions->render(function (RequestNotPersistedException $exception, Request $request) {
+            return Problem::response(
+                'service-unavailable',
+                'Servicio no disponible',
+                Response::HTTP_SERVICE_UNAVAILABLE,
+                'No pudimos procesar tu solicitud en este momento. Inténtalo de nuevo en unos minutos.',
             );
         });
     })->create();

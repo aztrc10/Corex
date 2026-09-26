@@ -1,8 +1,10 @@
 <?php
 
+use App\Jobs\Auth\SendPasswordResetLink;
 use App\Models\Pattern;
 use App\Models\Problem;
 use App\Models\User;
+use Illuminate\Support\Facades\Queue;
 
 /*
 |--------------------------------------------------------------------------
@@ -61,6 +63,53 @@ it('throttles one IP that sprays login attempts across many accounts', function 
 
     $this->postJson('/api/auth/login', ['email' => 'user21@example.com', 'password' => 'wrong'])->assertStatus(429);
 });
+
+it('rejects a non-string email on every limited auth endpoint with 422, not a server error', function (string $endpoint, mixed $email): void {
+    $this->postJson($endpoint, ['email' => $email, 'password' => 'secret123'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['email']);
+})->with([
+    'login' => '/api/auth/login',
+    'forgot password' => '/api/auth/forgot-password',
+    'resend verification' => '/api/auth/email/verification-notification',
+    'reset password' => '/api/auth/reset-password',
+])->with([
+    'array' => [['victim@example.com']],
+    'object' => [['address' => 'victim@example.com']],
+]);
+
+it('limits emails to five an hour per mailbox, whatever the source IP', function (): void {
+    Queue::fake([SendPasswordResetLink::class]);
+
+    for ($attempt = 1; $attempt <= 5; $attempt++) {
+        $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$attempt}"])
+            ->postJson('/api/auth/forgot-password', ['email' => 'victim@example.com'])->assertOk();
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+        ->postJson('/api/auth/forgot-password', ['email' => 'Victim@Example.com'])
+        ->assertStatus(429)
+        ->assertJsonPath('retry_after', 3600)
+        ->assertHeader('Retry-After', '3600');
+});
+
+it('keeps the email and reset budgets independent of each other', function (string $spent, string $other): void {
+    Queue::fake([SendPasswordResetLink::class]);
+    $payloads = [
+        '/api/auth/forgot-password' => ['email' => 'victim@example.com'],
+        '/api/auth/reset-password' => ['email' => 'victim@example.com', 'token' => str_repeat('a', 64), 'password' => 'brand-new-pass', 'password_confirmation' => 'brand-new-pass'],
+    ];
+
+    for ($attempt = 1; $attempt <= 3; $attempt++) {
+        $this->postJson($spent, $payloads[$spent])->assertStatus($spent === '/api/auth/forgot-password' ? 200 : 422);
+    }
+    $this->postJson($spent, $payloads[$spent])->assertStatus(429);
+
+    $this->postJson($other, $payloads[$other])->assertStatus($other === '/api/auth/forgot-password' ? 200 : 422);
+})->with([
+    'emails spent, reset still open' => ['/api/auth/forgot-password', '/api/auth/reset-password'],
+    'resets spent, emails still open' => ['/api/auth/reset-password', '/api/auth/forgot-password'],
+]);
 
 it('throttles register after three attempts in a minute', function (): void {
     for ($attempt = 1; $attempt <= 3; $attempt++) {

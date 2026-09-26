@@ -1,8 +1,12 @@
 <?php
 
+use App\Jobs\Auth\SendVerificationLink;
 use App\Models\User;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 
 function verificationPath(User $user, ?string $email = null, int $minutes = 60): string
@@ -49,6 +53,25 @@ it('is idempotent for an already verified account', function (): void {
     $this->getJson(verificationPath($user))->assertOk();
 });
 
+it('records the verification once: a repeated click keeps the date and fires no second event', function (): void {
+    $user = User::factory()->unverified()->create();
+    $path = verificationPath($user);
+    Event::fake([Verified::class]);
+
+    $this->getJson($path)->assertOk()->assertExactJson([
+        'message' => 'Tu correo quedó confirmado. Ya puedes iniciar sesión.',
+        'data' => null,
+        'meta' => [],
+    ]);
+    $verifiedAt = $user->fresh()->email_verified_at;
+
+    $this->travel(5)->minutes();
+    $this->getJson($path)->assertOk();
+
+    expect($user->fresh()->email_verified_at->equalTo($verifiedAt))->toBeTrue();
+    Event::assertDispatchedTimes(Verified::class, 1);
+});
+
 it('rejects a tampered, foreign or expired verification link with problem+json', function (string $case): void {
     $user = User::factory()->unverified()->create();
 
@@ -56,6 +79,7 @@ it('rejects a tampered, foreign or expired verification link with problem+json',
         'unsigned' => "/api/auth/email/verify/{$user->id}/".sha1($user->email),
         'foreign' => verificationPath($user, 'someone@else.com'),
         'expired' => verificationPath($user, minutes: 1),
+        'altered signature' => preg_replace_callback('/signature=([a-f0-9])/', fn (array $match): string => 'signature='.($match[1] === 'a' ? 'b' : 'a'), verificationPath($user)),
     };
 
     if ($case === 'expired') {
@@ -68,7 +92,7 @@ it('rejects a tampered, foreign or expired verification link with problem+json',
         ->assertHeader('Content-Type', 'application/problem+json');
 
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
-})->with(['unsigned', 'foreign', 'expired']);
+})->with(['unsigned', 'foreign', 'expired', 'altered signature']);
 
 /*
 |--------------------------------------------------------------------------
@@ -115,4 +139,16 @@ it('resends the verification email only to an existing unverified account, answe
     expect($responses->unique()->count())->toBe(1);
     Notification::assertSentTo($unverified, VerifyEmail::class);
     Notification::assertNotSentTo($verified, VerifyEmail::class);
+});
+
+it('queues the resend before looking up the account, identically for any address', function (): void {
+    Queue::fake([SendVerificationLink::class]);
+    User::factory()->unverified()->create(['email' => 'pending@example.com']);
+
+    $known = $this->postJson('/api/auth/email/verification-notification', ['email' => 'pending@example.com'])->assertStatus(202)->json();
+    $unknown = $this->postJson('/api/auth/email/verification-notification', ['email' => 'ghost@example.com'])->assertStatus(202)->json();
+
+    expect($known)->toBe($unknown);
+    Queue::assertPushed(SendVerificationLink::class, 2);
+    Queue::assertPushed(SendVerificationLink::class, fn (SendVerificationLink $job): bool => $job->email === 'ghost@example.com');
 });

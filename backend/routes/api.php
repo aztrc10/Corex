@@ -39,15 +39,15 @@ Route::prefix('/auth')->group(function () {
         ->name('verification.verify');
 
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
-        ->middleware('throttle:auth-recovery');
-        
-    Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:auth-recovery');
-    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:auth-recovery');
+        ->middleware('throttle:auth-mail');
+
+    Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:auth-mail');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:auth-reset');
 
     Route::middleware(['auth:sanctum', 'throttle:api-private'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me'])->middleware('role:user,admin');
-        Route::put('/password', [PasswordController::class, 'update'])->middleware('role:user,admin');
+        Route::put('/password', [PasswordController::class, 'update'])->middleware(['role:user,admin', 'throttle:auth-password']);
     });
 });
 

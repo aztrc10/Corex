@@ -20,6 +20,7 @@ class UpdatePasswordRequest extends FormRequest
         return [
             'current_password' => ['required', 'string', 'current_password:sanctum'],
             'password' => ['required', 'string', Password::defaults(), 'confirmed', 'different:current_password'],
+            'password_confirmation' => ['required', 'string'],
         ];
     }
 
@@ -33,6 +34,7 @@ class UpdatePasswordRequest extends FormRequest
             'password.max' => 'La nueva contraseña no puede superar los 255 caracteres.',
             'password.confirmed' => 'La confirmación de la contraseña no coincide.',
             'password.different' => 'La nueva contraseña debe ser distinta de la actual.',
+            'password_confirmation.required' => 'La confirmación de la contraseña es obligatoria.',
         ];
     }
 }
