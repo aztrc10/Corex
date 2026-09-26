@@ -5,6 +5,9 @@ use App\Http\Controllers\api\AdminPatternController;
 use App\Http\Controllers\api\AdminPrerequisiteController;
 use App\Http\Controllers\api\AdminProblemController;
 use App\Http\Controllers\api\AuthController;
+use App\Http\Controllers\api\EmailVerificationController;
+use App\Http\Controllers\api\PasswordController;
+use App\Http\Controllers\api\PasswordResetController;
 use App\Http\Controllers\api\ReportController;
 use App\Http\Controllers\api\RoadmapController;
 use App\Http\Controllers\api\UserOnboardingController;
@@ -31,9 +34,20 @@ Route::prefix('/auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
 
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed:relative', 'throttle:api-public'])
+        ->name('verification.verify');
+
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:auth-recovery');
+        
+    Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:auth-recovery');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:auth-recovery');
+
     Route::middleware(['auth:sanctum', 'throttle:api-private'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me'])->middleware('role:user,admin');
+        Route::put('/password', [PasswordController::class, 'update'])->middleware('role:user,admin');
     });
 });
 

@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\AccountAlreadyExistsNotification;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 
 /*
 |--------------------------------------------------------------------------
@@ -8,7 +11,9 @@ use App\Models\User;
 |--------------------------------------------------------------------------
 */
 
-it('registers a new user', function (): void {
+it('registers a new user without signing in and sends the verification email', function (): void {
+    Notification::fake();
+
     $response = $this->postJson('/api/auth/register', [
         'name' => 'Test User',
         'username' => 'testuser',
@@ -17,46 +22,43 @@ it('registers a new user', function (): void {
         'password_confirmation' => 'password123',
     ]);
 
-    $response->assertStatus(201)
-        ->assertJsonStructure([
-            'message',
-            'data' => ['id', 'name', 'username', 'email', 'role', 'last_login_at', 'created_at'],
-            'meta' => ['token', 'expires_at', 'expires_in_minutes'],
-        ])
-        ->assertJsonPath('data.email', 'test@example.com')
-        ->assertJsonPath('data.username', 'testuser')
-        ->assertJsonPath('data.role', 'user');
+    $response->assertStatus(202)
+        ->assertExactJson(['message' => 'Te enviamos un correo para confirmar tu cuenta.', 'data' => null, 'meta' => []]);
 
-    $this->assertDatabaseHas('users', ['email' => 'test@example.com', 'role' => 'user']);
+    $user = User::where('email', 'test@example.com')->firstOrFail();
+    expect($user->role)->toBe('user')
+        ->and($user->hasVerifiedEmail())->toBeFalse()
+        ->and($user->tokens()->count())->toBe(0);
+    Notification::assertSentTo($user, VerifyEmail::class);
 });
 
-it('rejects duplicate email on register', function (): void {
-    User::factory()->create(['email' => 'taken@example.com']);
+it('answers a registration for an existing email exactly like a new one and warns the owner', function (): void {
+    Notification::fake();
+    $owner = User::factory()->create(['email' => 'taken@example.com']);
+    $payload = ['name' => 'Another User', 'password' => 'password123', 'password_confirmation' => 'password123'];
 
-    $response = $this->postJson('/api/auth/register', [
-        'name' => 'Another User',
-        'email' => 'taken@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
-    ]);
+    $existing = $this->postJson('/api/auth/register', $payload + ['email' => 'taken@example.com', 'username' => 'freshuser']);
+    $fresh = $this->postJson('/api/auth/register', $payload + ['email' => 'new@example.com', 'username' => 'otheruser']);
 
-    $response->assertStatus(422)
-        ->assertJsonValidationErrors(['email']);
+    $existing->assertStatus(202);
+    expect($existing->json())->toBe($fresh->json());
+    $this->assertDatabaseMissing('users', ['username' => 'freshuser']);
+    Notification::assertSentTo($owner, AccountAlreadyExistsNotification::class);
+    Notification::assertNotSentTo($owner, VerifyEmail::class);
 });
 
-it('rejects duplicate username on register', function (): void {
+it('rejects a username that is already taken', function (): void {
     User::factory()->create(['username' => 'takenuser']);
 
-    $response = $this->postJson('/api/auth/register', [
+    $this->postJson('/api/auth/register', [
         'name' => 'Another User',
         'username' => 'takenuser',
         'email' => 'new@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
-    ]);
-
-    $response->assertStatus(422)
-        ->assertJsonValidationErrors(['username']);
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.username', ['Ese nombre de usuario ya está en uso.']);
 });
 
 it('rejects register with missing fields', function (): void {

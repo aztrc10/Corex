@@ -4,7 +4,12 @@ namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
+/**
+ * The email is deliberately not checked for uniqueness here: the controller answers the same way
+ * whether or not the address already has an account, so registration cannot enumerate accounts.
+ */
 class RegisterRequest extends FormRequest
 {
     public function authorize(): bool
@@ -17,8 +22,8 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')],
-            'email' => ['required', 'string', 'email', 'max:150', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'email' => ['required', 'string', 'email', 'max:150'],
+            'password' => ['required', 'string', Password::defaults(), 'confirmed'],
         ];
     }
 
@@ -34,9 +39,9 @@ class RegisterRequest extends FormRequest
             'email.required' => 'El correo es obligatorio.',
             'email.email' => 'El correo debe ser una dirección válida.',
             'email.max' => 'El correo no puede superar los 150 caracteres.',
-            'email.unique' => 'Ese correo ya está registrado.',
             'password.required' => 'La contraseña es obligatoria.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            'password.max' => 'La contraseña no puede superar los 255 caracteres.',
             'password.confirmed' => 'La confirmación de la contraseña no coincide.',
         ];
     }
