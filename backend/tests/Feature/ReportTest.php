@@ -439,6 +439,117 @@ it('lets FSRS run when the pattern is overdue', function (): void {
     Http::assertSentCount(1);
 });
 
+it('applies the twelve-hour cooldown boundary when recording a report', function (int $secondsUntilDue, bool $cooldown, float $stability, int $requests): void {
+    $this->travelTo(Carbon::parse('2026-09-06T10:00:00Z'));
+    Http::preventStrayRequests();
+    Http::fake(['http://127.0.0.1:8001/review' => Http::response(fsrsResponse(['stability' => 30.0]))]);
+    [$user, $pattern, $problem] = reportFixtures();
+    $state = PatternState::factory()->reviewed()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'stability' => 4.9,
+        'last_review' => now()->subDays(5),
+        'next_review_due' => now()->addSeconds($secondsUntilDue),
+    ]);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])
+        ->assertCreated()
+        ->assertJsonPath('meta.cooldown_active', $cooldown);
+
+    $this->assertDatabaseHas('reports', [
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => $problem->id,
+        'result' => 'solved',
+    ]);
+    expect($state->fresh()->stability)->toBe($stability);
+    Http::assertSentCount($requests);
+})->with([
+    'one second before the boundary' => [43199, false, 30.0, 1],
+    'exactly at the boundary' => [43200, true, 4.9, 0],
+]);
+
+it('preserves existing memory and history with 503 when FSRS is unavailable', function (): void {
+    $this->travelTo(Carbon::parse('2026-09-06T10:00:00Z'));
+    Http::preventStrayRequests();
+    Http::fake(['http://127.0.0.1:8001/review' => Http::response([], 503)]);
+    [$user, $pattern, $problem] = reportFixtures();
+    $state = PatternState::factory()->reviewed()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'next_review_due' => now()->subHour(),
+    ]);
+    $before = $state->getAttributes();
+    $report = Report::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => $problem->id,
+    ]);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'failed',
+    ])
+        ->assertServiceUnavailable()
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJsonPath('type', 'https://corex.app/problems/fsrs-unavailable');
+
+    $this->assertDatabaseCount('reports', 1);
+    $this->assertModelExists($report);
+    expect($state->fresh()->getAttributes())->toEqual($before);
+    Http::assertSentCount(1);
+});
+
+it('updates only the chosen pattern and user when a problem belongs to multiple patterns', function (): void {
+    $this->travelTo(Carbon::parse('2026-09-06T10:00:00Z'));
+    Http::preventStrayRequests();
+    Http::fake(['http://127.0.0.1:8001/review' => Http::response(fsrsResponse(['stability' => 30.0]))]);
+    [$user, $pattern, $problem] = reportFixtures();
+    $otherPattern = Pattern::factory()->create();
+    $otherPattern->problems()->attach($problem);
+    $otherPatternState = PatternState::factory()->reviewed()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $otherPattern->id,
+        'stability' => 7.0,
+    ]);
+    $otherUserState = PatternState::factory()->reviewed()->create([
+        'pattern_id' => $pattern->id,
+        'stability' => 21.0,
+    ]);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+        'review_duration' => 45000,
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.pattern_id', $pattern->id)
+        ->assertJsonPath('data.stability', 30);
+
+    $this->assertDatabaseHas('reports', [
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => $problem->id,
+        'review_duration' => 45000,
+    ]);
+    $this->assertDatabaseHas('pattern_states', [
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'stability' => 30.0,
+    ]);
+    expect($otherPatternState->fresh()->stability)->toBe(7.0);
+    expect($otherUserState->fresh()->stability)->toBe(21.0);
+    Http::assertSent(fn ($request) => $request['state'] === null
+        && $request['review_duration_ms'] === 45000
+        && $request['result'] === 'solved');
+});
+
 /*
 |--------------------------------------------------------------------------
 | Detail

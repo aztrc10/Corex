@@ -7,6 +7,7 @@ use App\Models\Report;
 use App\Models\User;
 use App\Services\Fsrs\ReviewCooldown;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 beforeEach(function (): void {
     $this->user = User::factory()->create();
@@ -66,6 +67,24 @@ it('excludes patterns scheduled beyond the cooldown horizon', function (): void 
         ->assertOk()
         ->assertJsonPath('data.items', []);
 });
+
+it('offers a review only before the twelve-hour cooldown boundary', function (int $secondsUntilDue, int $count): void {
+    $this->travelTo(Carbon::parse('2026-09-26T12:00:00Z'));
+    $pattern = Pattern::factory()->create();
+    PatternState::factory()->reviewed()->create([
+        'user_id' => $this->user->id,
+        'pattern_id' => $pattern->id,
+        'next_review_due' => now()->addSeconds($secondsUntilDue),
+    ]);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonCount($count, 'data.items');
+})->with([
+    'one second before the boundary' => [43199, 1],
+    'exactly at the boundary' => [43200, 0],
+    'one second after the boundary' => [43201, 0],
+]);
 
 it('excludes patterns the user never practiced', function (): void {
     $pattern = Pattern::factory()->create();

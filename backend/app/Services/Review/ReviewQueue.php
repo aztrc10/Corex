@@ -50,7 +50,7 @@ final class ReviewQueue
         return PatternState::query()
             ->where('user_id', $userId)
             ->whereNotNull('next_review_due')
-            ->where('next_review_due', '<=', $now->copy()->addHours(ReviewCooldown::HOURS))
+            ->where('next_review_due', '<', $now->copy()->addHours(ReviewCooldown::HOURS))
             ->with('pattern')
             ->orderBy('next_review_due')
             ->orderBy('id')
