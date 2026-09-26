@@ -1,5 +1,7 @@
 """HTTP tests for POST /review (and its security)."""
 
+from datetime import datetime
+
 import pytest
 
 from app import engine
@@ -93,3 +95,70 @@ def test_algorithm_errors_return_422(client, monkeypatch):
 
     assert response.status_code == 422
     assert "bad memory state" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("first_result", ["failed", "hinted", "solved", "easy_solved"])
+def test_review_response_can_be_reused_as_the_next_review_state(client, first_result):
+    first = client.post(
+        "/review", json=_payload(first_result, with_state=False), headers=AUTH_HEADER
+    )
+    assert first.status_code == 200
+    previous = first.json()
+    payload = {
+        "result": "solved",
+        "reviewed_at": previous["next_review_due"],
+        "review_duration_ms": 45000,
+        "state": {
+            "state": previous["state"],
+            "step": previous["step"],
+            "stability": previous["stability"],
+            "difficulty": previous["difficulty"],
+            "due": previous["next_review_due"],
+            "last_review": previous["last_review"],
+        },
+    }
+
+    response = client.post("/review", json=payload, headers=AUTH_HEADER)
+
+    assert response.status_code == 200
+    current = response.json()
+    assert set(current) == EXPECTED_KEYS
+    assert current["stability"] > 0
+    assert 0.0 <= current["retrievability_before"] <= 1.0
+    assert datetime.fromisoformat(current["last_review"]) == datetime.fromisoformat(
+        previous["next_review_due"]
+    )
+    assert datetime.fromisoformat(current["next_review_due"]) > datetime.fromisoformat(
+        current["last_review"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("state", "step", "message"),
+    [
+        ("review", 0, "A review-state card must not carry a step."),
+        ("relearning", None, "A learning/relearning card requires an integer step."),
+    ],
+)
+def test_review_rejects_inconsistent_memory_phases(client, state, step, message):
+    payload = _payload()
+    payload["state"].update(state=state, step=step)
+
+    response = client.post("/review", json=payload, headers=AUTH_HEADER)
+
+    assert response.status_code == 422
+    errors = response.json()["detail"]
+    assert any(error["loc"] == ["body", "state"] and message in error["msg"] for error in errors)
+
+
+def test_review_converts_stored_timestamps_and_review_time_to_the_same_utc_instant(client):
+    utc = client.post("/review", json=_payload(), headers=AUTH_HEADER)
+    payload = _payload()
+    payload["reviewed_at"] = "2026-09-06T04:00:00-06:00"
+    payload["state"]["due"] = "2026-09-06T04:00:00-06:00"
+    payload["state"]["last_review"] = "2026-09-01T04:00:00-06:00"
+
+    offset = client.post("/review", json=payload, headers=AUTH_HEADER)
+
+    assert utc.status_code == offset.status_code == 200
+    assert offset.json() == utc.json()

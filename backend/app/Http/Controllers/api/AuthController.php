@@ -3,22 +3,29 @@
 namespace App\Http\Controllers\api;
 
 use App\Exceptions\AccountInactiveException;
+use App\Exceptions\EmailNotVerifiedException;
 use App\Exceptions\InvalidCredentialsException;
 use App\Http\Controllers\Controller;
+use App\Http\Documentation\ProblemDocumentation;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Notifications\AccountAlreadyExistsNotification;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use stdClass;
 use Symfony\Component\HttpFoundation\Response;
 
 #[Group('Auth', 'Registro, inicio y cierre de sesión con tokens de Sanctum.')]
@@ -42,33 +49,22 @@ class AuthController extends Controller
 
     #[Endpoint(
         title: 'Registrar cuenta',
-        description: 'Crea un usuario con rol `user` y devuelve un token de acceso. Límite actual: 3 registros por minuto por IP. El token usa la expiración corta por defecto.'
+        description: 'Crea un usuario con rol `user` y le envía un correo para confirmar su dirección. No inicia sesión: el token se obtiene con el login tras confirmar el correo. Responde siempre igual, exista o no ya una cuenta con ese correo (al dueño de una cuenta existente le llega un aviso), para no revelar qué correos están registrados. Límites actuales: 3 registros por minuto y 20 por hora por IP.'
     )]
     #[BodyParameter('name', 'Nombre del usuario.', required: true, example: 'Jane Doe')]
     #[BodyParameter('username', 'Nombre de usuario único.', required: true, example: 'janedoe')]
     #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'buyer@example.com')]
-    #[BodyParameter('password', 'Contraseña (mínimo 8 caracteres).', required: true, example: 'password123')]
+    #[BodyParameter('password', 'Contraseña (8 a 255 caracteres).', required: true, example: 'password123')]
     #[BodyParameter('password_confirmation', 'Confirmación de la contraseña.', required: true, example: 'password123')]
     #[ScrambleResponse(
-        status: 201,
-        description: 'Cuenta creada exitosamente.',
+        status: 202,
+        description: 'Solicitud aceptada; se envió un correo.',
+        type: ProblemDocumentation::EMPTY_ENVELOPE,
         examples: [new Example([
-            'message' => 'Cuenta creada exitosamente.',
-            'data' => [
-                'id' => 1,
-                'name' => 'Jane Doe',
-                'username' => 'janedoe',
-                'email' => 'buyer@example.com',
-                'role' => 'user',
-                'last_login_at' => null,
-                'created_at' => '2026-09-02T00:00:00.000000Z',
-            ],
-            'meta' => [
-                'token' => '1|token_generado',
-                'expires_at' => '2026-09-02T08:00:00Z',
-                'expires_in_minutes' => 480,
-            ],
-        ], 'Registro exitoso')]
+            'message' => 'Te enviamos un correo para confirmar tu cuenta.',
+            'data' => null,
+            'meta' => new stdClass,
+        ], 'Registro aceptado')]
     )]
     #[ScrambleResponse(
         status: 422,
@@ -78,9 +74,9 @@ class AuthController extends Controller
             'type' => 'https://corex.app/problems/validation-error',
             'title' => 'Los datos enviados no son válidos',
             'status' => 422,
-            'detail' => 'Revisa los campos del registro e inténtalo de nuevo.',
+            'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
             'errors' => [
-                'email' => ['El campo correo ya ha sido registrado.'],
+                'username' => ['Ese nombre de usuario ya está en uso.'],
             ],
         ], 'Error de validación')]
     )]
@@ -90,43 +86,45 @@ class AuthController extends Controller
         mediaType: 'application/problem+json',
         examples: [new Example([
             'type' => 'https://corex.app/problems/rate-limit-exceeded',
-            'title' => 'Demasiados intentos de registro',
+            'title' => 'Demasiadas solicitudes',
             'status' => 429,
-            'detail' => 'Demasiados intentos de registro. Intenta de nuevo en un minuto.',
+            'detail' => 'Demasiados intentos de registro. Intenta de nuevo más tarde.',
             'retry_after' => 60,
         ], 'Rate limit de registro')]
     )]
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $existing = User::where('email', $data['email'])->first();
 
-        $user = User::create([
-            'name' => $data['name'],
-            'username' => $data['username'],
-            'email' => $data['email'],
-            'password' => $data['password'],
-            'role' => 'user',
-        ]);
+        if ($existing) {
+            $existing->notify(new AccountAlreadyExistsNotification);
+        } else {
+            try {
+                $user = User::create([
+                    'name' => $data['name'],
+                    'username' => $data['username'],
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'role' => 'user',
+                ]);
 
-        $expiresAt = $this->tokenExpiration();
-        $token = $user->createToken($request->userAgent() ?: 'api-client', ['*'], $expiresAt)->plainTextToken;
+                event(new Registered($user));
+            } catch (UniqueConstraintViolationException) {
+                // A concurrent registration took the email first: answer exactly as if it existed.
+            }
+        }
 
-        return (new UserResource($user))
-            ->additional([
-                'message' => 'Cuenta creada exitosamente.',
-                'meta' => [
-                    'token' => $token,
-                    'expires_at' => $expiresAt,
-                    'expires_in_minutes' => $this->expiresInMinutes(),
-                ],
-            ])
-            ->response()
-            ->setStatusCode(Response::HTTP_CREATED);
+        return response()->json([
+            'message' => 'Te enviamos un correo para confirmar tu cuenta.',
+            'data' => null,
+            'meta' => (object) [],
+        ], Response::HTTP_ACCEPTED);
     }
 
     #[Endpoint(
         title: 'Iniciar sesión',
-        description: 'Autentica a un usuario por correo y contraseña. Límite actual: 5 intentos por minuto por combinación correo/IP. Si el mismo dispositivo vuelve a iniciar sesión, el token previo de ese device_name se revoca y se reemplaza por uno nuevo. La expiración normal del token es corta y solo se extiende si remember=true.'
+        description: 'Autentica a un usuario por correo y contraseña. Límites actuales: 5 intentos por minuto por cuenta (sin importar la IP) y 20 por minuto por IP. Si el mismo dispositivo vuelve a iniciar sesión, el token previo de ese device_name se revoca y se reemplaza por uno nuevo. La expiración normal del token es corta y solo se extiende si remember=true.'
     )]
     #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'buyer@example.com')]
     #[BodyParameter('password', 'Contraseña del usuario.', required: true, example: 'password123')]
@@ -166,14 +164,22 @@ class AuthController extends Controller
     )]
     #[ScrambleResponse(
         status: 403,
-        description: 'La cuenta está desactivada; no se emite token.',
+        description: 'La cuenta está desactivada o su correo aún no está confirmado; no se emite token. Solo se responde tras la contraseña correcta.',
         mediaType: 'application/problem+json',
-        examples: [new Example([
-            'type' => 'https://corex.app/problems/account-inactive',
-            'title' => 'Cuenta desactivada',
-            'status' => 403,
-            'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
-        ], 'Cuenta desactivada')]
+        examples: [
+            new Example([
+                'type' => 'https://corex.app/problems/account-inactive',
+                'title' => 'Cuenta desactivada',
+                'status' => 403,
+                'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
+            ], 'Cuenta desactivada'),
+            new Example([
+                'type' => 'https://corex.app/problems/email-not-verified',
+                'title' => 'Correo sin confirmar',
+                'status' => 403,
+                'detail' => 'Confirma tu correo antes de continuar. Revisa tu bandeja de entrada.',
+            ], 'Correo sin confirmar'),
+        ]
     )]
     #[ScrambleResponse(
         status: 422,
@@ -204,38 +210,43 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $data = $request->validated();
-
-        $user = User::where('email', $data['email'])->first();
-
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
-            Log::warning('auth.login_failed', [
-                'email' => $data['email'],
-                'ip' => $request->ip(),
-            ]);
-
-            throw new InvalidCredentialsException;
-        }
-
-        if (! $user->isActive()) {
-            Log::warning('auth.login_inactive', [
-                'user_id' => $user->id,
-                'ip' => $request->ip(),
-            ]);
-
-            throw new AccountInactiveException;
-        }
-
-        $user->forceFill([
-            'last_login_at' => now(),
-        ])->save();
-
         $deviceName = $data['device_name'] ?? ($request->userAgent() ?: 'api-client');
         $remember = (bool) ($data['remember'] ?? false);
-
-        $user->tokens()->where('name', $deviceName)->delete();
-
         $expiresAt = $this->tokenExpiration($remember);
-        $token = $user->createToken($deviceName, ['*'], $expiresAt)->plainTextToken;
+
+        [$user, $token] = DB::transaction(function () use ($data, $request, $deviceName, $expiresAt): array {
+            $user = User::where('email', $data['email'])->lockForUpdate()->first();
+
+            if (! $user || ! Hash::check($data['password'], $user->password)) {
+                Log::warning('auth.login_failed', [
+                    'email' => $data['email'],
+                    'ip' => $request->ip(),
+                ]);
+
+                throw new InvalidCredentialsException;
+            }
+
+            if (! $user->isActive()) {
+                Log::warning('auth.login_inactive', [
+                    'user_id' => $user->id,
+                    'ip' => $request->ip(),
+                ]);
+
+                throw new AccountInactiveException;
+            }
+
+            if (! $user->hasVerifiedEmail()) {
+                throw new EmailNotVerifiedException;
+            }
+
+            $user->forceFill([
+                'last_login_at' => now(),
+            ])->save();
+
+            $user->tokens()->where('name', $deviceName)->delete();
+
+            return [$user, $user->createToken($deviceName, ['*'], $expiresAt)->plainTextToken];
+        });
 
         Log::info('auth.login_success', [
             'user_id' => $user->id,

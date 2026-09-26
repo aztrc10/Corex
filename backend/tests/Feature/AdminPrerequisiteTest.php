@@ -2,6 +2,8 @@
 
 use App\Models\Pattern;
 use App\Models\User;
+use App\Services\Catalog\PrerequisiteGraph;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->admin()->create();
@@ -105,6 +107,39 @@ it('rejects a prerequisite that would create a cycle', function (): void {
     $this->actingAs($this->admin)->postJson("/api/admin/patterns/{$b->id}/prerequisites", [
         'prerequisite_pattern_id' => $a->id,
     ])->assertStatus(422)->assertJsonValidationErrors(['prerequisite_pattern_id']);
+});
+
+it('rechecks the cycle rule at write time when a concurrent edit lands after validation', function (): void {
+    $a = Pattern::factory()->create();
+    $b = Pattern::factory()->create();
+
+    // Validation passes, then a concurrent request commits "A requires B" before this write runs.
+    $this->app->instance(PrerequisiteGraph::class, new class($a->id, $b->id) extends PrerequisiteGraph
+    {
+        private bool $validated = false;
+
+        public function __construct(private int $a, private int $b) {}
+
+        public function createsCycle(int $patternId, int $prerequisiteId): bool
+        {
+            if (! $this->validated) {
+                $this->validated = true;
+                DB::table('pattern_prerequisites')->insert(['pattern_id' => $this->a, 'prerequisite_pattern_id' => $this->b]);
+
+                return false;
+            }
+
+            return parent::createsCycle($patternId, $prerequisiteId);
+        }
+    });
+
+    $this->actingAs($this->admin)->postJson("/api/admin/patterns/{$b->id}/prerequisites", [
+        'prerequisite_pattern_id' => $a->id,
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.prerequisite_pattern_id.0', PrerequisiteGraph::CYCLE_MESSAGE);
+
+    $this->assertDatabaseMissing('pattern_prerequisites', ['pattern_id' => $b->id, 'prerequisite_pattern_id' => $a->id]);
 });
 
 it('rejects a non-existent prerequisite and 404s a missing pattern', function (): void {

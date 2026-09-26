@@ -44,19 +44,21 @@ describe('authStore — session on success', () => {
     expect(store.loading).toBe(false)
   })
 
-  it('register stores the token as well', async () => {
-    vi.mocked(authService.register).mockResolvedValue(sessionResponse as never)
+  it('register never signs in: the account must confirm its email first', async () => {
+    const accepted = { message: 'Te enviamos un correo para confirmar tu cuenta.', data: null, meta: {} }
+    vi.mocked(authService.register).mockResolvedValue({ data: accepted } as never)
     const store = useAuthStore()
 
-    await store.register({
+    const result = await store.register({
       name: 'Jane',
       email: user.email,
       password: 'password123',
       password_confirmation: 'password123',
     })
 
-    expect(authTokenStorage.get()).toBe('1|token')
-    expect(store.isAuthenticated).toBe(true)
+    expect(result.message).toBe(accepted.message)
+    expect(authTokenStorage.get()).toBeNull()
+    expect(store.isAuthenticated).toBe(false)
   })
 })
 
@@ -132,6 +134,18 @@ describe('authStore — logout & bootstrap', () => {
     authTokenStorage.set('1|token')
     vi.mocked(authService.me).mockRejectedValue(
       axiosError(403, 'https://corex.app/problems/account-inactive'),
+    )
+    const store = useAuthStore()
+
+    await store.bootstrap()
+
+    expect(authTokenStorage.get()).toBeNull()
+  })
+
+  it('bootstrap clears the token of an account whose email is not confirmed', async () => {
+    authTokenStorage.set('1|token')
+    vi.mocked(authService.me).mockRejectedValue(
+      axiosError(403, 'https://corex.app/problems/email-not-verified'),
     )
     const store = useAuthStore()
 

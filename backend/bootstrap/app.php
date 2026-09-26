@@ -1,15 +1,19 @@
 <?php
 
 use App\Exceptions\Problem;
+use App\Exceptions\RequestNotPersistedException;
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\SecurityHeaders;
 use App\Services\Fsrs\FsrsServiceException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -25,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
         ]);
+
+        $middleware->append(SecurityHeaders::class);
 
         // There is no login page to redirect guests to: they always get a 401.
         $middleware->redirectGuestsTo(fn (): ?string => null);
@@ -54,11 +60,16 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            // Only a controller's own abort() message is shown; an unmatched route or a missing model
+            // would otherwise echo the request path or the model class name.
+            $isIntentional = $request->route() !== null
+                && ! $exception->getPrevious() instanceof ModelNotFoundException;
+
             return Problem::response(
                 'not-found',
                 'Recurso no encontrado',
                 Response::HTTP_NOT_FOUND,
-                $exception->getMessage() ?: 'El recurso solicitado no existe.',
+                ($isIntentional ? $exception->getMessage() : '') ?: 'El recurso solicitado no existe.',
             );
         });
 
@@ -71,6 +82,16 @@ return Application::configure(basePath: dirname(__DIR__))
                 Response::HTTP_UNPROCESSABLE_ENTITY,
                 'Revisa los datos enviados e inténtalo de nuevo.',
                 ['errors' => $exception->errors()],
+            );
+        });
+
+        // A tampered, expired or unsigned emailed link (the `signed` middleware).
+        $exceptions->render(function (InvalidSignatureException $exception, Request $request) {
+            return Problem::response(
+                'invalid-link',
+                'Enlace no válido',
+                Response::HTTP_FORBIDDEN,
+                'El enlace no es válido o ya expiró.',
             );
         });
 
@@ -95,6 +116,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 'Servicio no disponible',
                 Response::HTTP_SERVICE_UNAVAILABLE,
                 'No pudimos registrar tu reporte en este momento. Inténtalo de nuevo en unos segundos.',
+            );
+        });
+
+        // An auth request could not be stored (mail queue or password transaction). The detail stays
+        // neutral: it never names the provider nor reveals whether the account exists.
+        $exceptions->render(function (RequestNotPersistedException $exception, Request $request) {
+            return Problem::response(
+                'service-unavailable',
+                'Servicio no disponible',
+                Response::HTTP_SERVICE_UNAVAILABLE,
+                'No pudimos procesar tu solicitud en este momento. Inténtalo de nuevo en unos minutos.',
             );
         });
     })->create();

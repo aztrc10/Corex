@@ -7,11 +7,13 @@ import App from './App.vue'
 import router from '@/app/router'
 import { initTheme } from '@/shared/services/theme'
 import { authTokenStorage } from '@/shared/services/storage'
+import { storeRegistry } from '@/shared/services/storeRegistry'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const app = createApp(App)
 
 const pinia = createPinia()
+pinia.use(storeRegistry)
 app.use(pinia)
 
 initTheme()

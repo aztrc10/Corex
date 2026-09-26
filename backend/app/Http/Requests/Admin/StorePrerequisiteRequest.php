@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Pattern;
+use App\Services\Catalog\PrerequisiteGraph;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -61,8 +62,8 @@ class StorePrerequisiteRequest extends FormRequest
                 return;
             }
 
-            if ($this->createsCycle($patternId, $prerequisiteId)) {
-                $validator->errors()->add('prerequisite_pattern_id', 'Eso crearía un ciclo de prerequisitos.');
+            if (app(PrerequisiteGraph::class)->createsCycle($patternId, $prerequisiteId)) {
+                $validator->errors()->add('prerequisite_pattern_id', PrerequisiteGraph::CYCLE_MESSAGE);
             }
         });
     }
@@ -83,40 +84,5 @@ class StorePrerequisiteRequest extends FormRequest
         return is_numeric($key)
             ? Pattern::where('id', $key)->value('id')
             : Pattern::where('slug', $key)->value('id');
-    }
-
-    /**
-     * Adding "pattern requires prerequisite" closes a cycle if the prerequisite already
-     * (transitively) requires the pattern. Walk the prerequisite chain from the prerequisite.
-     */
-    private function createsCycle(int $patternId, int $prerequisiteId): bool
-    {
-        $visited = [];
-        $stack = [$prerequisiteId];
-
-        while ($stack !== []) {
-            $current = array_pop($stack);
-
-            if ($current === $patternId) {
-                return true;
-            }
-
-            if (isset($visited[$current])) {
-                continue;
-            }
-
-            $visited[$current] = true;
-
-            $parents = DB::table('pattern_prerequisites')
-                ->where('pattern_id', $current)
-                ->pluck('prerequisite_pattern_id')
-                ->all();
-
-            foreach ($parents as $parent) {
-                $stack[] = (int) $parent;
-            }
-        }
-
-        return false;
     }
 }

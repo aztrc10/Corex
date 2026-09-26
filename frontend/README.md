@@ -23,6 +23,17 @@ TypeScript cannot handle type information for `.vue` imports by default, so we r
 
 See [Vite Configuration Reference](https://vite.dev/config/).
 
+## Production hosting headers
+
+Whatever serves `dist/` (web server or CDN) must send these headers on `index.html`, or the SPA can be
+framed by another site (clickjacking). A `<meta>` tag cannot set them; they have to be HTTP headers.
+`vite dev` and `vite preview` already send them.
+
+```
+X-Frame-Options: DENY
+Content-Security-Policy: frame-ancestors 'none'
+```
+
 ## Project Setup
 
 ```sh

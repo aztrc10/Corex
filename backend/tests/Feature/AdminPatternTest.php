@@ -154,6 +154,17 @@ it('updates a pattern partially and keeps name unique', function (): void {
         ->assertStatus(404);
 });
 
+it('keeps the unique rule intact when the route key carries quotes and commas', function (): void {
+    Pattern::factory()->create(['name' => 'Sliding Window', 'slug' => 'sliding-window']);
+
+    // A crafted key must not inject extra parameters into Rule::unique()->ignore() and skip the check.
+    $key = rawurlencode('x",slug,"sliding-window');
+
+    $this->actingAs($this->admin)->patchJson("/api/admin/patterns/{$key}", ['pattern_name' => 'Sliding Window'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['pattern_name']);
+});
+
 it('deletes a pattern and cascades its relations', function (): void {
     $admin = $this->admin;
     $pattern = Pattern::factory()->hasProblems(2)->create();

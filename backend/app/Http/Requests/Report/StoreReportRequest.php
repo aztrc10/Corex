@@ -24,7 +24,7 @@ class StoreReportRequest extends FormRequest
             'problem_id' => ['required', 'integer', Rule::exists('problems', 'id')],
             'pattern_id' => ['required', 'integer', Rule::exists('patterns', 'id')],
             'result' => ['required', 'in:failed,hinted,solved,easy_solved'],
-            'review_duration' => ['nullable', 'integer', 'min:0'],
+            'review_duration' => ['nullable', 'integer', 'min:0', 'max:59999000'],
         ];
     }
 
@@ -66,6 +66,7 @@ class StoreReportRequest extends FormRequest
             'result.in' => 'El resultado debe ser failed, hinted, solved o easy_solved.',
             'review_duration.integer' => 'La duración debe ser un número entero de milisegundos.',
             'review_duration.min' => 'La duración no puede ser negativa.',
+            'review_duration.max' => 'La duración no puede superar 999 minutos y 59 segundos.',
         ];
     }
 }

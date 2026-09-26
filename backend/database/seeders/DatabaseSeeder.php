@@ -21,6 +21,11 @@ class DatabaseSeeder extends Seeder
             ProblemSeeder::class,
         ]);
 
+        // Demo accounts with a known password exist only for local manual testing, never elsewhere.
+        if (! app()->environment('local', 'testing')) {
+            return;
+        }
+
         // Known accounts for manual API testing (Postman). Password: "password".
         User::updateOrCreate(
             ['email' => 'admin@corex.test'],

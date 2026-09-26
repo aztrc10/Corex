@@ -56,10 +56,10 @@ it('never leaks password or remember_token in auth responses', function (): void
         'email' => 'leak@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
-    ])->assertStatus(201);
+    ])->assertStatus(202);
 
-    $register->assertJsonMissingPath('data.password')
-        ->assertJsonMissingPath('data.remember_token');
+    $register->assertJsonPath('data', null);
+    User::where('email', 'leak@example.com')->update(['email_verified_at' => now()]);
 
     $login = $this->postJson('/api/auth/login', [
         'email' => 'leak@example.com',
