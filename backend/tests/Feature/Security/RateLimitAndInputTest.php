@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Queue;
 */
 
 it('throttles login after five attempts in a minute', function (): void {
+    $this->freezeTime();
     User::factory()->create([
         'email' => 'target@example.com',
         'password' => 'secret123',
@@ -26,7 +27,11 @@ it('throttles login after five attempts in a minute', function (): void {
 
     $this->postJson('/api/auth/login', $payload)
         ->assertStatus(429)
+        ->assertJsonPath('status', 429)
+        ->assertJsonPath('detail', 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.')
         ->assertJsonPath('type', 'https://corex.app/problems/rate-limit-exceeded')
+        ->assertJsonPath('retry_after', 60)
+        ->assertHeader('X-RateLimit-Remaining', '0')
         ->assertHeader('Retry-After', '60')
         ->assertHeader('Content-Type', 'application/problem+json');
 });
@@ -43,6 +48,8 @@ it('keeps the per-account login budget when the caller switches source IP', func
     $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
         ->postJson('/api/auth/login', $payload)
         ->assertStatus(429)
+        ->assertJsonPath('status', 429)
+        ->assertJsonPath('detail', 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.')
         ->assertJsonPath('type', 'https://corex.app/problems/rate-limit-exceeded');
 });
 
@@ -79,6 +86,7 @@ it('rejects a non-string email on every limited auth endpoint with 422, not a se
 ]);
 
 it('limits emails to five an hour per mailbox, whatever the source IP', function (): void {
+    $this->freezeTime();
     Queue::fake([SendPasswordResetLink::class]);
 
     for ($attempt = 1; $attempt <= 5; $attempt++) {
@@ -89,11 +97,16 @@ it('limits emails to five an hour per mailbox, whatever the source IP', function
     $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
         ->postJson('/api/auth/forgot-password', ['email' => 'Victim@Example.com'])
         ->assertStatus(429)
+        ->assertJsonPath('status', 429)
+        ->assertJsonPath('detail', 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.')
         ->assertJsonPath('retry_after', 3600)
+        ->assertJsonPath('type', 'https://corex.app/problems/rate-limit-exceeded')
+        ->assertHeader('Content-Type', 'application/problem+json')
         ->assertHeader('Retry-After', '3600');
 });
 
 it('keeps the email and reset budgets independent of each other', function (string $spent, string $other): void {
+    $this->freezeTime();
     Queue::fake([SendPasswordResetLink::class]);
     $payloads = [
         '/api/auth/forgot-password' => ['email' => 'victim@example.com'],
@@ -103,7 +116,13 @@ it('keeps the email and reset budgets independent of each other', function (stri
     for ($attempt = 1; $attempt <= 3; $attempt++) {
         $this->postJson($spent, $payloads[$spent])->assertStatus($spent === '/api/auth/forgot-password' ? 200 : 422);
     }
-    $this->postJson($spent, $payloads[$spent])->assertStatus(429);
+    $this->postJson($spent, $payloads[$spent])
+        ->assertStatus(429)
+        ->assertJsonPath('detail', 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.')
+        ->assertJsonPath('retry_after', 60)
+        ->assertHeader('X-RateLimit-Remaining', '0')
+        ->assertHeader('Retry-After', '60')
+        ->assertHeader('Content-Type', 'application/problem+json');
 
     $this->postJson($other, $payloads[$other])->assertStatus($other === '/api/auth/forgot-password' ? 200 : 422);
 })->with([
@@ -112,6 +131,7 @@ it('keeps the email and reset budgets independent of each other', function (stri
 ]);
 
 it('throttles register after three attempts in a minute', function (): void {
+    $this->freezeTime();
     for ($attempt = 1; $attempt <= 3; $attempt++) {
         $this->postJson('/api/auth/register', [
             'name' => "User {$attempt}",
@@ -130,7 +150,11 @@ it('throttles register after three attempts in a minute', function (): void {
         'password_confirmation' => 'password123',
     ])
         ->assertStatus(429)
+        ->assertJsonPath('status', 429)
+        ->assertJsonPath('detail', 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.')
         ->assertJsonPath('type', 'https://corex.app/problems/rate-limit-exceeded')
+        ->assertJsonPath('retry_after', 60)
+        ->assertHeader('X-RateLimit-Remaining', '0')
         ->assertHeader('Retry-After', '60')
         ->assertHeader('Content-Type', 'application/problem+json');
 });
@@ -145,10 +169,44 @@ it('throttles authenticated traffic after sixty requests with problem+json', fun
 
     $this->actingAs($user)->getJson('/api/user/roadmap')
         ->assertStatus(429)
+        ->assertJsonPath('status', 429)
+        ->assertJsonPath('detail', 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.')
         ->assertJsonPath('type', 'https://corex.app/problems/rate-limit-exceeded')
         ->assertJsonPath('title', 'Demasiadas solicitudes')
+        ->assertJsonPath('retry_after', 60)
+        ->assertHeader('X-RateLimit-Remaining', '0')
         ->assertHeader('Retry-After', '60')
         ->assertHeader('Content-Type', 'application/problem+json');
+
+    $this->travel(61)->seconds();
+
+    $this->actingAs($user)->getJson('/api/user/roadmap')->assertOk();
+});
+
+it('throttles public traffic with problem+json and allows requests after the window expires', function (): void {
+    $this->freezeTime();
+
+    for ($request = 1; $request <= 120; $request++) {
+        $this->getJson('/api/ping')->assertOk();
+    }
+
+    $this->getJson('/api/ping')
+        ->assertStatus(429)
+        ->assertExactJson([
+            'type' => 'https://corex.app/problems/rate-limit-exceeded',
+            'title' => 'Demasiadas solicitudes',
+            'status' => 429,
+            'detail' => 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
+            'retry_after' => 60,
+        ])
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertHeader('Retry-After', '60')
+        ->assertHeader('X-RateLimit-Limit', '120')
+        ->assertHeader('X-RateLimit-Remaining', '0');
+
+    $this->travel(61)->seconds();
+
+    $this->getJson('/api/ping')->assertOk();
 });
 
 /*

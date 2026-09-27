@@ -62,7 +62,7 @@ class PasswordResetController extends Controller
             'type' => 'https://corex.app/problems/rate-limit-exceeded',
             'title' => 'Demasiadas solicitudes',
             'status' => 429,
-            'detail' => 'Demasiadas solicitudes de correo. Intenta de nuevo más tarde.',
+            'detail' => 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
             'retry_after' => 60,
         ], 'Demasiadas solicitudes de correo')]
     )]
@@ -135,7 +135,7 @@ class PasswordResetController extends Controller
             'type' => 'https://corex.app/problems/rate-limit-exceeded',
             'title' => 'Demasiadas solicitudes',
             'status' => 429,
-            'detail' => 'Demasiados intentos de restablecer la contraseña. Intenta de nuevo más tarde.',
+            'detail' => 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
             'retry_after' => 60,
         ], 'Demasiados intentos')]
     )]

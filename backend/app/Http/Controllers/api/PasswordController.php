@@ -93,7 +93,7 @@ class PasswordController extends Controller
             'type' => 'https://corex.app/problems/rate-limit-exceeded',
             'title' => 'Demasiadas solicitudes',
             'status' => 429,
-            'detail' => 'Demasiados intentos de cambiar la contraseña. Intenta de nuevo en un minuto.',
+            'detail' => 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
             'retry_after' => 60,
         ], 'Demasiados intentos')]
     )]

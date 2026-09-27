@@ -88,7 +88,7 @@ class AuthController extends Controller
             'type' => 'https://corex.app/problems/rate-limit-exceeded',
             'title' => 'Demasiadas solicitudes',
             'status' => 429,
-            'detail' => 'Demasiados intentos de registro. Intenta de nuevo más tarde.',
+            'detail' => 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
             'retry_after' => 60,
         ], 'Rate limit de registro')]
     )]
@@ -201,9 +201,9 @@ class AuthController extends Controller
         mediaType: 'application/problem+json',
         examples: [new Example([
             'type' => 'https://corex.app/problems/rate-limit-exceeded',
-            'title' => 'Demasiados intentos de inicio de sesión',
+            'title' => 'Demasiadas solicitudes',
             'status' => 429,
-            'detail' => 'Demasiados intentos de inicio de sesión. Intenta de nuevo en un minuto.',
+            'detail' => 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
             'retry_after' => 60,
         ], 'Rate limit de login')]
     )]
