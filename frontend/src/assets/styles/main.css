@@ -22,6 +22,12 @@
   --color-on-surface-variant: #424655;
   --color-hairline: #e2e8f0;
   --color-hairline-hover: #cbd5e1;
+  --color-on-surface-muted: #5b6275; /* tertiary text, placeholders */
+
+  /* Auth screens: brand panel and field wells (inputs, secondary buttons, tab track). */
+  --color-panel: #eef3ff;
+  --color-field: #f6f8fc;
+  --color-field-hover: #eef2f9;
 
   /* Primary (electric blue, interactive) */
   --color-primary: #0066fe;
@@ -58,6 +64,11 @@
   --text-ui--line-height: calc(1.25 / 0.8125);
   --text-display: 2.5rem; /* 40px — hero KPI only */
   --text-display--line-height: 1;
+
+  /* Auth split layout: brand panel beside the form from here up. */
+  --breakpoint-split: 56.25rem; /* 900px */
+  /* Shared top offset so the brand panel copy and the form start on the same line. */
+  --spacing-auth-top: max(48px, 10vh);
 }
 
 /* Theme-tunable (non-color) design variables. Declared on :root so they can be
@@ -81,6 +92,11 @@
   --color-on-surface-variant: #c2c6d7;
   --color-hairline: rgba(255, 255, 255, 0.08);
   --color-hairline-hover: rgba(255, 255, 255, 0.18);
+  --color-on-surface-muted: #8b90a0;
+
+  --color-panel: #0d0f13;
+  --color-field: #111318;
+  --color-field-hover: #16181d;
 
   --color-primary: #0066fe;
   --color-primary-hover: #0057db;
@@ -159,6 +175,20 @@ body {
   }
 }
 
+/* 48px grid behind the auth brand panel, faded out toward the edges. */
+@utility auth-grid {
+  --grid-line: color-mix(in srgb, var(--color-primary-accent) 7%, transparent);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 30% 60%, #000 20%, transparent 75%);
+
+  &:where([data-theme='dark'] *) {
+    --grid-line: rgb(255 255 255 / 0.035);
+  }
+}
+
 /* Headings wrap into even lines; short descriptions never end on a lone word. */
 @layer base {
   h1,
@@ -190,20 +220,6 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-/* Frosted-glass panel — lets the video background bleed through. */
-.glass-panel {
-  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--color-hairline);
-}
-
-/* Subtle inset well inside a glass panel (replaces opaque surface-2/3 fills). */
-.glass-well {
-  background: color-mix(in srgb, var(--color-on-surface) 5%, transparent);
-  border: 1px solid var(--color-hairline);
 }
 
 /* Chart entrances: the curve reveals left to right, meters fill from the left. */
@@ -244,40 +260,6 @@ body {
   .meter-fill {
     animation: none;
   }
-  /* No autoplay motion: fall back to the poster still. */
-  .auth-video {
-    display: none !important;
-  }
-}
-
-/* Auth video-background scrim. Directional: darker on the form (left) side,
-   revealing the moving accent toward the right. Dark theme by default. */
-.auth-scrim {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(9, 10, 12, 0.94) 0%,
-      rgba(9, 10, 12, 0.78) 38%,
-      rgba(9, 10, 12, 0.4) 70%,
-      rgba(9, 10, 12, 0.58) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(9, 10, 12, 0.6) 0%,
-      rgba(9, 10, 12, 0.2) 32%,
-      rgba(9, 10, 12, 0.55) 100%
-    );
-}
-
-/* Light theme scrim — subtle veil on the form side; glass-panels handle readability. */
-:root:not([data-theme='dark']) .auth-scrim {
-  background: linear-gradient(
-    90deg,
-    rgba(248, 249, 255, 0.5) 0%,
-    rgba(248, 249, 255, 0.2) 40%,
-    transparent 60%,
-    transparent 100%
-  );
 }
 
 /* ------------------------------ Unovis charts ------------------------------ */

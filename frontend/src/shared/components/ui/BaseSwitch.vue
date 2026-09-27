@@ -22,7 +22,7 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
       role="switch"
       :aria-checked="modelValue"
       :disabled="disabled"
-      class="relative h-5 w-9 shrink-0 rounded-full border border-hairline transition-colors"
+      class="focus-ring relative h-5 w-9 shrink-0 rounded-full border border-hairline transition-colors"
       :class="modelValue ? 'bg-primary' : 'bg-surface-2'"
       @click="$emit('update:modelValue', !modelValue)"
     >
