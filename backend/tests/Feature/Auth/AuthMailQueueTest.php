@@ -2,8 +2,8 @@
 
 use App\Jobs\Auth\SendPasswordResetLink;
 use App\Models\User;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Auth\Events\PasswordResetLinkSent;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -86,7 +86,7 @@ it('sends the token the broker persisted for the recipient', function (): void {
 
     (new SendPasswordResetLink($user->email))->handle();
 
-    Notification::assertSentTo($user, ResetPassword::class, fn (ResetPassword $notification): bool => Password::tokenExists($user, $notification->token));
+    Notification::assertSentTo($user, ResetPasswordNotification::class, fn (ResetPasswordNotification $notification): bool => Password::tokenExists($user, $notification->token));
 });
 
 it('stores the queued request encrypted', function (string $endpoint): void {

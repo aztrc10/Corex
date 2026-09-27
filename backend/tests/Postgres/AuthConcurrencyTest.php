@@ -2,8 +2,8 @@
 
 use App\Jobs\Auth\SendPasswordResetLink;
 use App\Models\User;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -144,7 +144,7 @@ it('issues a usable link after a concurrent reset finishes consuming the previou
         $reset->wait();
 
         expect($reset->isSuccessful())->toBeTrue();
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
+        Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user): bool {
             return Password::tokenExists($user, $notification->token);
         });
     } finally {

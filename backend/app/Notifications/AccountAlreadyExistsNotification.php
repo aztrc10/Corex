@@ -25,9 +25,9 @@ class AccountAlreadyExistsNotification extends Notification
 
         return (new MailMessage)
             ->subject('Ya tienes una cuenta en Corex')
-            ->greeting('¡Hola, '.$notifiable->name.'!')
-            ->line('Alguien intentó crear una cuenta de Corex con tu correo, pero ya tienes una.')
-            ->action('Iniciar sesión', $frontend.'/auth/login')
-            ->line('Si olvidaste tu contraseña, puedes restablecerla desde la pantalla de inicio de sesión. Si no fuiste tú, ignora este correo.');
+            ->markdown('mail.auth.account-already-exists', [
+                'name' => $notifiable->name,
+                'url' => $frontend.'/auth/login',
+            ]);
     }
 }

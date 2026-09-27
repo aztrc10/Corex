@@ -2,8 +2,8 @@
 
 use App\Jobs\Auth\SendVerificationLink;
 use App\Models\User;
+use App\Notifications\VerifyEmailNotification;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -31,8 +31,8 @@ it('verifies the email from the link the SPA receives by mail', function (): voi
     $user->sendEmailVerificationNotification();
 
     $link = null;
-    Notification::assertSentTo($user, VerifyEmail::class, function (VerifyEmail $notification) use ($user, &$link): bool {
-        $link = $notification->toMail($user)->actionUrl;
+    Notification::assertSentTo($user, VerifyEmailNotification::class, function (VerifyEmailNotification $notification) use ($user, &$link): bool {
+        $link = $notification->toMail($user)->viewData['url'];
 
         return true;
     });
@@ -73,13 +73,18 @@ it('records the verification once: a repeated click keeps the date and fires no 
 });
 
 it('rejects a tampered, foreign or expired verification link with problem+json', function (string $case): void {
+    $this->freezeTime();
+    config(['auth.verification.expire' => 1]);
     $user = User::factory()->unverified()->create();
+    $link = (new VerifyEmailNotification)->toMail($user)->viewData['url'];
+    parse_str(parse_url($link, PHP_URL_QUERY), $query);
+    $generatedPath = "/api/auth/email/verify/{$query['id']}/{$query['hash']}?expires={$query['expires']}&signature={$query['signature']}";
 
     $path = match ($case) {
         'unsigned' => "/api/auth/email/verify/{$user->id}/".sha1($user->email),
         'foreign' => verificationPath($user, 'someone@else.com'),
-        'expired' => verificationPath($user, minutes: 1),
-        'altered signature' => preg_replace_callback('/signature=([a-f0-9])/', fn (array $match): string => 'signature='.($match[1] === 'a' ? 'b' : 'a'), verificationPath($user)),
+        'expired' => $generatedPath,
+        'altered signature' => preg_replace_callback('/signature=([a-f0-9])/', fn (array $match): string => 'signature='.($match[1] === 'a' ? 'b' : 'a'), $generatedPath),
     };
 
     if ($case === 'expired') {
@@ -137,8 +142,8 @@ it('resends the verification email only to an existing unverified account, answe
             ->json());
 
     expect($responses->unique()->count())->toBe(1);
-    Notification::assertSentTo($unverified, VerifyEmail::class);
-    Notification::assertNotSentTo($verified, VerifyEmail::class);
+    Notification::assertSentTo($unverified, VerifyEmailNotification::class);
+    Notification::assertNotSentTo($verified, VerifyEmailNotification::class);
 });
 
 it('queues the resend before looking up the account, identically for any address', function (): void {
