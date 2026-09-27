@@ -3,7 +3,5 @@ import ForgotPasswordForm from '@/features/auth/components/ForgotPasswordForm.vu
 </script>
 
 <template>
-  <div class="flex w-full items-center justify-center">
-    <ForgotPasswordForm />
-  </div>
+  <ForgotPasswordForm />
 </template>

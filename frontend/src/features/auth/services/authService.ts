@@ -18,7 +18,7 @@ export type UserRole = 'admin' | 'user'
 
 export interface RegisterPayload {
   name: string
-  username?: string
+  username: string
   email: string
   password: string
   password_confirmation: string

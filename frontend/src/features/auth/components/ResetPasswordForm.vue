@@ -1,99 +1,131 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
 
-import { useAuthStore } from '@/features/auth/stores/authStore'
-import { extractApiError, extractValidationErrors } from '@/shared/utils/http'
-import BaseInput from '@/shared/components/ui/BaseInput.vue'
-import BaseButton from '@/shared/components/ui/BaseButton.vue'
-import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
+import { useAuthStore } from '@/features/auth/stores/authStore';
+import { extractValidationErrors } from '@/shared/utils/http';
+import BaseInput from '@/shared/components/ui/BaseInput.vue';
+import BaseButton from '@/shared/components/ui/BaseButton.vue';
+import AlertMessage from '@/shared/components/feedback/AlertMessage.vue';
+import AuthActionLink from '@/features/auth/components/AuthActionLink.vue';
+import AuthBackLink from '@/features/auth/components/AuthBackLink.vue';
+import AuthCrossfade from '@/features/auth/components/AuthCrossfade.vue';
+import AuthScreenHeader from '@/features/auth/components/AuthScreenHeader.vue';
+import AuthStatusView from '@/features/auth/components/AuthStatusView.vue';
+import PasswordStrengthMeter from '@/features/auth/components/PasswordStrengthMeter.vue';
 
-const route = useRoute()
-const store = useAuthStore()
+const route = useRoute();
+const store = useAuthStore();
 
-// Both come from the emailed link; without them there is nothing to reset.
-const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''))
-const email = computed(() => (typeof route.query.email === 'string' ? route.query.email : ''))
+const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''));
+const email = computed(() => (typeof route.query.email === 'string' ? route.query.email : ''));
+const form = reactive({ password: '', password_confirmation: '' });
+const fieldErrors = ref<Record<string, string[]>>({});
+const doneMessage = ref('');
+const invalidLink = computed(
+  () =>
+    !/^[a-f0-9]{64}$/.test(token.value) || !email.value || Boolean(fieldErrors.value.token?.length),
+);
 
-const form = reactive({ password: '', password_confirmation: '' })
-const loading = ref(false)
-const error = ref('')
-const fieldErrors = ref<Record<string, string[]>>({})
-const doneMessage = ref('')
+onMounted(() => {
+  store.resetError = '';
+});
 
 async function submit() {
-  loading.value = true
-  error.value = ''
-  fieldErrors.value = {}
+  if (store.resetLoading || invalidLink.value) return;
+  fieldErrors.value = {};
   try {
     doneMessage.value = await store.resetPassword({
       token: token.value,
       email: email.value,
-      password: form.password,
-      password_confirmation: form.password_confirmation,
-    })
+      ...form,
+    });
   } catch (failure) {
-    fieldErrors.value = extractValidationErrors(failure)
-    error.value = fieldErrors.value.token?.[0] ?? extractApiError(failure, 'No pudimos restablecer tu contraseña.')
-  } finally {
-    loading.value = false
+    fieldErrors.value = extractValidationErrors(failure);
   }
 }
 </script>
 
 <template>
-  <div class="glass-panel mx-auto flex w-full max-w-md flex-col rounded-xl p-4 sm:p-6">
-    <div class="mb-6 flex flex-col gap-2">
-      <h1 class="text-3xl font-semibold tracking-tight text-on-surface">Nueva contraseña</h1>
-      <p v-if="email" class="text-sm text-on-surface-variant">
-        Para la cuenta <span class="font-medium text-on-surface">{{ email }}</span>.
-      </p>
-    </div>
+  <AuthCrossfade stage="step">
+    <AuthStatusView
+      v-if="doneMessage"
+      key="done"
+      title="Contraseña actualizada"
+      :description="doneMessage"
+      icon="bi-shield-check"
+      variant="success"
+    >
+      <AuthActionLink :to="{ name: 'login' }"
+        >Iniciar sesión <i class="bi bi-arrow-right" aria-hidden="true"
+      /></AuthActionLink>
+    </AuthStatusView>
 
-    <div v-if="doneMessage" class="flex flex-col gap-4">
-      <AlertMessage :message="doneMessage" variant="success" />
-      <RouterLink :to="{ name: 'login' }">
-        <BaseButton variant="primary" icon="bi-arrow-right" block>Iniciar sesión</BaseButton>
-      </RouterLink>
-    </div>
+    <AuthStatusView
+      v-else-if="invalidLink"
+      key="invalid"
+      title="Enlace no válido"
+      :description="fieldErrors.token?.[0] ?? 'El enlace no es válido o ya expiró.'"
+      icon="bi-link-45deg"
+      variant="danger"
+    >
+      <AuthActionLink :to="{ name: 'forgot-password' }" variant="secondary"
+        >Pedir un enlace nuevo</AuthActionLink
+      >
+      <AuthBackLink />
+    </AuthStatusView>
 
-    <div v-else-if="!token || !email" class="flex flex-col gap-4">
-      <AlertMessage message="El enlace no es válido o ya expiró." variant="danger" />
-      <RouterLink :to="{ name: 'forgot-password' }">
-        <BaseButton variant="ghost" icon="bi-envelope" block>Pedir un enlace nuevo</BaseButton>
-      </RouterLink>
-    </div>
+    <div v-else key="form" class="flex flex-col gap-7">
+      <AuthScreenHeader title="Nueva contraseña">
+        Para la cuenta <strong class="font-semibold text-on-surface">{{ email }}</strong
+        >.
+      </AuthScreenHeader>
 
-    <form v-else class="flex flex-col gap-4" @submit.prevent="submit">
-      <AlertMessage v-if="error" :message="error" variant="danger" />
-      <BaseInput
-        id="password"
-        v-model="form.password"
-        name="password"
-        type="password"
-        label="Contraseña nueva"
-        placeholder="Mínimo 8 caracteres"
-        autocomplete="new-password"
-        :disabled="loading"
-        :error="fieldErrors.password?.[0] ?? ''"
-        required
-        minlength="8"
-      />
-      <BaseInput
-        id="password_confirmation"
-        v-model="form.password_confirmation"
-        name="password_confirmation"
-        type="password"
-        label="Confirmar contraseña"
-        placeholder="Repite tu contraseña"
-        autocomplete="new-password"
-        :disabled="loading"
-        required
-        minlength="8"
-      />
-      <BaseButton type="submit" variant="primary" icon="bi-check2" block :loading="loading">
-        Guardar contraseña
-      </BaseButton>
-    </form>
-  </div>
+      <AlertMessage v-if="store.resetError" :message="store.resetError" variant="danger" />
+
+      <form class="flex flex-col gap-6" @submit.prevent="submit">
+        <div class="flex flex-col gap-4">
+          <BaseInput
+            id="reset-password"
+            v-model="form.password"
+            size="lg"
+            name="password"
+            type="password"
+            label="Contraseña nueva"
+            placeholder="Mínimo 8 caracteres"
+            autocomplete="new-password"
+            revealable
+            :disabled="store.resetLoading"
+            :error="fieldErrors.password?.[0]"
+            minlength="8"
+            maxlength="255"
+            required
+            @update:model-value="fieldErrors.password = []"
+          >
+            <PasswordStrengthMeter :password="form.password" />
+          </BaseInput>
+          <BaseInput
+            id="reset-confirmation"
+            v-model="form.password_confirmation"
+            size="lg"
+            name="password_confirmation"
+            type="password"
+            label="Confirmar contraseña"
+            placeholder="Repite tu contraseña"
+            autocomplete="new-password"
+            revealable
+            :disabled="store.resetLoading"
+            :error="fieldErrors.password_confirmation?.[0]"
+            required
+            @update:model-value="fieldErrors.password_confirmation = []"
+          />
+        </div>
+        <BaseButton type="submit" size="lg" block :loading="store.resetLoading"
+          >Guardar contraseña</BaseButton
+        >
+      </form>
+
+      <AuthBackLink />
+    </div>
+  </AuthCrossfade>
 </template>

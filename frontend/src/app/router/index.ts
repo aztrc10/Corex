@@ -12,6 +12,7 @@ const routes = [
     redirect: () => (authTokenStorage.get() ? { name: 'dashboard' } : { name: 'login' }),
   },
   {
+    // `authPanel` puts the brand panel beside the screen; screens without it are single-column.
     path: '/auth',
     component: AuthLayout,
     meta: { guestOnly: true },
@@ -19,17 +20,32 @@ const routes = [
       {
         path: 'login',
         name: 'login',
+        meta: { authPanel: 'login' },
         component: () => import('@/features/auth/pages/LoginPage.vue'),
       },
       {
         path: 'register',
         name: 'register',
+        meta: { authPanel: 'register' },
         component: () => import('@/features/auth/pages/RegisterPage.vue'),
+      },
+      {
+        path: 'register/sent',
+        name: 'register-sent',
+        props: { kind: 'verify' },
+        component: () => import('@/features/auth/pages/CheckEmailPage.vue'),
       },
       {
         path: 'forgot-password',
         name: 'forgot-password',
+        meta: { authPanel: 'recovery' },
         component: () => import('@/features/auth/pages/ForgotPasswordPage.vue'),
+      },
+      {
+        path: 'forgot-password/sent',
+        name: 'forgot-password-sent',
+        props: { kind: 'reset' },
+        component: () => import('@/features/auth/pages/CheckEmailPage.vue'),
       },
       {
         path: 'reset-password',
