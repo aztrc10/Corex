@@ -2,26 +2,18 @@
 
 namespace App\Http\Controllers\api;
 
-use App\Exceptions\RequestNotPersistedException;
 use App\Http\Controllers\Controller;
 use App\Http\Documentation\ProblemDocumentation;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
-use App\Jobs\Auth\SendPasswordResetLink;
-use App\Models\User;
+use App\Services\Auth\AccountRecoveryMail;
+use App\Services\Auth\ResetPassword;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
-use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Auth\Events\Verified;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use stdClass;
 
 #[Group('Auth', 'Registro, inicio y cierre de sesión con tokens de Sanctum.')]
@@ -77,9 +69,9 @@ class PasswordResetController extends Controller
             'detail' => 'No pudimos procesar tu solicitud en este momento. Inténtalo de nuevo en unos minutos.',
         ], 'Servicio no disponible')]
     )]
-    public function forgot(ForgotPasswordRequest $request): JsonResponse
+    public function forgot(ForgotPasswordRequest $request, AccountRecoveryMail $mail): JsonResponse
     {
-        $this->queueOrFail(new SendPasswordResetLink($request->validated()['email']));
+        $mail->sendPasswordResetLink($request->validated()['email']);
 
         return response()->json([
             'message' => 'Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña.',
@@ -150,48 +142,9 @@ class PasswordResetController extends Controller
             'detail' => 'No pudimos procesar tu solicitud en este momento. Inténtalo de nuevo en unos minutos.',
         ], 'Servicio no disponible')]
     )]
-    public function reset(ResetPasswordRequest $request): JsonResponse
+    public function reset(ResetPasswordRequest $request, ResetPassword $resetPassword): JsonResponse
     {
-        $credentials = $request->safe()->only(['email', 'password', 'password_confirmation', 'token']);
-
-        try {
-            [$status, $resetUser, $verifiedNow] = DB::transaction(function () use ($credentials): array {
-                // Locking the account row first serializes this with login, password change and any
-                // other reset, so the broker checks and consumes the token exactly once.
-                User::where('email', $credentials['email'])->lockForUpdate()->first();
-
-                $resetUser = null;
-                $verifiedNow = false;
-
-                $status = Password::reset($credentials, function (User $user, string $password) use (&$resetUser, &$verifiedNow): void {
-                    $verifiedNow = ! $user->hasVerifiedEmail();
-
-                    $user->forceFill([
-                        'password' => $password,
-                        'remember_token' => Str::random(60),
-                        'email_verified_at' => $user->email_verified_at ?? now(),
-                    ])->save();
-
-                    $user->tokens()->delete();
-                    $resetUser = $user;
-                });
-
-                return [$status, $resetUser, $verifiedNow];
-            });
-        } catch (QueryException $exception) {
-            throw new RequestNotPersistedException(previous: $exception);
-        }
-
-        // An unknown email and a bad token get the same answer, so the endpoint cannot enumerate accounts.
-        if ($status !== Password::PASSWORD_RESET) {
-            throw ValidationException::withMessages(['token' => ['El enlace no es válido o ya expiró.']]);
-        }
-
-        if ($verifiedNow) {
-            event(new Verified($resetUser));
-        }
-
-        event(new PasswordReset($resetUser));
+        $resetPassword->handle($request->safe()->only(['email', 'password', 'password_confirmation', 'token']));
 
         return response()->json([
             'message' => 'Tu contraseña se restableció. Ya puedes iniciar sesión.',

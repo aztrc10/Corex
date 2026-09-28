@@ -185,12 +185,13 @@ it('throttles authenticated traffic after sixty requests with problem+json', fun
 
 it('throttles public traffic with problem+json and allows requests after the window expires', function (): void {
     $this->freezeTime();
+    $unsignedLink = '/api/auth/email/verify/1/'.sha1('someone@example.com');
 
     for ($request = 1; $request <= 120; $request++) {
-        $this->getJson('/api/ping')->assertOk();
+        $this->getJson($unsignedLink)->assertForbidden();
     }
 
-    $this->getJson('/api/ping')
+    $this->getJson($unsignedLink)
         ->assertStatus(429)
         ->assertExactJson([
             'type' => 'https://corex.app/problems/rate-limit-exceeded',
@@ -206,7 +207,7 @@ it('throttles public traffic with problem+json and allows requests after the win
 
     $this->travel(61)->seconds();
 
-    $this->getJson('/api/ping')->assertOk();
+    $this->getJson($unsignedLink)->assertForbidden();
 });
 
 /*
@@ -271,8 +272,8 @@ it('does not echo the request path or internals on an unmatched route', function
 });
 
 it('sends anti-framing and hardening headers on API responses', function (): void {
-    $this->getJson('/api/ping')
-        ->assertOk()
+    $this->getJson('/api/auth/me')
+        ->assertUnauthorized()
         ->assertHeader('X-Frame-Options', 'DENY')
         ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'")
         ->assertHeader('X-Content-Type-Options', 'nosniff')

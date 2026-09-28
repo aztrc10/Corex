@@ -2,6 +2,7 @@
 
 namespace App\Services\Fsrs;
 
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -36,6 +37,25 @@ final readonly class ReviewFeedback
         $message = self::messageFor($isFirstReview, $result, $scheduleAdvanced, $strength, $when);
 
         return new self($message, $strength, $scheduleAdvanced);
+    }
+
+    /**
+     * Feedback for a practice on a pattern already scheduled far out: the attempt counts, but the
+     * schedule stays frozen (see ReviewCooldown), so it never advances.
+     */
+    public static function cooldown(
+        string $state,
+        ?float $stability,
+        CarbonInterface $nextReviewDue,
+        string $displayTimezone = 'UTC',
+    ): self {
+        $date = $nextReviewDue->copy()->locale('es')->timezone($displayTimezone)->isoFormat('LL');
+
+        return new self(
+            "Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso es el {$date}.",
+            PatternStrength::for($state, $stability),
+            false,
+        );
     }
 
     private static function messageFor(

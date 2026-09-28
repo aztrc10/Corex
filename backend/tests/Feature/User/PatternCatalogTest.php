@@ -72,6 +72,15 @@ it('shows a pattern catalog detail with prerequisites and problems', function ()
         ->assertJsonPath('type', 'https://corex.app/problems/not-found');
 });
 
+it('uses a numeric route key as an id even when another pattern has that slug', function (): void {
+    $byId = Pattern::factory()->create();
+    Pattern::factory()->create(['slug' => (string) $byId->id]);
+
+    $this->actingAs($this->user)->getJson("/api/user/patterns/{$byId->id}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $byId->id);
+});
+
 /*
 |--------------------------------------------------------------------------
 | Progress detail

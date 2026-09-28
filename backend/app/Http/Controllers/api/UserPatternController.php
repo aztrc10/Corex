@@ -7,11 +7,8 @@ use App\Http\Requests\User\UserPatternRequest;
 use App\Http\Resources\PatternProgressResource;
 use App\Http\Resources\PatternResource;
 use App\Models\Pattern;
-use App\Models\PatternState;
-use App\Models\Report;
-use App\Services\Fsrs\ForgettingCurve;
-use App\Services\Fsrs\Retrievability;
-use Carbon\CarbonInterface;
+use App\Services\Patterns\PatternCatalogSummary;
+use App\Services\Patterns\PatternProgress;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
@@ -21,16 +18,12 @@ use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Http\Response;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 #[Group('Patterns', 'Catálogo de patrones para el usuario, con sus problemas recomendados y su progreso.')]
 class UserPatternController extends Controller
 {
     private const WEEK_DAYS = 7;
-
-    private const RESULTS = ['easy_solved', 'solved', 'hinted', 'failed'];
 
     #[Endpoint(
         title: 'Listar patrones',
@@ -40,7 +33,7 @@ class UserPatternController extends Controller
     #[QueryParameter('tier', 'Filtra por tier (1, 2 o 3).', required: false, example: 1)]
     #[QueryParameter('review', 'Filtra por repaso: `overdue` (vencidos), `week` (vencen en los próximos 7 días) o `unpracticed` (sin practicar).', required: false, example: 'overdue')]
     #[QueryParameter('order', 'Orden: `catalog` (tier y orden del catálogo, por defecto) o `next_review` (próximo repaso primero; los no practicados al final).', required: false, example: 'next_review')]
-    #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Patrones con problemas, progreso y resumen del catálogo.',
@@ -87,7 +80,7 @@ class UserPatternController extends Controller
         'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
         'errors' => ['review' => ['El filtro de repaso debe ser overdue, week o unpracticed.']],
     ], 'Filtro inválido')])]
-    public function index(UserPatternRequest $request): AnonymousResourceCollection
+    public function index(UserPatternRequest $request, PatternCatalogSummary $summary): AnonymousResourceCollection
     {
         $filters = $request->validated();
         $userId = $request->user()->id;
@@ -119,7 +112,7 @@ class UserPatternController extends Controller
         return PatternResource::collection($patterns)
             ->additional([
                 'message' => 'Patrones obtenidos correctamente.',
-                'meta' => ['summary' => $this->catalogSummary($userId, $now)],
+                'meta' => ['summary' => $summary->for($userId, $now, (string) config('app.display_timezone'))],
             ]);
     }
 
@@ -127,7 +120,7 @@ class UserPatternController extends Controller
         title: 'Ver patrón (catálogo)',
         description: 'Detalle de catálogo: descripción, prerequisitos y problemas recomendados (con link). No incluye el progreso del usuario; para eso está `/progress`.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 'hashmap-hashset')]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'hashmap-hashset')]
     #[ScrambleResponse(status: 200, description: 'Detalle del patrón.', examples: [new Example([
         'message' => 'Patrón obtenido correctamente.',
         'data' => [
@@ -146,17 +139,11 @@ class UserPatternController extends Controller
     #[ScrambleResponse(status: 404, description: 'Patrón inexistente.', mediaType: 'application/problem+json', examples: [new Example([
         'type' => 'https://corex.app/problems/not-found', 'title' => 'Recurso no encontrado', 'status' => 404, 'detail' => 'El patrón solicitado no existe.',
     ], 'No encontrado')])]
-    public function show(string $pattern): JsonResponse
+    public function show(Pattern $pattern): JsonResponse
     {
-        $model = $this->resolvePattern($pattern);
+        $pattern->load(['problems', 'prerequisites']);
 
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
-        }
-
-        $model->load(['problems', 'prerequisites']);
-
-        return (new PatternResource($model))
+        return (new PatternResource($pattern))
             ->additional([
                 'message' => 'Patrón obtenido correctamente.',
             ])
@@ -167,7 +154,7 @@ class UserPatternController extends Controller
         title: 'Ver progreso del patrón',
         description: 'Métricas FSRS del usuario para este patrón: estado con retención actual y fuerza, curva de olvido hasta el doble del intervalo programado, retención proyectada a 7 días, umbrales de fuerza y estadísticas de sus intentos. `state`, `curve` y `projection` son null si nunca lo ha practicado.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 'hashmap-hashset')]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'hashmap-hashset')]
     #[ScrambleResponse(status: 200, description: 'Progreso del patrón.', examples: [
         new Example([
             'message' => 'Progreso del patrón obtenido correctamente.',
@@ -216,129 +203,10 @@ class UserPatternController extends Controller
     #[ScrambleResponse(status: 404, description: 'Patrón inexistente.', mediaType: 'application/problem+json', examples: [new Example([
         'type' => 'https://corex.app/problems/not-found', 'title' => 'Recurso no encontrado', 'status' => 404, 'detail' => 'El patrón solicitado no existe.',
     ], 'No encontrado')])]
-    public function progress(Request $request, string $pattern): JsonResponse
+    public function progress(Request $request, Pattern $pattern, PatternProgress $progress): JsonResponse
     {
-        $model = $this->resolvePattern($pattern);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
-        }
-
-        $userId = $request->user()->id;
-        $now = now();
-        $state = PatternState::where('user_id', $userId)
-            ->where('pattern_id', $model->id)
-            ->first();
-
-        return (new PatternProgressResource([
-            'pattern' => $model,
-            'state' => $state,
-            'curve' => $state ? ForgettingCurve::detailed($state, $now) : null,
-            'projection' => $state ? $this->projectionFor($state, $now) : null,
-            'attempts' => $this->attemptStats($userId, $model->id),
-        ]))
+        return (new PatternProgressResource($progress->for($request->user()->id, $pattern, now())))
             ->additional(['message' => 'Progreso del patrón obtenido correctamente.'])
             ->response();
-    }
-
-    /**
-     * Counts and milestones of the user's attempts on one pattern.
-     *
-     * @return array{total: int, by_result: array<string, int>, first_at: string|null, last_at: string|null, last_failed_at: string|null, streak_without_failures: int}
-     */
-    private function attemptStats(int $userId, int $patternId): array
-    {
-        $reports = fn () => Report::where('user_id', $userId)->where('pattern_id', $patternId);
-
-        $counts = $reports()
-            ->selectRaw('result, COUNT(*) as aggregate')
-            ->groupBy('result')
-            ->pluck('aggregate', 'result');
-
-        $byResult = [];
-        foreach (self::RESULTS as $result) {
-            $byResult[$result] = (int) ($counts[$result] ?? 0);
-        }
-
-        $total = array_sum($byResult);
-        $lastFailedAt = $reports()->where('result', 'failed')->max('created_at');
-
-        return [
-            'total' => $total,
-            'by_result' => $byResult,
-            'first_at' => $this->toJson($reports()->min('created_at')),
-            'last_at' => $this->toJson($reports()->max('created_at')),
-            'last_failed_at' => $this->toJson($lastFailedAt),
-            'streak_without_failures' => $lastFailedAt === null
-                ? $total
-                : $reports()->where('created_at', '>', $lastFailedAt)->count(),
-        ];
-    }
-
-    /**
-     * Review counts over the user's whole catalog, independent of the list filters.
-     *
-     * @return array{total: int, started: int, unpracticed: int, overdue: int, oldest_overdue_due: string|null, due_this_week: int, due_tomorrow: int, average_retention: float|null}
-     */
-    private function catalogSummary(int $userId, CarbonInterface $now): array
-    {
-        $timezone = (string) config('app.display_timezone');
-        $weekAhead = $now->copy()->addDays(self::WEEK_DAYS);
-        $tomorrow = $now->copy()->timezone($timezone)->addDay()->toDateString();
-
-        $total = Pattern::count();
-        $states = PatternState::where('user_id', $userId)->get();
-
-        $overdue = $states
-            ->filter(fn (PatternState $state): bool => $state->next_review_due !== null && $state->next_review_due->lt($now))
-            ->sortBy('next_review_due');
-
-        $retentions = $states
-            ->map(fn (PatternState $state): ?float => Retrievability::at($state->stability, $state->last_review, $now))
-            ->filter(fn (?float $retention): bool => $retention !== null);
-
-        return [
-            'total' => $total,
-            'started' => $states->count(),
-            'unpracticed' => max(0, $total - $states->count()),
-            'overdue' => $overdue->count(),
-            'oldest_overdue_due' => $overdue->first()?->next_review_due->toJSON(),
-            'due_this_week' => $states
-                ->filter(fn (PatternState $state): bool => $state->next_review_due !== null
-                    && $state->next_review_due->gte($now)
-                    && $state->next_review_due->lte($weekAhead))
-                ->count(),
-            'due_tomorrow' => $states
-                ->filter(fn (PatternState $state): bool => $state->next_review_due?->copy()->timezone($timezone)->toDateString() === $tomorrow)
-                ->count(),
-            'average_retention' => $retentions->isEmpty() ? null : round((float) $retentions->avg(), 4),
-        ];
-    }
-
-    /**
-     * Retention the pattern will have in a week if it is not reviewed before.
-     *
-     * @return array{days: int, retention: float}|null
-     */
-    private function projectionFor(PatternState $state, CarbonInterface $now): ?array
-    {
-        $retention = Retrievability::at($state->stability, $state->last_review, $now->copy()->addDays(self::WEEK_DAYS));
-
-        return $retention === null ? null : ['days' => self::WEEK_DAYS, 'retention' => $retention];
-    }
-
-    /**
-     * Resolve a pattern by its numeric id or its slug.
-     */
-    private function resolvePattern(string $key): ?Pattern
-    {
-        return is_numeric($key)
-            ? Pattern::find($key)
-            : Pattern::where('slug', $key)->first();
-    }
-
-    private function toJson(mixed $timestamp): ?string
-    {
-        return $timestamp === null ? null : Carbon::parse($timestamp)->toJSON();
     }
 }

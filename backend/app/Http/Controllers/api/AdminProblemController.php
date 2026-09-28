@@ -15,6 +15,7 @@ use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\PathParameter;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
+use Dedoc\Scramble\Attributes\WithRelations;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -31,7 +32,7 @@ class AdminProblemController extends Controller
     #[QueryParameter('problem_name', 'Filtra por título (parcial, insensible a mayúsculas).', required: false, example: 'two')]
     #[QueryParameter('difficulty', 'Filtra por dificultad: easy, medium o hard.', required: false, example: 'easy')]
     #[QueryParameter('pattern', 'Filtra por patrón vinculado (ID o slug).', required: false, example: 'hashmap-hashset')]
-    #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Catálogo de problemas.',
@@ -70,20 +71,13 @@ class AdminProblemController extends Controller
     )]
     public function index(AdminProblemRequest $request): AnonymousResourceCollection
     {
-        $this->authorize('viewAnyProblem', Problem::class);
-
         $filters = $request->validated();
 
         $problems = Problem::query()
             ->with('patterns')
             ->when($filters['problem_name'] ?? null, fn ($query, $name) => $query->whereRaw('LOWER(title) LIKE ?', ['%'.Str::lower($name).'%']))
             ->when($filters['difficulty'] ?? null, fn ($query, $difficulty) => $query->where('difficulty', $difficulty))
-            ->when($filters['pattern'] ?? null, fn ($query, $pattern) => $query->whereHas(
-                'patterns',
-                fn ($related) => is_numeric($pattern)
-                    ? $related->where('patterns.id', $pattern)
-                    : $related->where('patterns.slug', $pattern),
-            ))
+            ->when($filters['pattern'] ?? null, fn ($query, $pattern) => $query->inPattern((string) $pattern))
             ->orderBy('title')
             ->paginate(20)
             ->appends($request->only(['problem_name', 'difficulty', 'pattern']));
@@ -97,7 +91,7 @@ class AdminProblemController extends Controller
         description: 'Crea un problema y lo vincula a uno o varios patrones; el slug se deriva del título.'
     )]
     #[BodyParameter('problem_name', 'Título del problema (único).', required: true, example: 'Valid Parentheses')]
-    #[BodyParameter('pattern_ids', 'IDs de los patrones a los que se vincula el problema.', required: true, example: [1, 4])]
+    #[BodyParameter('pattern_ids', 'IDs de los patrones a los que se vincula el problema.', required: true, type: 'list<int>', example: [1, 4])]
     #[BodyParameter('url', 'Enlace al problema.', required: false, example: 'https://leetcode.com/problems/valid-parentheses/')]
     #[BodyParameter('description', 'Descripción del problema.', required: false, example: 'Comprueba si una cadena de paréntesis está bien formada.')]
     #[BodyParameter('difficulty', 'Dificultad: easy, medium o hard.', required: false, example: 'easy')]
@@ -122,6 +116,17 @@ class AdminProblemController extends Controller
         ], 'Creado')]
     )]
     #[ScrambleResponse(
+        status: 409,
+        description: 'Otra solicitud guardó el mismo slug al mismo tiempo; no se guardó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/conflict',
+            'title' => 'Conflicto',
+            'status' => 409,
+            'detail' => 'El recurso entra en conflicto con uno existente. Revisa los datos e inténtalo de nuevo.',
+        ], 'Slug en conflicto')]
+    )]
+    #[ScrambleResponse(
         status: 422,
         description: 'Datos inválidos (título duplicado, dificultad inválida o patrón inexistente).',
         mediaType: 'application/problem+json',
@@ -138,20 +143,10 @@ class AdminProblemController extends Controller
     )]
     public function store(StoreProblemRequest $request): JsonResponse
     {
-        $this->authorize('createProblem', Problem::class);
+        $problem = DB::transaction(function () use ($request): Problem {
+            $problem = Problem::create($request->modelAttributes());
 
-        $data = $request->validated();
-
-        $problem = DB::transaction(function () use ($data): Problem {
-            $problem = Problem::create([
-                'title' => $data['problem_name'],
-                'slug' => Str::slug($data['problem_name']),
-                'url' => $data['url'] ?? null,
-                'description' => $data['description'] ?? null,
-                'difficulty' => $data['difficulty'] ?? null,
-            ]);
-
-            $problem->patterns()->attach($data['pattern_ids']);
+            $problem->patterns()->attach($request->validated('pattern_ids'));
 
             return $problem;
         });
@@ -168,7 +163,7 @@ class AdminProblemController extends Controller
         title: 'Ver problema',
         description: 'Detalle de un problema por ID o slug, con sus patrones.'
     )]
-    #[PathParameter('problem', 'ID o slug del problema.', example: 'two-sum')]
+    #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 'two-sum')]
     #[ScrambleResponse(
         status: 200,
         description: 'Detalle del problema.',
@@ -194,17 +189,10 @@ class AdminProblemController extends Controller
             'detail' => 'El problema solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function show(string $problem): JsonResponse
+    #[WithRelations(ProblemResource::class, ['patterns'])]
+    public function show(Problem $problem): JsonResponse
     {
-        $model = $this->resolveProblem($problem);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
-        }
-
-        $this->authorize('viewProblem', $model);
-
-        return (new ProblemResource($model->load('patterns')))
+        return (new ProblemResource($problem->load('patterns')))
             ->additional([
                 'message' => 'Problema obtenido correctamente.',
             ])
@@ -215,7 +203,7 @@ class AdminProblemController extends Controller
         title: 'Actualizar problema',
         description: 'Actualización parcial (PATCH); si cambia el título, se re-deriva el slug.'
     )]
-    #[PathParameter('problem', 'ID o slug del problema.', example: 1)]
+    #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 1)]
     #[BodyParameter('problem_name', 'Nuevo título.', required: false, example: 'Two Sum II')]
     #[BodyParameter('url', 'Nuevo enlace.', required: false)]
     #[BodyParameter('description', 'Nueva descripción.', required: false)]
@@ -245,6 +233,17 @@ class AdminProblemController extends Controller
         ], 'No encontrado')]
     )]
     #[ScrambleResponse(
+        status: 409,
+        description: 'Otra solicitud guardó el mismo slug al mismo tiempo; no se guardó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/conflict',
+            'title' => 'Conflicto',
+            'status' => 409,
+            'detail' => 'El recurso entra en conflicto con uno existente. Revisa los datos e inténtalo de nuevo.',
+        ], 'Slug en conflicto')]
+    )]
+    #[ScrambleResponse(
         status: 422,
         description: 'Datos inválidos.',
         mediaType: 'application/problem+json',
@@ -256,33 +255,12 @@ class AdminProblemController extends Controller
             'errors' => ['difficulty' => ['La dificultad debe ser easy, medium o hard.']],
         ], 'Error de validación')]
     )]
-    public function update(UpdateProblemRequest $request, string $problem): JsonResponse
+    #[WithRelations(ProblemResource::class, ['patterns'])]
+    public function update(UpdateProblemRequest $request, Problem $problem): JsonResponse
     {
-        $model = $this->resolveProblem($problem);
+        $problem->update($request->modelAttributes());
 
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
-        }
-
-        $this->authorize('updateProblem', $model);
-
-        $data = $request->validated();
-        $payload = [];
-
-        if (isset($data['problem_name'])) {
-            $payload['title'] = $data['problem_name'];
-            $payload['slug'] = Str::slug($data['problem_name']);
-        }
-
-        foreach (['url', 'description', 'difficulty'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $payload[$field] = $data[$field];
-            }
-        }
-
-        $model->update($payload);
-
-        return (new ProblemResource($model->load('patterns')))
+        return (new ProblemResource($problem->load('patterns')))
             ->additional([
                 'message' => 'Problema actualizado correctamente.',
             ])
@@ -293,7 +271,7 @@ class AdminProblemController extends Controller
         title: 'Eliminar problema',
         description: 'Elimina el problema; en cascada se quitan sus vínculos con patrones y sus reports.'
     )]
-    #[PathParameter('problem', 'ID o slug del problema.', example: 20)]
+    #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 20)]
     #[ScrambleResponse(
         status: 200,
         description: 'Problema eliminado.',
@@ -312,28 +290,10 @@ class AdminProblemController extends Controller
             'detail' => 'El problema solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function destroy(string $problem): JsonResponse
+    public function destroy(Problem $problem): JsonResponse
     {
-        $model = $this->resolveProblem($problem);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
-        }
-
-        $this->authorize('deleteProblem', $model);
-
-        $model->delete();
+        $problem->delete();
 
         return response()->json(['message' => 'Problema eliminado correctamente.']);
-    }
-
-    /**
-     * Resolve a problem by its numeric id or its slug.
-     */
-    private function resolveProblem(string $key): ?Problem
-    {
-        return is_numeric($key)
-            ? Problem::find($key)
-            : Problem::where('slug', $key)->first();
     }
 }

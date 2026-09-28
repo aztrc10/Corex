@@ -2,18 +2,42 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\IdentifiedByIdOrSlug;
 use Database\Factories\PatternFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'slug', 'tier', 'description', 'sort_order'])]
 class Pattern extends Model
 {
     /** @use HasFactory<PatternFactory> */
     use HasFactory;
+
+    use IdentifiedByIdOrSlug;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'sort_order' => 0,
+    ];
+
+    /**
+     * The slug is the public key: it follows the name whenever the name changes, unless a slug is set
+     * explicitly in the same save (factories and seeders do).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Pattern $pattern): void {
+            if ($pattern->isDirty('name') && ! $pattern->isDirty('slug')) {
+                $pattern->slug = Str::slug($pattern->name);
+            }
+        });
+    }
 
     public function problems(): BelongsToMany
     {
@@ -49,6 +73,18 @@ class Pattern extends Model
     public function states(): HasMany
     {
         return $this->hasMany(PatternState::class);
+    }
+
+    /**
+     * A `{prerequisite}` nested under `{pattern}` resolves only among this pattern's prerequisites.
+     *
+     * @param  string  $childType
+     * @param  mixed  $value
+     * @param  string|null  $field
+     */
+    protected function resolveChildRouteBindingQuery($childType, $value, $field): BelongsToMany
+    {
+        return $this->prerequisites()->identifiedBy((string) $value);
     }
 
     protected function casts(): array

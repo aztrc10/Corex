@@ -37,3 +37,13 @@ it('404s a missing problem', function (): void {
         ->assertStatus(404)
         ->assertJsonPath('type', 'https://corex.app/problems/not-found');
 });
+
+it('uses a numeric route key as an id even when another problem has that slug', function (): void {
+    $user = User::factory()->create();
+    $byId = Problem::factory()->create();
+    Problem::factory()->create(['slug' => (string) $byId->id]);
+
+    $this->actingAs($user)->getJson("/api/user/problems/{$byId->id}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $byId->id);
+});

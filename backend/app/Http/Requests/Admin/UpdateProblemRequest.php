@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Admin\Concerns\MapsProblemAttributes;
 use App\Models\Problem;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -10,6 +11,8 @@ use Illuminate\Support\Str;
 
 class UpdateProblemRequest extends FormRequest
 {
+    use MapsProblemAttributes;
+
     public function authorize(): bool
     {
         return true;
@@ -38,12 +41,10 @@ class UpdateProblemRequest extends FormRequest
                 return;
             }
 
-            $key = (string) $this->route('problem');
-            $column = is_numeric($key) ? 'id' : 'slug';
             $slug = Str::slug((string) $this->input('problem_name'));
 
             $exists = Problem::where('slug', $slug)
-                ->where($column, '!=', $key)
+                ->whereKeyNot($this->route('problem')->getKey())
                 ->exists();
 
             if ($exists) {

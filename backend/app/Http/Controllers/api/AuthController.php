@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers\api;
 
-use App\Exceptions\AccountInactiveException;
-use App\Exceptions\EmailNotVerifiedException;
-use App\Exceptions\InvalidCredentialsException;
+use App\Exceptions\RequestNotPersistedException;
 use App\Http\Controllers\Controller;
 use App\Http\Documentation\ProblemDocumentation;
 use App\Http\Requests\Auth\LoginRequest;
@@ -12,18 +10,19 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Notifications\AccountAlreadyExistsNotification;
+use App\Services\Auth\AuthenticateUser;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use stdClass;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,22 +30,6 @@ use Symfony\Component\HttpFoundation\Response;
 #[Group('Auth', 'Registro, inicio y cierre de sesión con tokens de Sanctum.')]
 class AuthController extends Controller
 {
-    private function tokenExpiration(bool $remember = false): ?Carbon
-    {
-        $expirationMinutes = $remember
-            ? config('sanctum.token_expiration_remember', 10080)
-            : config('sanctum.token_expiration_default', 480);
-
-        return $expirationMinutes ? now()->addMinutes((int) $expirationMinutes) : null;
-    }
-
-    private function expiresInMinutes(bool $remember = false): int
-    {
-        return $remember
-            ? (int) config('sanctum.token_expiration_remember', 10080)
-            : (int) config('sanctum.token_expiration_default', 480);
-    }
-
     #[Endpoint(
         title: 'Registrar cuenta',
         description: 'Crea un usuario con rol `user` y le envía un correo para confirmar su dirección. No inicia sesión: el token se obtiene con el login tras confirmar el correo. Responde siempre igual, exista o no ya una cuenta con ese correo (al dueño de una cuenta existente le llega un aviso), para no revelar qué correos están registrados. Límites actuales: 3 registros por minuto y 20 por hora por IP.'
@@ -92,15 +75,31 @@ class AuthController extends Controller
             'retry_after' => 60,
         ], 'Rate limit de registro')]
     )]
+    #[ScrambleResponse(
+        status: 503,
+        description: 'El registro no pudo guardarse; no se creó la cuenta ni se envió ningún correo. La respuesta es la misma exista o no una cuenta con ese correo.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/service-unavailable',
+            'title' => 'Servicio no disponible',
+            'status' => 503,
+            'detail' => 'No pudimos procesar tu solicitud en este momento. Inténtalo de nuevo en unos minutos.',
+        ], 'Servicio no disponible')]
+    )]
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $existing = User::where('email', $data['email'])->first();
 
-        if ($existing) {
-            $existing->notify(new AccountAlreadyExistsNotification);
-        } else {
-            try {
+        try {
+            DB::transaction(function () use ($data): void {
+                $existing = User::where('email', $data['email'])->first();
+
+                if ($existing) {
+                    $existing->notify(new AccountAlreadyExistsNotification);
+
+                    return;
+                }
+
                 $user = User::create([
                     'name' => $data['name'],
                     'username' => $data['username'],
@@ -110,9 +109,11 @@ class AuthController extends Controller
                 ]);
 
                 event(new Registered($user));
-            } catch (UniqueConstraintViolationException) {
-                // A concurrent registration took the email first: answer exactly as if it existed.
-            }
+            });
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent registration took the email first: answer exactly as if it existed.
+        } catch (QueryException $exception) {
+            throw new RequestNotPersistedException(previous: $exception);
         }
 
         return response()->json([
@@ -189,7 +190,7 @@ class AuthController extends Controller
             'type' => 'https://corex.app/problems/validation-error',
             'title' => 'Los datos enviados no son válidos',
             'status' => 422,
-            'detail' => 'Revisa los campos del inicio de sesión e inténtalo de nuevo.',
+            'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
             'errors' => [
                 'email' => ['El campo correo debe ser un correo válido.'],
             ],
@@ -207,61 +208,26 @@ class AuthController extends Controller
             'retry_after' => 60,
         ], 'Rate limit de login')]
     )]
-    public function login(LoginRequest $request): JsonResponse
+    public function login(LoginRequest $request, AuthenticateUser $authenticate): JsonResponse
     {
         $data = $request->validated();
-        $deviceName = $data['device_name'] ?? ($request->userAgent() ?: 'api-client');
-        $remember = (bool) ($data['remember'] ?? false);
-        $expiresAt = $this->tokenExpiration($remember);
 
-        [$user, $token] = DB::transaction(function () use ($data, $request, $deviceName, $expiresAt): array {
-            $user = User::where('email', $data['email'])->lockForUpdate()->first();
+        $issued = $authenticate->handle(
+            $data['email'],
+            $data['password'],
+            $data['device_name'] ?? ($request->userAgent() ?: 'api-client'),
+            (bool) ($data['remember'] ?? false),
+            $request->ip(),
+        );
 
-            if (! $user || ! Hash::check($data['password'], $user->password)) {
-                Log::warning('auth.login_failed', [
-                    'email' => $data['email'],
-                    'ip' => $request->ip(),
-                ]);
-
-                throw new InvalidCredentialsException;
-            }
-
-            if (! $user->isActive()) {
-                Log::warning('auth.login_inactive', [
-                    'user_id' => $user->id,
-                    'ip' => $request->ip(),
-                ]);
-
-                throw new AccountInactiveException;
-            }
-
-            if (! $user->hasVerifiedEmail()) {
-                throw new EmailNotVerifiedException;
-            }
-
-            $user->forceFill([
-                'last_login_at' => now(),
-            ])->save();
-
-            $user->tokens()->where('name', $deviceName)->delete();
-
-            return [$user, $user->createToken($deviceName, ['*'], $expiresAt)->plainTextToken];
-        });
-
-        Log::info('auth.login_success', [
-            'user_id' => $user->id,
-            'device_name' => $deviceName,
-            'remember' => $remember,
-            'ip' => $request->ip(),
-        ]);
-
-        return (new UserResource($user))
+        return (new UserResource($issued->user))
             ->additional([
                 'message' => 'Inicio de sesión exitoso.',
                 'meta' => [
-                    'token' => $token,
-                    'expires_at' => $expiresAt,
-                    'expires_in_minutes' => $this->expiresInMinutes($remember),
+                    'token' => $issued->plainTextToken,
+                    /** @var Carbon|null */
+                    'expires_at' => $issued->expiresAt,
+                    'expires_in_minutes' => $issued->expiresInMinutes,
                 ],
             ])
             ->response();

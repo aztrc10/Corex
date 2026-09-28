@@ -30,12 +30,15 @@ class PatternProgressResource extends JsonResource
         return [
             'pattern' => new PatternResource($this->resource['pattern']),
             'state' => $this->resource['state'] ? new PatternStateResource($this->resource['state']) : null,
+            /** @var array{desired_retention: float, points: list<array{at: string, retention: float}>}|null */
             'curve' => $this->resource['curve'],
+            /** @var array{days: int, retention: float}|null */
             'projection' => $this->resource['projection'],
             'strength_levels' => [
                 'fragile_below' => PatternStrength::FRAGILE_THRESHOLD_DAYS,
                 'solid_from' => PatternStrength::SOLID_THRESHOLD_DAYS,
             ],
+            /** @var array{total: int, by_result: array{easy_solved: int, solved: int, hinted: int, failed: int}, first_at: string|null, last_at: string|null, last_failed_at: string|null, streak_without_failures: int} */
             'attempts' => $this->resource['attempts'],
         ];
     }

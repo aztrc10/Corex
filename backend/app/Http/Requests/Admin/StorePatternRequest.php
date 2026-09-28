@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Admin\Concerns\MapsPatternAttributes;
 use App\Models\Pattern;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 class StorePatternRequest extends FormRequest
 {
+    use MapsPatternAttributes;
+
     public function authorize(): bool
     {
         return true;

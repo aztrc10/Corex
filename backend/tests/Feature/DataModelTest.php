@@ -35,6 +35,31 @@ it('lets one problem practice many patterns', function (): void {
 
 /*
 |--------------------------------------------------------------------------
+| Slugs (the public catalog key)
+|--------------------------------------------------------------------------
+*/
+
+it('derives the slug from the name or title when none is given', function (): void {
+    $pattern = Pattern::create(['name' => 'Two Pointers', 'tier' => 1]);
+    $problem = Problem::create(['title' => 'Valid Palindrome']);
+
+    expect($pattern->slug)->toBe('two-pointers')
+        ->and($problem->slug)->toBe('valid-palindrome');
+});
+
+it('regenerates the slug on rename and keeps one set explicitly', function (): void {
+    $pattern = Pattern::create(['name' => 'Two Pointers', 'tier' => 1]);
+    $explicit = Pattern::create(['name' => 'Sliding Window', 'slug' => 'window-7', 'tier' => 1]);
+
+    $pattern->update(['name' => 'Fast and Slow Pointers']);
+    $explicit->update(['tier' => 2]);
+
+    expect($pattern->slug)->toBe('fast-and-slow-pointers')
+        ->and($explicit->slug)->toBe('window-7');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Prerequisites (self-referencing DAG)
 |--------------------------------------------------------------------------
 */
@@ -70,6 +95,17 @@ it('defaults a fresh pattern state to the learning state', function (): void {
     expect($state->state)->toBe('learning')
         ->and($state->stability)->toBeNull()
         ->and($state->difficulty)->toBeNull();
+});
+
+it('derives retention and strength from the stored memory state', function (): void {
+    $this->travelTo('2026-09-20 10:00:00');
+    $reviewed = PatternState::factory()->create(['state' => 'review', 'stability' => 30.0, 'last_review' => '2026-08-21 10:00:00']);
+    $fresh = PatternState::factory()->create();
+
+    expect($reviewed->retention)->toEqualWithDelta(0.9, 0.0001)
+        ->and($reviewed->strength)->toBe('solid')
+        ->and($fresh->retention)->toBeNull()
+        ->and($fresh->strength)->toBe('building');
 });
 
 /*

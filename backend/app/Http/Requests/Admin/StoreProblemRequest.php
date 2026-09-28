@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Admin\Concerns\MapsProblemAttributes;
 use App\Models\Problem;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 class StoreProblemRequest extends FormRequest
 {
+    use MapsProblemAttributes;
+
     public function authorize(): bool
     {
         return true;

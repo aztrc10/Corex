@@ -26,7 +26,7 @@ class AdminPatternController extends Controller
     #[Endpoint(title: 'Listar patrones', description: 'Listado paginado de patrones, con filtros opcionales.')]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
     #[QueryParameter('tier', 'Filtra por tier (1, 2 o 3).', required: false, example: 1)]
-    #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Listado de patrones.',
@@ -49,8 +49,6 @@ class AdminPatternController extends Controller
     )]
     public function index(AdminPatternRequest $request): AnonymousResourceCollection
     {
-        $this->authorize('viewAnyPattern', Pattern::class);
-
         $filters = $request->validated();
 
         $patterns = Pattern::query()
@@ -89,6 +87,17 @@ class AdminPatternController extends Controller
         ], 'Creado')]
     )]
     #[ScrambleResponse(
+        status: 409,
+        description: 'Otra solicitud guardó el mismo slug al mismo tiempo; no se guardó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/conflict',
+            'title' => 'Conflicto',
+            'status' => 409,
+            'detail' => 'El recurso entra en conflicto con uno existente. Revisa los datos e inténtalo de nuevo.',
+        ], 'Slug en conflicto')]
+    )]
+    #[ScrambleResponse(
         status: 422,
         description: 'Datos inválidos.',
         mediaType: 'application/problem+json',
@@ -102,17 +111,7 @@ class AdminPatternController extends Controller
     )]
     public function store(StorePatternRequest $request): JsonResponse
     {
-        $this->authorize('createPattern', Pattern::class);
-
-        $data = $request->validated();
-
-        $pattern = Pattern::create([
-            'name' => $data['pattern_name'],
-            'slug' => Str::slug($data['pattern_name']),
-            'tier' => $data['tier'],
-            'description' => $data['description'] ?? null,
-            'sort_order' => $data['sort_order'] ?? 0,
-        ]);
+        $pattern = Pattern::create($request->modelAttributes());
 
         return (new PatternResource($pattern))
             ->additional([
@@ -126,7 +125,7 @@ class AdminPatternController extends Controller
         title: 'Ver patrón',
         description: 'Detalle de un patrón por ID o slug.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 'binary-search')]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'binary-search')]
     #[ScrambleResponse(
         status: 200,
         description: 'Detalle del patrón.',
@@ -152,17 +151,9 @@ class AdminPatternController extends Controller
             'detail' => 'El patrón solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function show(string $pattern): JsonResponse
+    public function show(Pattern $pattern): JsonResponse
     {
-        $model = $this->resolvePattern($pattern);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
-        }
-
-        $this->authorize('viewPattern', $model);
-
-        return (new PatternResource($model->loadCount('problems')))
+        return (new PatternResource($pattern->loadCount('problems')))
             ->additional([
                 'message' => 'Patrón obtenido correctamente.',
             ])
@@ -173,7 +164,7 @@ class AdminPatternController extends Controller
         title: 'Actualizar patrón',
         description: 'Actualización parcial (PATCH); si cambia el nombre, se re-deriva el slug.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 5)]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 5)]
     #[BodyParameter('pattern_name', 'Nuevo nombre.', required: false, example: 'Binary Search II')]
     #[BodyParameter('tier', 'Nuevo tier (1-3).', required: false, example: 1)]
     #[BodyParameter('description', 'Nueva descripción.', required: false)]
@@ -203,6 +194,17 @@ class AdminPatternController extends Controller
         ], 'No encontrado')]
     )]
     #[ScrambleResponse(
+        status: 409,
+        description: 'Otra solicitud guardó el mismo slug al mismo tiempo; no se guardó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/conflict',
+            'title' => 'Conflicto',
+            'status' => 409,
+            'detail' => 'El recurso entra en conflicto con uno existente. Revisa los datos e inténtalo de nuevo.',
+        ], 'Slug en conflicto')]
+    )]
+    #[ScrambleResponse(
         status: 422,
         description: 'Datos inválidos.',
         mediaType: 'application/problem+json',
@@ -214,33 +216,11 @@ class AdminPatternController extends Controller
             'errors' => ['tier' => ['El tier debe ser 1, 2 o 3.']],
         ], 'Error de validación')]
     )]
-    public function update(UpdatePatternRequest $request, string $pattern): JsonResponse
+    public function update(UpdatePatternRequest $request, Pattern $pattern): JsonResponse
     {
-        $model = $this->resolvePattern($pattern);
+        $pattern->update($request->modelAttributes());
 
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
-        }
-
-        $this->authorize('updatePattern', $model);
-
-        $data = $request->validated();
-        $payload = [];
-
-        if (isset($data['pattern_name'])) {
-            $payload['name'] = $data['pattern_name'];
-            $payload['slug'] = Str::slug($data['pattern_name']);
-        }
-
-        foreach (['tier', 'description', 'sort_order'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $payload[$field] = $data[$field];
-            }
-        }
-
-        $model->update($payload);
-
-        return (new PatternResource($model))
+        return (new PatternResource($pattern))
             ->additional([
                 'message' => 'Patrón actualizado correctamente.',
             ])
@@ -251,7 +231,7 @@ class AdminPatternController extends Controller
         title: 'Eliminar patrón',
         description: 'Elimina el patrón; en cascada se limpian sus vínculos, estados y reports.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 20)]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 20)]
     #[ScrambleResponse(
         status: 200,
         description: 'Patrón eliminado.',
@@ -270,28 +250,10 @@ class AdminPatternController extends Controller
             'detail' => 'El patrón solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function destroy(string $pattern): JsonResponse
+    public function destroy(Pattern $pattern): JsonResponse
     {
-        $model = $this->resolvePattern($pattern);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
-        }
-
-        $this->authorize('deletePattern', $model);
-
-        $model->delete();
+        $pattern->delete();
 
         return response()->json(['message' => 'Patrón eliminado correctamente.']);
-    }
-
-    /**
-     * Resolve a pattern by its numeric id or its slug.
-     */
-    private function resolvePattern(string $key): ?Pattern
-    {
-        return is_numeric($key)
-            ? Pattern::find($key)
-            : Pattern::where('slug', $key)->first();
     }
 }

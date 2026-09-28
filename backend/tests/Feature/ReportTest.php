@@ -6,7 +6,9 @@ use App\Models\Problem;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 /**
  * A canned FSRS microservice response (matches the /review contract).
@@ -339,6 +341,88 @@ it('renders the message date in Mexico time without changing the returned UTC da
 
 /*
 |--------------------------------------------------------------------------
+| Concurrency (one report per pattern at a time)
+|--------------------------------------------------------------------------
+*/
+
+it('holds the pattern lock across the FSRS call and frees it afterwards', function (): void {
+    [$user, $pattern, $problem] = reportFixtures();
+    $key = "pattern-review:{$user->id}:{$pattern->id}";
+    $lockedDuringFsrs = null;
+    Http::fake(['*/review' => function () use ($key, &$lockedDuringFsrs) {
+        $lockedDuringFsrs = ! Cache::lock($key, 10)->get();
+
+        return Http::response(fsrsResponse());
+    }]);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertCreated();
+
+    expect($lockedDuringFsrs)->toBeTrue()
+        ->and(Cache::lock($key, 10)->get())->toBeTrue();
+});
+
+it('returns 409 and saves nothing while another report on the same pattern holds the lock', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    Sleep::fake(syncWithCarbon: true);
+    [$user, $pattern, $problem] = reportFixtures();
+    Cache::lock("pattern-review:{$user->id}:{$pattern->id}", 60)->get();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])
+        ->assertConflict()
+        ->assertExactJson([
+            'type' => 'https://corex.app/problems/request-in-progress',
+            'title' => 'Solicitud en curso',
+            'status' => 409,
+            'detail' => 'Otra solicitud sobre este recurso sigue en proceso. Inténtalo de nuevo en unos segundos.',
+        ])
+        ->assertHeader('Content-Type', 'application/problem+json');
+
+    Http::assertNothingSent();
+    $this->assertDatabaseCount('reports', 0);
+    $this->assertDatabaseCount('pattern_states', 0);
+});
+
+it('shares one lock for a pattern however its id is spelled', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    Sleep::fake(syncWithCarbon: true);
+    [$user, $pattern, $problem] = reportFixtures();
+    Cache::lock("pattern-review:{$user->id}:{$pattern->id}", 60)->get();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => "+{$pattern->id}",
+        'result' => 'solved',
+    ])->assertConflict();
+
+    Http::assertNothingSent();
+    $this->assertDatabaseCount('reports', 0);
+});
+
+it('does not block a report on another pattern while one pattern is locked', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern, $problem] = reportFixtures();
+    $busyPattern = Pattern::factory()->create();
+    Cache::lock("pattern-review:{$user->id}:{$busyPattern->id}", 60)->get();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertCreated();
+
+    $this->assertDatabaseCount('pattern_states', 1);
+});
+
+/*
+|--------------------------------------------------------------------------
 | Cooldown (freeze once the pattern is scheduled >= 12h out)
 |--------------------------------------------------------------------------
 */
@@ -589,7 +673,16 @@ it('returns 404 problem+json for a non-existent report', function (): void {
 
     $this->actingAs($user)->getJson('/api/user/reports/999999')
         ->assertStatus(404)
-        ->assertJsonPath('type', 'https://corex.app/problems/not-found');
+        ->assertJsonPath('type', 'https://corex.app/problems/not-found')
+        ->assertJsonPath('detail', 'El report solicitado no existe.');
+});
+
+it('returns 404 without querying for a non-numeric report id', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->getJson('/api/user/reports/abc')
+        ->assertNotFound()
+        ->assertJsonPath('detail', 'El recurso solicitado no existe.');
 });
 
 it('does not expose another user report', function (): void {

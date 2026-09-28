@@ -3,6 +3,7 @@
 use App\Models\Pattern;
 use App\Models\Problem;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->admin()->create();
@@ -68,6 +69,16 @@ it('filters the catalog by pattern id and by slug', function (): void {
 
     $this->actingAs($this->admin)->getJson('/api/admin/problems?pattern=hashmap-hashset')
         ->assertOk()->assertJsonCount(1, 'data');
+});
+
+it('filters the catalog by a numeric-looking slug', function (): void {
+    $pattern = Pattern::factory()->create(['slug' => '1e2']);
+    $pattern->problems()->attach(Problem::factory()->create(['title' => 'Two Sum', 'slug' => 'two-sum']));
+    Pattern::factory()->hasProblems(2)->create();
+
+    $this->actingAs($this->admin)->getJson('/api/admin/problems?pattern=1e2')
+        ->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.problem_name', 'Two Sum');
 });
 
 it('filters the catalog by difficulty', function (): void {
@@ -164,6 +175,31 @@ it('rejects a duplicate problem title on store', function (): void {
         'problem_name' => 'Two Sum',
         'pattern_ids' => [$pattern->id],
     ])->assertStatus(422)->assertJsonValidationErrors(['problem_name']);
+});
+
+it('returns 409 and links nothing when a concurrent write takes the slug after validation passed', function (): void {
+    $pattern = Pattern::factory()->create();
+    Problem::creating(function (): void {
+        DB::table('problems')->insert(['title' => 'Rival Two Sum', 'slug' => 'two-sum']);
+    });
+
+    $this->actingAs($this->admin)->postJson('/api/admin/problems', [
+        'problem_name' => 'Two Sum',
+        'pattern_ids' => [$pattern->id],
+    ])
+        ->assertConflict()
+        ->assertExactJson([
+            'type' => 'https://corex.app/problems/conflict',
+            'title' => 'Conflicto',
+            'status' => 409,
+            'detail' => 'El recurso entra en conflicto con uno existente. Revisa los datos e inténtalo de nuevo.',
+        ])
+        ->assertHeader('Content-Type', 'application/problem+json');
+
+    // The rival shares this connection, so the store's rollback also removes it; what matters is that
+    // no half-created problem or pattern link survives.
+    $this->assertDatabaseCount('problems', 0);
+    $this->assertDatabaseCount('pattern_problem', 0);
 });
 
 it('validates difficulty on store', function (): void {

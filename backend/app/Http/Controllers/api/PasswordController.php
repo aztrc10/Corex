@@ -2,25 +2,16 @@
 
 namespace App\Http\Controllers\api;
 
-use App\Exceptions\RequestNotPersistedException;
 use App\Http\Controllers\Controller;
 use App\Http\Documentation\ProblemDocumentation;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
-use App\Models\User;
-use App\Notifications\PasswordChangedNotification;
+use App\Services\Auth\ChangePassword;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
-use Illuminate\Auth\AuthenticationException;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use stdClass;
 
 #[Group('Auth', 'Registro, inicio y cierre de sesión con tokens de Sanctum.')]
@@ -108,38 +99,16 @@ class PasswordController extends Controller
             'detail' => 'No pudimos procesar tu solicitud en este momento. Inténtalo de nuevo en unos minutos.',
         ], 'Servicio no disponible')]
     )]
-    public function update(UpdatePasswordRequest $request): JsonResponse
+    public function update(UpdatePasswordRequest $request, ChangePassword $changePassword): JsonResponse
     {
         $data = $request->validated();
-        $currentTokenId = $request->user()->currentAccessToken()->getKey();
 
-        try {
-            DB::transaction(function () use ($request, $data, $currentTokenId): void {
-                $user = User::whereKey($request->user()->getKey())->lockForUpdate()->firstOrFail();
-
-                // A reset may have landed between validation and the lock: this session must have
-                // survived it, and the current password is checked again against the locked row.
-                if (! $user->tokens()->whereKey($currentTokenId)->exists()) {
-                    throw new AuthenticationException;
-                }
-
-                if (! Hash::check($data['current_password'], $user->password)) {
-                    throw ValidationException::withMessages(['current_password' => ['La contraseña actual no es correcta.']]);
-                }
-
-                $user->forceFill([
-                    'password' => $data['password'],
-                    'remember_token' => Str::random(60),
-                ])->save();
-
-                $user->tokens()->whereKeyNot($currentTokenId)->delete();
-                Password::broker()->getRepository()->delete($user);
-
-                $user->notify(new PasswordChangedNotification);
-            });
-        } catch (QueryException $exception) {
-            throw new RequestNotPersistedException(previous: $exception);
-        }
+        $changePassword->handle(
+            $request->user(),
+            $request->user()->currentAccessToken()->getKey(),
+            $data['current_password'],
+            $data['password'],
+        );
 
         return response()->json([
             'message' => 'Tu contraseña se actualizó. Cerramos tus otras sesiones.',

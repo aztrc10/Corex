@@ -151,3 +151,17 @@ it('phrases a review days away as an absolute date', function (): void {
     expect($feedback->message)->toContain(' de ')       // "...el 20 de septiembre de 2026"
         ->and($feedback->message)->not->toContain('minuto');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Cooldown (schedule frozen)
+|--------------------------------------------------------------------------
+*/
+
+it('never advances during a cooldown and dates the next review in the display timezone', function (): void {
+    $feedback = ReviewFeedback::cooldown('review', 30.0, Carbon::parse('2026-09-20T03:00:00Z'), 'America/Mexico_City');
+
+    expect($feedback->scheduleAdvanced)->toBeFalse()
+        ->and($feedback->strength)->toBe('solid')
+        ->and($feedback->message)->toBe('Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso es el 19 de septiembre de 2026.');
+});

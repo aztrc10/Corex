@@ -2,12 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Pattern;
+use App\Rules\PrerequisiteEdge;
 use App\Services\Catalog\PrerequisiteGraph;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class StorePrerequisiteRequest extends FormRequest
@@ -20,52 +18,14 @@ class StorePrerequisiteRequest extends FormRequest
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
+    public function rules(PrerequisiteGraph $graph): array
     {
         return [
-            'prerequisite_pattern_id' => ['required', 'integer', Rule::exists('patterns', 'id')],
+            'prerequisite_pattern_id' => [
+                'bail', 'required', 'integer', Rule::exists('patterns', 'id'),
+                new PrerequisiteEdge($this->route('pattern'), $graph),
+            ],
         ];
-    }
-
-    /**
-     * Guard the prerequisite graph: no self-reference, no duplicate edge, and no cycle.
-     */
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty()) {
-                return;
-            }
-
-            $patternId = $this->resolvePatternId((string) $this->route('pattern'));
-
-            if ($patternId === null) {
-                return; // The controller answers 404 for a missing pattern.
-            }
-
-            $prerequisiteId = (int) $this->input('prerequisite_pattern_id');
-
-            if ($prerequisiteId === $patternId) {
-                $validator->errors()->add('prerequisite_pattern_id', 'Un patrón no puede ser su propio prerequisito.');
-
-                return;
-            }
-
-            $alreadyLinked = DB::table('pattern_prerequisites')
-                ->where('pattern_id', $patternId)
-                ->where('prerequisite_pattern_id', $prerequisiteId)
-                ->exists();
-
-            if ($alreadyLinked) {
-                $validator->errors()->add('prerequisite_pattern_id', 'Ese prerequisito ya está asignado.');
-
-                return;
-            }
-
-            if (app(PrerequisiteGraph::class)->createsCycle($patternId, $prerequisiteId)) {
-                $validator->errors()->add('prerequisite_pattern_id', PrerequisiteGraph::CYCLE_MESSAGE);
-            }
-        });
     }
 
     public function messages(): array
@@ -74,15 +34,5 @@ class StorePrerequisiteRequest extends FormRequest
             'prerequisite_pattern_id.required' => 'El prerequisito es obligatorio.',
             'prerequisite_pattern_id.exists' => 'El patrón prerequisito no existe.',
         ];
-    }
-
-    /**
-     * Resolve the route pattern by its numeric id or its slug.
-     */
-    private function resolvePatternId(string $key): ?int
-    {
-        return is_numeric($key)
-            ? Pattern::where('id', $key)->value('id')
-            : Pattern::where('slug', $key)->value('id');
     }
 }

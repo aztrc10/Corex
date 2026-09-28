@@ -16,26 +16,14 @@ use App\Http\Controllers\api\UserPatternController;
 use App\Http\Controllers\api\UserProblemController;
 use App\Http\Controllers\api\UserReviewQueueController;
 use App\Http\Controllers\api\UserScheduleController;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-
-Route::middleware('throttle:api-public')->group(function (): void {
-    Route::get('/ping', function (): array {
-        return [
-            'ok' => true,
-            'service' => config('app.name'),
-            'db' => DB::connection()->getPdo() ? 'up' : 'down',
-            'timestamp' => now()->toIso8601String(),
-        ];
-    });
-});
 
 Route::prefix('/auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
 
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
-        ->middleware(['signed:relative', 'throttle:api-public'])
+        ->middleware(['throttle:api-public', 'signed:relative'])
         ->name('verification.verify');
 
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
@@ -56,7 +44,7 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:user'])->prefix
     Route::get('/overview', [UserOverviewController::class, 'userOverview']);
 
     Route::get('/reports', [ReportController::class, 'index']);
-    Route::get('/reports/{report}', [ReportController::class, 'show']);
+    Route::get('/reports/{report}', [ReportController::class, 'show'])->whereNumber('report');
     Route::post('/reports', [ReportController::class, 'store']);
 
     Route::get('/roadmap', [RoadmapController::class, 'index']);
@@ -93,6 +81,11 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:admin'])->prefi
 
     Route::get('/patterns/{pattern}/prerequisites', [AdminPrerequisiteController::class, 'index']);
     Route::post('/patterns/{pattern}/prerequisites', [AdminPrerequisiteController::class, 'store']);
-    Route::patch('/patterns/{pattern}/prerequisites/{prerequisite}', [AdminPrerequisiteController::class, 'update']);
-    Route::delete('/patterns/{pattern}/prerequisites/{prerequisite}', [AdminPrerequisiteController::class, 'destroy']);
+    // An edge is addressed by both ends: a missing pattern or an unlinked prerequisite is the same 404.
+    Route::scopeBindings()
+        ->missing(fn () => abort(404, 'El prerequisito solicitado no existe.'))
+        ->group(function () {
+            Route::patch('/patterns/{pattern}/prerequisites/{prerequisite}', [AdminPrerequisiteController::class, 'update']);
+            Route::delete('/patterns/{pattern}/prerequisites/{prerequisite}', [AdminPrerequisiteController::class, 'destroy']);
+        });
 });

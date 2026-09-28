@@ -14,7 +14,6 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 
 #[Group('Problems', 'Detalle de problemas del catálogo para el usuario.')]
@@ -27,7 +26,7 @@ class UserProblemController extends Controller
     #[QueryParameter('problem_name', 'Filtra por título (parcial, insensible a mayúsculas).', required: false, example: 'two')]
     #[QueryParameter('difficulty', 'Filtra por dificultad: easy, medium o hard.', required: false, example: 'easy')]
     #[QueryParameter('pattern', 'Filtra por patrón vinculado (ID o slug).', required: false, example: 'hashmap-hashset')]
-    #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Catálogo de problemas.',
@@ -61,12 +60,7 @@ class UserProblemController extends Controller
             ->with('patterns')
             ->when($filters['problem_name'] ?? null, fn ($query, $name) => $query->whereRaw('LOWER(title) LIKE ?', ['%'.Str::lower($name).'%']))
             ->when($filters['difficulty'] ?? null, fn ($query, $difficulty) => $query->where('difficulty', $difficulty))
-            ->when($filters['pattern'] ?? null, fn ($query, $pattern) => $query->whereHas(
-                'patterns',
-                fn ($related) => is_numeric($pattern)
-                    ? $related->where('patterns.id', $pattern)
-                    : $related->where('patterns.slug', $pattern),
-            ))
+            ->when($filters['pattern'] ?? null, fn ($query, $pattern) => $query->inPattern((string) $pattern))
             ->orderBy('title')
             ->paginate(20)
             ->appends($request->only(['problem_name', 'difficulty', 'pattern']));
@@ -79,7 +73,7 @@ class UserProblemController extends Controller
         title: 'Ver problema',
         description: 'Detalle del problema: link, dificultad, descripción, sus patrones y los prerequisitos de esos patrones.'
     )]
-    #[PathParameter('problem', 'ID o slug del problema.', example: 'two-sum')]
+    #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 'two-sum')]
     #[ScrambleResponse(status: 200, description: 'Detalle del problema.', examples: [new Example([
         'message' => 'Problema obtenido correctamente.',
         'data' => [
@@ -100,30 +94,14 @@ class UserProblemController extends Controller
     #[ScrambleResponse(status: 404, description: 'Problema inexistente.', mediaType: 'application/problem+json', examples: [new Example([
         'type' => 'https://corex.app/problems/not-found', 'title' => 'Recurso no encontrado', 'status' => 404, 'detail' => 'El problema solicitado no existe.',
     ], 'No encontrado')])]
-    public function show(string $problem): JsonResponse
+    public function show(Problem $problem): JsonResponse
     {
-        $model = $this->resolveProblem($problem);
+        $problem->load(['patterns.prerequisites']);
 
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
-        }
-
-        $model->load(['patterns.prerequisites']);
-
-        return (new ProblemResource($model))
+        return (new ProblemResource($problem))
             ->additional([
                 'message' => 'Problema obtenido correctamente.',
             ])
             ->response();
-    }
-
-    /**
-     * Resolve a problem by its numeric id or its slug.
-     */
-    private function resolveProblem(string $key): ?Problem
-    {
-        return is_numeric($key)
-            ? Problem::find($key)
-            : Problem::where('slug', $key)->first();
     }
 }
