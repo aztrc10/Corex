@@ -45,12 +45,55 @@ function authRouter() {
       },
       { path: '/auth/register/sent', name: 'register-sent', component: { template: '<div />' } },
       { path: '/auth/verify-email', name: 'verify-email', component: VerifyEmailStatus },
-      { path: '/app', name: 'dashboard', component: { template: '<div />' } },
+      {
+        path: '/app',
+        name: 'dashboard',
+        component: { template: '<div />' },
+        meta: { role: 'user' },
+      },
+      {
+        path: '/admin',
+        name: 'admin.dashboard',
+        component: { template: '<div />' },
+        meta: { role: 'admin' },
+      },
     ],
   });
 }
 
 describe('LoginForm', () => {
+  it.each(['/auth/login', '/auth/login?redirect=%2Fapp'])(
+    'sends an admin to their dashboard from %s without an access warning',
+    async (path) => {
+      vi.mocked(authService.login).mockResolvedValue({
+        data: {
+          message: 'Bienvenido.',
+          data: {
+            id: 2,
+            name: 'Admin',
+            username: 'admin',
+            email: 'admin@example.test',
+            role: 'admin',
+            has_completed_onboarding: true,
+            last_login_at: null,
+            created_at: '2026-09-01',
+          },
+          meta: { token: '1|token' },
+        },
+      } as unknown as Awaited<ReturnType<typeof authService.login>>);
+      const { wrapper, router } = await mountAt(LoginForm, path);
+      useAuthStore().setAccessNotice('Aviso anterior');
+
+      await wrapper.get('input[name="email"]').setValue('admin@example.test');
+      await wrapper.get('input[name="password"]').setValue('secret');
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(router.currentRoute.value.name).toBe('admin.dashboard');
+      expect(useAuthStore().accessNotice).toBe('');
+    },
+  );
+
   it('submits only once while pending, preserves remember, and navigates after success', async () => {
     let finish!: (value: Awaited<ReturnType<typeof authService.login>>) => void;
     vi.mocked(authService.login).mockReturnValue(
@@ -240,7 +283,7 @@ describe('CheckEmailPanel', () => {
 });
 
 describe('VerifyEmailStatus', () => {
-  it('forwards the signed parameters and presents the API result', async () => {
+  it('waits for an explicit click before confirming, then forwards the signed parameters', async () => {
     vi.mocked(authService.verifyEmail).mockResolvedValue({
       data: { message: 'Tu correo quedó confirmado.', data: null, meta: {} },
     } as Awaited<ReturnType<typeof authService.verifyEmail>>);
@@ -250,6 +293,12 @@ describe('VerifyEmailStatus', () => {
       true,
     );
     await flushPromises();
+    expect(authService.verifyEmail).not.toHaveBeenCalled();
+
+    const confirm = wrapper.findAll('button').find((button) => button.text().includes('Confirmar mi correo'));
+    await confirm!.trigger('click');
+    await flushPromises();
+
     expect(authService.verifyEmail).toHaveBeenCalledExactlyOnceWith({
       id: '3',
       hash: 'abc',
@@ -258,5 +307,14 @@ describe('VerifyEmailStatus', () => {
     });
     expect(wrapper.get('[role="status"]').text()).toContain('Tu correo quedó confirmado.');
     expect(wrapper.get('h1').element).toBe(document.activeElement);
+  });
+
+  it('reports an incomplete link without calling the API', async () => {
+    const { wrapper } = await mountAt(VerifyEmailStatus, '/auth/verify-email?id=3&hash=abc');
+    await flushPromises();
+
+    expect(authService.verifyEmail).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('El enlace no es válido o ya expiró.');
+    expect(wrapper.text()).not.toContain('Confirmar mi correo');
   });
 });
