@@ -2,15 +2,33 @@
 
 namespace App\Notifications;
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * Sent instead of a verification email when someone registers with an address that already has an
  * account, so the registration response never reveals whether the account exists.
+ *
+ * Queued like the verification email, so both registration paths do the same work and a mail outage
+ * is retried by the worker instead of failing the request.
  */
-class AccountAlreadyExistsNotification extends Notification
+class AccountAlreadyExistsNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
+    use Queueable;
+
+    public int $tries = 3;
+
+    /**
+     * @return array<int, int>
+     */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     /**
      * @return array<int, string>
      */

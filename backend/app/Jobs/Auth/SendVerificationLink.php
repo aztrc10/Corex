@@ -3,6 +3,7 @@
 namespace App\Jobs\Auth;
 
 use App\Models\User;
+use App\Notifications\VerifyEmailNotification;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -27,12 +28,16 @@ class SendVerificationLink implements ShouldBeEncrypted, ShouldQueue
         return [60, 300];
     }
 
+    /**
+     * Sends right away: this already runs on the worker, so queueing the notification again would only
+     * add a second job with its own retry budget.
+     */
     public function handle(): void
     {
         $user = User::where('email', $this->email)->first();
 
         if ($user && ! $user->hasVerifiedEmail()) {
-            $user->sendEmailVerificationNotification();
+            $user->notifyNow(new VerifyEmailNotification);
         }
     }
 }
