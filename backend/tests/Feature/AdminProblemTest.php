@@ -2,6 +2,7 @@
 
 use App\Models\Pattern;
 use App\Models\Problem;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -256,4 +257,24 @@ it('deletes a problem and removes its pattern links', function (): void {
     $this->assertDatabaseMissing('pattern_problem', ['problem_id' => $problem->id]);
 
     $this->actingAs($this->admin)->deleteJson('/api/admin/problems/999999')->assertStatus(404);
+});
+
+it('refuses with 409 to delete a problem that users have reported on, keeping their history', function (): void {
+    $pattern = Pattern::factory()->create();
+    $problem = Problem::factory()->create();
+    $pattern->problems()->attach($problem);
+    $report = Report::factory()->create(['pattern_id' => $pattern->id, 'problem_id' => $problem->id]);
+
+    $this->actingAs($this->admin)->deleteJson("/api/admin/problems/{$problem->id}")
+        ->assertConflict()
+        ->assertExactJson([
+            'type' => 'https://corex.app/problems/resource-in-use',
+            'title' => 'Recurso en uso',
+            'status' => 409,
+            'detail' => 'No se puede eliminar el problema porque tiene reportes de usuarios; se conservan como su historial.',
+        ]);
+
+    $this->assertModelExists($problem);
+    $this->assertModelExists($report);
+    $this->assertDatabaseHas('pattern_problem', ['pattern_id' => $pattern->id, 'problem_id' => $problem->id]);
 });

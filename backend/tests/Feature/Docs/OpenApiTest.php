@@ -236,6 +236,8 @@ it('documents the 409 conflicts on concurrent writes', function (string $path, s
     'update problem' => ['/admin/problems/{problem}', 'patch', 'conflict'],
     'add prerequisite' => ['/admin/patterns/{pattern}/prerequisites', 'post', 'request-in-progress'],
     'repoint prerequisite' => ['/admin/patterns/{pattern}/prerequisites/{prerequisite}', 'patch', 'request-in-progress'],
+    'delete reported pattern' => ['/admin/patterns/{pattern}', 'delete', 'resource-in-use'],
+    'delete reported problem' => ['/admin/problems/{problem}', 'delete', 'resource-in-use'],
 ]);
 
 it('documents catalog keys as strings, since they accept an id or a slug, and report ids as integers', function (): void {

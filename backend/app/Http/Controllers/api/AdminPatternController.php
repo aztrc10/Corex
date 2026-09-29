@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StorePatternRequest;
 use App\Http\Requests\Admin\UpdatePatternRequest;
 use App\Http\Resources\PatternResource;
 use App\Models\Pattern;
+use App\Services\Catalog\DeleteCatalogEntry;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
@@ -229,7 +230,7 @@ class AdminPatternController extends Controller
 
     #[Endpoint(
         title: 'Eliminar patrón',
-        description: 'Elimina el patrón; en cascada se limpian sus vínculos, estados y reports.'
+        description: 'Elimina el patrón junto con sus vínculos con problemas y prerequisitos. Si algún usuario ya reportó intentos sobre él, no se elimina: sus reportes son historial de aprendizaje.'
     )]
     #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 20)]
     #[ScrambleResponse(
@@ -250,9 +251,20 @@ class AdminPatternController extends Controller
             'detail' => 'El patrón solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function destroy(Pattern $pattern): JsonResponse
+    #[ScrambleResponse(
+        status: 409,
+        description: 'Hay reportes de usuarios sobre el patrón; se conservan como su historial y no se eliminó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/resource-in-use',
+            'title' => 'Recurso en uso',
+            'status' => 409,
+            'detail' => 'No se puede eliminar el patrón porque tiene reportes de usuarios; se conservan como su historial.',
+        ], 'Con reportes')]
+    )]
+    public function destroy(Pattern $pattern, DeleteCatalogEntry $deleteEntry): JsonResponse
     {
-        $pattern->delete();
+        $deleteEntry->handle($pattern);
 
         return response()->json(['message' => 'Patrón eliminado correctamente.']);
     }

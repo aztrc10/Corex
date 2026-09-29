@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StoreProblemRequest;
 use App\Http\Requests\Admin\UpdateProblemRequest;
 use App\Http\Resources\ProblemResource;
 use App\Models\Problem;
+use App\Services\Catalog\DeleteCatalogEntry;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
@@ -269,7 +270,7 @@ class AdminProblemController extends Controller
 
     #[Endpoint(
         title: 'Eliminar problema',
-        description: 'Elimina el problema; en cascada se quitan sus vínculos con patrones y sus reports.'
+        description: 'Elimina el problema junto con sus vínculos con patrones. Si algún usuario ya reportó intentos sobre él, no se elimina: sus reportes son historial de aprendizaje.'
     )]
     #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 20)]
     #[ScrambleResponse(
@@ -290,9 +291,20 @@ class AdminProblemController extends Controller
             'detail' => 'El problema solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function destroy(Problem $problem): JsonResponse
+    #[ScrambleResponse(
+        status: 409,
+        description: 'Hay reportes de usuarios sobre el problema; se conservan como su historial y no se eliminó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/resource-in-use',
+            'title' => 'Recurso en uso',
+            'status' => 409,
+            'detail' => 'No se puede eliminar el problema porque tiene reportes de usuarios; se conservan como su historial.',
+        ], 'Con reportes')]
+    )]
+    public function destroy(Problem $problem, DeleteCatalogEntry $deleteEntry): JsonResponse
     {
-        $problem->delete();
+        $deleteEntry->handle($problem);
 
         return response()->json(['message' => 'Problema eliminado correctamente.']);
     }

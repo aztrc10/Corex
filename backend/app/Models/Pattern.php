@@ -75,6 +75,11 @@ class Pattern extends Model
         return $this->hasMany(PatternState::class);
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
+    }
+
     /**
      * A `{prerequisite}` nested under `{pattern}` resolves only among this pattern's prerequisites.
      *
