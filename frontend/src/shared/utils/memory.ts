@@ -21,6 +21,13 @@ export const RESULT_LABEL: Record<ReportResult, string> = {
   failed: 'Fallido',
 }
 
+export const RESULT_ICON: Record<ReportResult, string> = {
+  easy_solved: 'bi-emoji-smile',
+  solved: 'bi-check-lg',
+  hinted: 'bi-lightbulb',
+  failed: 'bi-x-lg',
+}
+
 export const STRENGTH_LABEL: Record<MemoryStrength, string> = {
   building: 'En construcción',
   fragile: 'Frágil',
