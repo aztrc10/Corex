@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/features/auth/stores/authStore';
+import { homeRouteFor } from '@/app/router/guards';
 import { extractValidationErrors, normalizeApiError } from '@/shared/utils/http';
 import { safeInternalRedirect } from '@/shared/utils/redirect';
 import BaseInput from '@/shared/components/ui/BaseInput.vue';
@@ -44,7 +45,16 @@ async function submit() {
   unverified.value = false;
   try {
     await store.login({ ...form });
-    await router.push(safeInternalRedirect(route.query.redirect) ?? { name: 'dashboard' });
+    const redirect = safeInternalRedirect(route.query.redirect);
+    const requiredRole = redirect
+      ? router.resolve(redirect).matched.find((record) => record.meta.role)?.meta.role
+      : null;
+    const destination =
+      redirect && (!requiredRole || requiredRole === store.user?.role)
+        ? redirect
+        : homeRouteFor(store.user?.role ?? null);
+
+    await router.push(destination);
   } catch (error) {
     fieldErrors.value = extractValidationErrors(error);
     unverified.value = Boolean(normalizeApiError(error).type?.endsWith('/email-not-verified'));

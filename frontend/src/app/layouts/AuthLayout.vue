@@ -35,7 +35,8 @@ const swap =
     >
       <header class="flex items-center justify-between gap-2">
         <RouterLink
-          :to="{ name: 'login' }"
+          :to="{ name: 'landing' }"
+          aria-label="Corex, volver a la página principal"
           class="focus-ring flex items-center gap-2.5 rounded-md text-[15px] font-semibold text-on-surface"
           :class="{ 'split:invisible': panel }"
         >
@@ -62,7 +63,18 @@ const swap =
 
       <footer class="flex items-center justify-between text-[11px] text-on-surface-muted">
         <span :class="{ 'split:invisible': panel }">© 2026 Corex</span>
-        <span class="flex gap-4"><span>Privacidad</span><span>Términos</span></span>
+        <nav class="flex gap-4" aria-label="Legal">
+          <RouterLink
+            :to="{ name: 'privacy' }"
+            class="focus-ring -my-3 inline-flex min-h-11 items-center rounded-md transition-colors duration-150 hover:text-on-surface"
+            >Privacidad</RouterLink
+          >
+          <RouterLink
+            :to="{ name: 'terms' }"
+            class="focus-ring -my-3 inline-flex min-h-11 items-center rounded-md transition-colors duration-150 hover:text-on-surface"
+            >Términos</RouterLink
+          >
+        </nav>
       </footer>
     </div>
   </div>

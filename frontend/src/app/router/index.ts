@@ -1,15 +1,27 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router';
 
-import { authGuard } from '@/app/router/guards'
-import { authTokenStorage } from '@/shared/services/storage'
-import AuthLayout from '@/app/layouts/AuthLayout.vue'
-import AppLayout from '@/app/layouts/AppLayout.vue'
+import { authGuard } from '@/app/router/guards';
+import AuthLayout from '@/app/layouts/AuthLayout.vue';
+import AppLayout from '@/app/layouts/AppLayout.vue';
 
 const routes = [
   {
-    // No screen of its own: hand the visitor to wherever their session belongs.
     path: '/',
-    redirect: () => (authTokenStorage.get() ? { name: 'dashboard' } : { name: 'login' }),
+    name: 'landing',
+    component: () => import('@/features/landing/pages/LandingPage.vue'),
+  },
+  {
+    // Public to guests and signed-in users alike.
+    path: '/privacidad',
+    name: 'privacy',
+    meta: { legal: true },
+    component: () => import('@/features/legal/pages/PrivacyPage.vue'),
+  },
+  {
+    path: '/terminos',
+    name: 'terms',
+    meta: { legal: true },
+    component: () => import('@/features/legal/pages/TermsPage.vue'),
   },
   {
     // `authPanel` puts the brand panel beside the screen; screens without it are single-column.
@@ -164,13 +176,20 @@ const routes = [
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: { name: 'login' } },
-]
+];
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-})
+  scrollBehavior(to, from, savedPosition) {
+    // Landing restores anchors and history after its content and fonts are ready.
+    if (to.name === 'landing') return false;
+    if (savedPosition) return savedPosition;
+    if (from.name === 'landing' || to.meta.legal) return { top: 0 };
+    return false;
+  },
+});
 
-router.beforeEach(authGuard)
+router.beforeEach(authGuard);
 
-export default router
+export default router;

@@ -22,6 +22,7 @@ interface AuthState {
   token: string | null;
   loading: boolean;
   error: string;
+  accessNotice: string;
   mailLoading: boolean;
   mailError: string;
   resetLoading: boolean;
@@ -34,6 +35,7 @@ export const useAuthStore = defineStore('auth', {
     token: authTokenStorage.get(),
     loading: false,
     error: '',
+    accessNotice: '',
     mailLoading: false,
     mailError: '',
     resetLoading: false,
@@ -48,11 +50,13 @@ export const useAuthStore = defineStore('auth', {
       if (this.user && this.user.id !== user.id) resetUserStores();
       this.token = token;
       this.user = user;
+      this.accessNotice = '';
       authTokenStorage.set(token);
     },
     clearSession() {
       this.token = null;
       this.user = null;
+      this.accessNotice = '';
       authTokenStorage.clear();
       onboardingSessionStorage.clear();
       resetUserStores();
@@ -61,6 +65,12 @@ export const useAuthStore = defineStore('auth', {
       this.error = '';
       this.mailError = '';
       this.resetError = '';
+    },
+    setAccessNotice(message: string) {
+      this.accessNotice = message;
+    },
+    clearAccessNotice() {
+      this.accessNotice = '';
     },
     // Why the previous session ended, in the API's own words (read once).
     takeSessionNotice(): string {

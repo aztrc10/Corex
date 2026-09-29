@@ -45,6 +45,8 @@ function authRouter() {
       },
       { path: '/auth/register/sent', name: 'register-sent', component: { template: '<div />' } },
       { path: '/auth/verify-email', name: 'verify-email', component: VerifyEmailStatus },
+      { path: '/privacidad', name: 'privacy', component: { template: '<div />' } },
+      { path: '/terminos', name: 'terms', component: { template: '<div />' } },
       {
         path: '/app',
         name: 'dashboard',

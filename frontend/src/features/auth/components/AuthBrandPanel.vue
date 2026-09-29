@@ -43,7 +43,8 @@ const steps = [
     />
 
     <RouterLink
-      :to="{ name: 'login' }"
+      :to="{ name: 'landing' }"
+      aria-label="Corex, volver a la página principal"
       class="focus-ring relative flex items-center gap-3 self-start rounded-md text-base font-semibold tracking-[-0.01em] text-on-surface"
     >
       <img src="/media/logo.png" alt="" class="size-9 rounded-lg" />

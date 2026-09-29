@@ -91,11 +91,13 @@ describe('authGuard (role separation)', () => {
   it('sends an admin away from the user shell to the admin home', () => {
     signIn('admin')
     expect(authGuard(route(userShell, '/app/reports'))).toEqual({ name: 'admin.dashboard' })
+    expect(useAuthStore().accessNotice).toBe('No tienes permisos para acceder a esa sección.')
   })
 
   it('sends a user away from the admin shell to the user home', () => {
     signIn('user')
     expect(authGuard(route(adminShell, '/admin/patterns'))).toEqual({ name: 'dashboard' })
+    expect(useAuthStore().accessNotice).toBe('No tienes permisos para acceder a esa sección.')
   })
 
   it('lands an admin on the admin home instead of a guestOnly route', () => {
@@ -108,5 +110,6 @@ describe('authGuard (role separation)', () => {
   it('lands a user on the user home instead of a guestOnly route', () => {
     signIn('user')
     expect(authGuard(route({ guestOnly: true }, '/auth/login'))).toEqual({ name: 'dashboard' })
+    expect(useAuthStore().accessNotice).toBe('')
   })
 })

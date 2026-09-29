@@ -147,8 +147,22 @@ async function submit() {
         <BaseButton type="submit" size="lg" icon="bi-arrow-right" block :loading="store.loading"
           >Crear cuenta</BaseButton
         >
-        <p class="text-center text-xs text-on-surface-muted">
-          Aceptas los Términos y la Privacidad.
+        <!-- New tab, so reading the documents never loses what was typed in the form. -->
+        <p class="text-center text-xs leading-relaxed text-on-surface-muted">
+          Al crear tu cuenta aceptas los
+          <RouterLink
+            :to="{ name: 'terms' }"
+            target="_blank"
+            class="focus-ring rounded-sm text-on-surface-variant underline underline-offset-2 hover:text-on-surface max-sm:touch-target"
+            >Términos de uso<span class="sr-only"> (se abre en otra pestaña)</span></RouterLink
+          >
+          y el
+          <RouterLink
+            :to="{ name: 'privacy' }"
+            target="_blank"
+            class="focus-ring rounded-sm text-on-surface-variant underline underline-offset-2 hover:text-on-surface max-sm:touch-target"
+            >Aviso de privacidad<span class="sr-only"> (se abre en otra pestaña)</span></RouterLink
+          >.
         </p>
       </div>
     </form>

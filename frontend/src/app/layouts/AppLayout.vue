@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
+import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue'
 import AppBottomNav from '@/app/layouts/AppBottomNav.vue'
@@ -48,6 +49,13 @@ const userLinks = [
 const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
 const homeRoute = computed(() => homeRouteFor(auth.user?.role ?? null))
 const accountRoute = computed(() => ({ name: isAdmin.value ? 'admin.account' : 'account' }))
+
+watch(
+  () => route.name,
+  (name) => {
+    if (name !== 'dashboard' && name !== 'admin.dashboard') auth.clearAccessNotice()
+  },
+)
 
 // Nested views belong to the section of their parent resource.
 const NESTED_SECTION: Record<string, string> = {
@@ -112,6 +120,15 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
     </header>
 
     <main class="mx-auto max-w-[62.5rem] px-4 py-8 pb-24 sm:px-6 md:pb-8">
+      <AlertMessage
+        v-if="auth.accessNotice && (route.name === 'dashboard' || route.name === 'admin.dashboard')"
+        :message="auth.accessNotice"
+        icon="bi-shield-exclamation"
+        variant="info"
+        dismissible
+        class="mb-5"
+        @dismiss="auth.clearAccessNotice()"
+      />
       <RouterView />
     </main>
 

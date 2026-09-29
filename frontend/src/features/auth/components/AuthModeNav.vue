@@ -21,10 +21,12 @@ const tabs = [
       :class="isRegister ? 'left-1/2' : 'left-1'"
       aria-hidden="true"
     />
+    <!-- Tabs swap the screen in place: Back leaves the auth screens instead of undoing a tab. -->
     <RouterLink
       v-for="tab in tabs"
       :key="tab.name"
       :to="{ name: tab.name }"
+      replace
       class="focus-ring relative flex h-[34px] items-center justify-center rounded-[6px] text-[13px] font-medium transition-colors duration-150"
       :class="
         route.name === tab.name
