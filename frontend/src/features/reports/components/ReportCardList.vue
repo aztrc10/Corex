@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
+import ProblemSourceBadge from '@/shared/components/ui/ProblemSourceBadge.vue'
 import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import TierChip from '@/shared/components/ui/TierChip.vue'
@@ -46,6 +47,7 @@ function time(iso: string): string {
             :difficulty="report.problem.difficulty"
             shape="pill"
           />
+          <ProblemSourceBadge :source="report.problem.source" />
           <StrengthBadge
             v-if="report.pattern_state"
             :strength="report.pattern_state.strength"

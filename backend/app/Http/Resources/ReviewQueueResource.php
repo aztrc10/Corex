@@ -24,6 +24,7 @@ class ReviewQueueResource extends JsonResource
     {
         return [
             'today' => $this->resource['today'],
+            /** @var int */
             'horizon_hours' => $this->resource['horizon_hours'],
             'items' => ReviewQueueItemResource::collection($this->resource['items']),
         ];

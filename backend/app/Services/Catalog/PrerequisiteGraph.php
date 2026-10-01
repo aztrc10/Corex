@@ -2,6 +2,7 @@
 
 namespace App\Services\Catalog;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -55,6 +56,7 @@ class PrerequisiteGraph
      * @param  callable(): void  $write
      *
      * @throws ValidationException when the edge would close a cycle at write time.
+     * @throws LockTimeoutException when another prerequisite write still holds the graph lock.
      */
     public function writeWithoutCycle(int $patternId, int $prerequisiteId, callable $write): void
     {

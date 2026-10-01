@@ -25,7 +25,7 @@ class AdminPrerequisiteController extends Controller
         title: 'Listar prerequisitos de un patrón',
         description: 'Devuelve los patrones que son prerequisito directo del patrón indicado.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 'two-pointers')]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'two-pointers')]
     #[ScrambleResponse(
         status: 200,
         description: 'Prerequisitos del patrón.',
@@ -50,17 +50,9 @@ class AdminPrerequisiteController extends Controller
             'detail' => 'El patrón solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function index(string $pattern): AnonymousResourceCollection|JsonResponse
+    public function index(Pattern $pattern): AnonymousResourceCollection
     {
-        $model = $this->resolvePattern($pattern);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
-        }
-
-        $this->authorize('viewPattern', $model);
-
-        $prerequisites = $model->prerequisites()->orderBy('tier')->orderBy('sort_order')->get();
+        $prerequisites = $pattern->prerequisites()->orderBy('tier')->orderBy('sort_order')->get();
 
         return PatternResource::collection($prerequisites)
             ->additional(['message' => 'Prerequisitos obtenidos correctamente.']);
@@ -70,7 +62,7 @@ class AdminPrerequisiteController extends Controller
         title: 'Agregar prerequisito',
         description: 'Vincula un patrón como prerequisito de otro. Un patrón puede tener varios prerequisitos.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 'two-pointers')]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'two-pointers')]
     #[BodyParameter('prerequisite_pattern_id', 'ID del patrón que será prerequisito.', required: true, example: 1)]
     #[ScrambleResponse(
         status: 201,
@@ -89,6 +81,17 @@ class AdminPrerequisiteController extends Controller
         ], 'No encontrado')]
     )]
     #[ScrambleResponse(
+        status: 409,
+        description: 'Otra escritura de prerequisitos sigue en proceso; no se guardó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/request-in-progress',
+            'title' => 'Solicitud en curso',
+            'status' => 409,
+            'detail' => 'Otra solicitud sobre este recurso sigue en proceso. Inténtalo de nuevo en unos segundos.',
+        ], 'Escritura en curso')]
+    )]
+    #[ScrambleResponse(
         status: 422,
         description: 'Prerequisito inválido (self-reference, duplicado o ciclo).',
         mediaType: 'application/problem+json',
@@ -97,18 +100,10 @@ class AdminPrerequisiteController extends Controller
             'detail' => 'Revisa los datos enviados e inténtalo de nuevo.', 'errors' => ['prerequisite_pattern_id' => ['Eso crearía un ciclo de prerequisitos.']],
         ], 'Error de validación')]
     )]
-    public function store(StorePrerequisiteRequest $request, string $pattern, PrerequisiteGraph $graph): JsonResponse
+    public function store(StorePrerequisiteRequest $request, Pattern $pattern, PrerequisiteGraph $graph): JsonResponse
     {
-        $model = $this->resolvePattern($pattern);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El patrón solicitado no existe.');
-        }
-
-        $this->authorize('updatePattern', $model);
-
         $prerequisiteId = (int) $request->validated()['prerequisite_pattern_id'];
-        $graph->writeWithoutCycle($model->id, $prerequisiteId, fn () => $model->prerequisites()->syncWithoutDetaching($prerequisiteId));
+        $graph->writeWithoutCycle($pattern->id, $prerequisiteId, fn () => $pattern->prerequisites()->syncWithoutDetaching($prerequisiteId));
 
         return (new PatternResource(Pattern::find($prerequisiteId)))
             ->additional([
@@ -122,8 +117,8 @@ class AdminPrerequisiteController extends Controller
         title: 'Reapuntar prerequisito',
         description: 'Cambia una arista de prerequisito existente para que apunte a otro patrón.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 'two-pointers')]
-    #[PathParameter('prerequisite', 'ID o slug del prerequisito actual a reemplazar.', example: 'hashmap-hashset')]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'two-pointers')]
+    #[PathParameter('prerequisite', 'ID o slug del prerequisito actual a reemplazar.', type: 'string', example: 'hashmap-hashset')]
     #[BodyParameter('prerequisite_pattern_id', 'ID del nuevo patrón prerequisito.', required: true, example: 3)]
     #[ScrambleResponse(
         status: 200,
@@ -142,6 +137,17 @@ class AdminPrerequisiteController extends Controller
         ], 'No encontrado')]
     )]
     #[ScrambleResponse(
+        status: 409,
+        description: 'Otra escritura de prerequisitos sigue en proceso; no se guardó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/request-in-progress',
+            'title' => 'Solicitud en curso',
+            'status' => 409,
+            'detail' => 'Otra solicitud sobre este recurso sigue en proceso. Inténtalo de nuevo en unos segundos.',
+        ], 'Escritura en curso')]
+    )]
+    #[ScrambleResponse(
         status: 422,
         description: 'Nuevo prerequisito inválido (self-reference, duplicado o ciclo).',
         mediaType: 'application/problem+json',
@@ -150,26 +156,13 @@ class AdminPrerequisiteController extends Controller
             'detail' => 'Revisa los datos enviados e inténtalo de nuevo.', 'errors' => ['prerequisite_pattern_id' => ['Eso crearía un ciclo de prerequisitos.']],
         ], 'Error de validación')]
     )]
-    public function update(UpdatePrerequisiteRequest $request, string $pattern, string $prerequisite, PrerequisiteGraph $graph): JsonResponse
+    public function update(UpdatePrerequisiteRequest $request, Pattern $pattern, Pattern $prerequisite, PrerequisiteGraph $graph): JsonResponse
     {
-        $model = $this->resolvePattern($pattern);
-        $current = $this->resolvePattern($prerequisite);
-
-        if (! $model || ! $current) {
-            abort(Response::HTTP_NOT_FOUND, 'El prerequisito solicitado no existe.');
-        }
-
-        $this->authorize('updatePattern', $model);
-
-        if (! $model->prerequisites()->whereKey($current->id)->exists()) {
-            abort(Response::HTTP_NOT_FOUND, 'El prerequisito solicitado no existe.');
-        }
-
         $newId = (int) $request->validated()['prerequisite_pattern_id'];
 
-        $graph->writeWithoutCycle($model->id, $newId, function () use ($model, $current, $newId): void {
-            $model->prerequisites()->detach($current->id);
-            $model->prerequisites()->syncWithoutDetaching($newId);
+        $graph->writeWithoutCycle($pattern->id, $newId, function () use ($pattern, $prerequisite, $newId): void {
+            $pattern->prerequisites()->detach($prerequisite->id);
+            $pattern->prerequisites()->syncWithoutDetaching($newId);
         });
 
         return (new PatternResource(Pattern::findOrFail($newId)))
@@ -183,8 +176,8 @@ class AdminPrerequisiteController extends Controller
         title: 'Quitar prerequisito',
         description: 'Elimina la arista de prerequisito entre los dos patrones.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', example: 'two-pointers')]
-    #[PathParameter('prerequisite', 'ID o slug del prerequisito a quitar.', example: 'hashmap-hashset')]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'two-pointers')]
+    #[PathParameter('prerequisite', 'ID o slug del prerequisito a quitar.', type: 'string', example: 'hashmap-hashset')]
     #[ScrambleResponse(status: 200, description: 'Prerequisito eliminado.', examples: [new Example([
         'message' => 'Prerequisito eliminado correctamente.',
     ], 'Eliminado')])]
@@ -196,33 +189,10 @@ class AdminPrerequisiteController extends Controller
             'type' => 'https://corex.app/problems/not-found', 'title' => 'Recurso no encontrado', 'status' => 404, 'detail' => 'El prerequisito solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function destroy(string $pattern, string $prerequisite): JsonResponse
+    public function destroy(Pattern $pattern, Pattern $prerequisite): JsonResponse
     {
-        $model = $this->resolvePattern($pattern);
-        $current = $this->resolvePattern($prerequisite);
-
-        if (! $model || ! $current) {
-            abort(Response::HTTP_NOT_FOUND, 'El prerequisito solicitado no existe.');
-        }
-
-        $this->authorize('updatePattern', $model);
-
-        if (! $model->prerequisites()->whereKey($current->id)->exists()) {
-            abort(Response::HTTP_NOT_FOUND, 'El prerequisito solicitado no existe.');
-        }
-
-        $model->prerequisites()->detach($current->id);
+        $pattern->prerequisites()->detach($prerequisite->id);
 
         return response()->json(['message' => 'Prerequisito eliminado correctamente.']);
-    }
-
-    /**
-     * Resolve a pattern by its numeric id or its slug.
-     */
-    private function resolvePattern(string $key): ?Pattern
-    {
-        return is_numeric($key)
-            ? Pattern::find($key)
-            : Pattern::where('slug', $key)->first();
     }
 }

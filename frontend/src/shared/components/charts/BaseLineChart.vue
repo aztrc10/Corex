@@ -85,7 +85,7 @@ const xDomain = computed<[number, number] | undefined>(() => {
   const points = data.value
   if (points.length < 2) return undefined
 
-  return [points[0]!.x, points.at(-1)!.x]
+  return [points[0]!.x, points[points.length - 1]!.x]
 })
 
 function position(value: number): number {

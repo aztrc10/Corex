@@ -51,6 +51,7 @@ describe('authStore — session on success', () => {
 
     const result = await store.register({
       name: 'Jane',
+      username: 'jane',
       email: user.email,
       password: 'password123',
       password_confirmation: 'password123',
@@ -83,6 +84,7 @@ describe('authStore — failures never leak a session', () => {
     await expect(
       store.register({
         name: '',
+        username: 'jane',
         email: 'dupe@example.com',
         password: 'password123',
         password_confirmation: 'password123',

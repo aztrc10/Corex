@@ -43,9 +43,9 @@ class PasswordChangedNotification extends Notification implements ShouldBeEncryp
 
         return (new MailMessage)
             ->subject('Tu contraseña de Corex cambió')
-            ->greeting('¡Hola, '.$notifiable->name.'!')
-            ->line('La contraseña de tu cuenta se cambió y cerramos tus otras sesiones abiertas.')
-            ->action('Restablecer contraseña', $frontend.'/auth/forgot-password')
-            ->line('Si no fuiste tú, restablece tu contraseña de inmediato.');
+            ->markdown('mail.auth.password-changed', [
+                'name' => $notifiable->name,
+                'url' => $frontend.'/auth/forgot-password',
+            ]);
     }
 }

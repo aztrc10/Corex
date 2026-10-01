@@ -3,7 +3,6 @@
 namespace App\Http\Resources;
 
 use App\Models\PatternState;
-use App\Services\Fsrs\Retrievability;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,7 +32,7 @@ class ScheduleReviewResource extends JsonResource
             'state' => $this->state,
             'next_review_due' => $this->next_review_due,
             'due_date' => $this->next_review_due->copy()->timezone(config('app.display_timezone'))->toDateString(),
-            'retention' => Retrievability::at($this->stability, $this->last_review, $now),
+            'retention' => $this->retention,
             'is_overdue' => $this->next_review_due->lt($now),
         ];
     }

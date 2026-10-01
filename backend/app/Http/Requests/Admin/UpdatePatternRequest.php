@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Admin\Concerns\MapsPatternAttributes;
 use App\Models\Pattern;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 class UpdatePatternRequest extends FormRequest
 {
+    use MapsPatternAttributes;
+
     public function authorize(): bool
     {
         return true;
@@ -21,13 +24,10 @@ class UpdatePatternRequest extends FormRequest
      */
     public function rules(): array
     {
-        $key = (string) $this->route('pattern');
-        $ignoreColumn = is_numeric($key) ? 'id' : 'slug';
-
         return [
             'pattern_name' => [
                 'sometimes', 'required', 'string', 'max:100',
-                Rule::unique(Pattern::class, 'name')->ignore($key, $ignoreColumn),
+                Rule::unique(Pattern::class, 'name')->ignore($this->route('pattern')),
             ],
             'tier' => ['sometimes', 'required', 'integer', 'between:1,3'],
             'description' => ['sometimes', 'nullable', 'string'],
@@ -45,12 +45,10 @@ class UpdatePatternRequest extends FormRequest
                 return;
             }
 
-            $key = (string) $this->route('pattern');
-            $column = is_numeric($key) ? 'id' : 'slug';
             $slug = Str::slug((string) $this->input('pattern_name'));
 
             $exists = Pattern::where('slug', $slug)
-                ->where($column, '!=', $key)
+                ->whereKeyNot($this->route('pattern')->getKey())
                 ->exists();
 
             if ($exists) {

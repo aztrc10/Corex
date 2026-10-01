@@ -3,11 +3,12 @@ import { computed } from 'vue'
 
 import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
 import MemoryStateBadge from '@/shared/components/ui/MemoryStateBadge.vue'
+import ProblemSourceBadge from '@/shared/components/ui/ProblemSourceBadge.vue'
 import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import { formatDayMonthTime, parseApiDate } from '@/shared/utils/date'
 import { clock, difficultyScore, percent } from '@/shared/utils/format'
-import { retentionTone } from '@/shared/utils/memory'
+import { openProblemLabel, retentionTone } from '@/shared/utils/memory'
 import { TONE_TEXT } from '@/shared/utils/tone'
 import type { ReportItem } from '@/features/reports/types/reports'
 
@@ -46,6 +47,7 @@ function dateTime(iso: string | null | undefined): string {
               :difficulty="report.problem.difficulty"
               shape="pill"
             />
+            <ProblemSourceBadge :source="report.problem.source" />
             <span>
               {{ report.pattern.pattern_name }} ·
               <span class="tabular font-mono">T{{ report.pattern.tier }}</span>
@@ -56,6 +58,7 @@ function dateTime(iso: string | null | undefined): string {
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1 text-primary-accent hover:underline max-sm:touch-target"
+              :aria-label="openProblemLabel(report.problem.problem_name, report.problem.platform)"
             >
               Abrir problema
               <i class="bi bi-box-arrow-up-right text-micro" aria-hidden="true" />

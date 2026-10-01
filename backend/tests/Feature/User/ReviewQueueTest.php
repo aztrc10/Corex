@@ -167,6 +167,15 @@ it('does not age a problem for a pattern it was not practiced under', function (
     expect($suggested)->toBe(min($shared->id, $untouched->id));
 });
 
+it('names the judge of the suggested problem', function (): void {
+    [, $problems] = duePattern($this->user, -1);
+    $problems[0]->update(['url' => 'https://codeforces.com/problemset/problem/1850/A']);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.suggested_problem.platform', 'codeforces');
+});
+
 it('returns a null suggestion when the pattern has no problems', function (): void {
     [$pattern] = duePattern($this->user, -1, 0);
 

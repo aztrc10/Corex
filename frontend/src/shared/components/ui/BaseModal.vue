@@ -14,8 +14,6 @@ const props = withDefaults(
     subtitleMono?: boolean
     width?: 'sm' | 'md'
     closeOnBackdrop?: boolean
-    /** Pins the footer to the bottom of the panel, for a long sheet whose action must stay reachable. */
-    stickyFooter?: boolean
   }>(),
   {
     title: '',
@@ -24,7 +22,6 @@ const props = withDefaults(
     subtitleMono: false,
     width: 'md',
     closeOnBackdrop: true,
-    stickyFooter: false,
   },
 )
 
@@ -123,19 +120,21 @@ const HIDDEN = 'opacity-0 motion-safe:[&>[role=dialog]]:scale-[0.96]'
         class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-canvas/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
         @click.self="closeOnBackdrop && emit('close')"
       >
-        <!-- Bottom sheet on phones: an on-screen keyboard cannot push the header out of view. -->
+        <!-- Bottom sheet on phones: an on-screen keyboard cannot push the header out of view.
+             Only the body scrolls, so the header and the footer's actions stay reachable however
+             tall the content gets. -->
         <div
           ref="panel"
           role="dialog"
           aria-modal="true"
           :aria-labelledby="labelledBy || (title ? titleId : undefined)"
           tabindex="-1"
-          class="max-h-[90dvh] w-full overflow-y-auto origin-bottom rounded-t-xl transition-[scale] duration-200 ease-out sm:origin-center border border-hairline bg-surface text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.25)] outline-none sm:overflow-hidden sm:rounded-lg"
+          class="flex max-h-[90dvh] w-full flex-col overflow-hidden origin-bottom rounded-t-xl transition-[scale] duration-200 ease-out sm:origin-center border border-hairline bg-surface text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.25)] outline-none sm:rounded-lg"
           :class="width === 'sm' ? 'max-w-[26.875rem]' : 'max-w-[29.375rem]'"
         >
           <div
             v-if="title || $slots.header"
-            class="flex items-start justify-between gap-4 border-b border-hairline px-5 py-4"
+            class="flex shrink-0 items-start justify-between gap-4 border-b border-hairline px-5 py-4"
           >
             <slot name="header">
               <div class="min-w-0">
@@ -159,18 +158,13 @@ const HIDDEN = 'opacity-0 motion-safe:[&>[role=dialog]]:scale-[0.96]'
             </button>
           </div>
 
-          <div class="p-5">
+          <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
             <slot />
           </div>
 
           <div
             v-if="$slots.footer"
-            class="flex flex-wrap items-center justify-end gap-3 border-t border-hairline bg-surface-2 px-5 py-4"
-            :class="
-              stickyFooter
-                ? 'sticky bottom-0 z-1 bg-surface/90 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-lg'
-                : ''
-            "
+            class="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-hairline bg-surface-2 px-5 py-4"
           >
             <slot name="footer" />
           </div>

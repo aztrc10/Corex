@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\User\ProblemLookupRequest;
 use App\Http\Requests\User\UserProblemRequest;
+use App\Http\Resources\ProblemLookupResource;
 use App\Http\Resources\ProblemResource;
 use App\Models\Problem;
 use Dedoc\Scramble\Attributes\Endpoint;
@@ -14,7 +16,6 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 
 #[Group('Problems', 'Detalle de problemas del catálogo para el usuario.')]
@@ -22,12 +23,13 @@ class UserProblemController extends Controller
 {
     #[Endpoint(
         title: 'Listar problemas',
-        description: 'Catálogo paginado de problemas, con filtros opcionales por título, dificultad y patrón.'
+        description: 'Catálogo paginado de problemas, con filtros opcionales por título, dificultad, patrón y plataforma. Solo lista problemas del catálogo: un candidato aparece aquí, para todos los usuarios, cuando el admin lo aprueba.'
     )]
     #[QueryParameter('problem_name', 'Filtra por título (parcial, insensible a mayúsculas).', required: false, example: 'two')]
     #[QueryParameter('difficulty', 'Filtra por dificultad: easy, medium o hard.', required: false, example: 'easy')]
     #[QueryParameter('pattern', 'Filtra por patrón vinculado (ID o slug).', required: false, example: 'hashmap-hashset')]
-    #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
+    #[QueryParameter('platform', 'Filtra por plataforma: leetcode, codeforces, atcoder, cses u other (otro sitio).', required: false, example: 'codeforces')]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Catálogo de problemas.',
@@ -37,6 +39,7 @@ class UserProblemController extends Controller
                 'problem_name' => 'Two Sum',
                 'slug' => 'two-sum',
                 'url' => 'https://leetcode.com/problems/two-sum/',
+                'platform' => 'leetcode',
                 'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'easy',
                 'patterns' => [[
@@ -61,25 +64,78 @@ class UserProblemController extends Controller
             ->with('patterns')
             ->when($filters['problem_name'] ?? null, fn ($query, $name) => $query->whereRaw('LOWER(title) LIKE ?', ['%'.Str::lower($name).'%']))
             ->when($filters['difficulty'] ?? null, fn ($query, $difficulty) => $query->where('difficulty', $difficulty))
-            ->when($filters['pattern'] ?? null, fn ($query, $pattern) => $query->whereHas(
-                'patterns',
-                fn ($related) => is_numeric($pattern)
-                    ? $related->where('patterns.id', $pattern)
-                    : $related->where('patterns.slug', $pattern),
-            ))
+            ->when($filters['pattern'] ?? null, fn ($query, $pattern) => $query->inPattern((string) $pattern))
+            ->when($filters['platform'] ?? null, fn ($query, $platform) => $query->where('platform', $platform))
             ->orderBy('title')
             ->paginate(20)
-            ->appends($request->only(['problem_name', 'difficulty', 'pattern']));
+            ->appends($request->only(['problem_name', 'difficulty', 'pattern', 'platform']));
 
         return ProblemResource::collection($problems)
             ->additional(['message' => 'Problemas obtenidos correctamente.']);
     }
 
     #[Endpoint(
+        title: 'Reconocer un link',
+        description: 'Identifica el problema al que apunta un link de LeetCode, Codeforces, AtCoder o CSES, para reportar un problema fuera del catálogo. Devuelve el link canónico (el que Corex muestra; nunca el pegado), un nombre sugerido y, si el problema ya está en el catálogo, ese problema con sus patrones.'
+    )]
+    #[QueryParameter('url', 'Link del problema.', required: true, example: 'https://codeforces.com/contest/1850/problem/A')]
+    #[ScrambleResponse(status: 200, description: 'Link reconocido.', examples: [
+        new Example([
+            'message' => 'Link reconocido.',
+            'data' => [
+                'platform' => 'codeforces',
+                'external_id' => '1850A',
+                'url' => 'https://codeforces.com/problemset/problem/1850/A',
+                'suggested_name' => 'Codeforces 1850A',
+                'problem' => null,
+            ],
+        ], 'Fuera del catálogo'),
+        new Example([
+            'message' => 'Link reconocido.',
+            'data' => [
+                'platform' => 'leetcode',
+                'external_id' => 'two-sum',
+                'url' => 'https://leetcode.com/problems/two-sum/',
+                'suggested_name' => 'Two Sum',
+                'problem' => [
+                    'id' => 1,
+                    'problem_name' => 'Two Sum',
+                    'slug' => 'two-sum',
+                    'url' => 'https://leetcode.com/problems/two-sum/',
+                    'platform' => 'leetcode',
+                    'description' => null,
+                    'difficulty' => 'easy',
+                    'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1]],
+                    'created_at' => '2026-09-05T00:00:00.000000Z',
+                    'updated_at' => '2026-09-05T00:00:00.000000Z',
+                ],
+            ],
+        ], 'Ya en el catálogo'),
+    ])]
+    #[ScrambleResponse(status: 422, description: 'Link no reconocido.', mediaType: 'application/problem+json', examples: [new Example([
+        'type' => 'https://corex.app/problems/validation-error',
+        'title' => 'Los datos enviados no son válidos',
+        'status' => 422,
+        'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
+        'errors' => ['url' => ['Solo se aceptan links de problemas de LeetCode, Codeforces, AtCoder o CSES.']],
+    ], 'Link no reconocido')])]
+    public function lookup(ProblemLookupRequest $request): JsonResponse
+    {
+        $identity = $request->identity();
+
+        return (new ProblemLookupResource([
+            'identity' => $identity,
+            'problem' => Problem::query()->withIdentity($identity)->with('patterns')->first(),
+        ]))
+            ->additional(['message' => 'Link reconocido.'])
+            ->response();
+    }
+
+    #[Endpoint(
         title: 'Ver problema',
         description: 'Detalle del problema: link, dificultad, descripción, sus patrones y los prerequisitos de esos patrones.'
     )]
-    #[PathParameter('problem', 'ID o slug del problema.', example: 'two-sum')]
+    #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 'two-sum')]
     #[ScrambleResponse(status: 200, description: 'Detalle del problema.', examples: [new Example([
         'message' => 'Problema obtenido correctamente.',
         'data' => [
@@ -87,43 +143,31 @@ class UserProblemController extends Controller
             'problem_name' => 'Two Sum',
             'slug' => 'two-sum',
             'url' => 'https://leetcode.com/problems/two-sum/',
+            'platform' => 'leetcode',
             'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
             'difficulty' => 'easy',
             'patterns' => [[
                 'id' => 1,
                 'pattern_name' => 'HashMap / HashSet',
+                'slug' => 'hashmap-hashset',
                 'tier' => 1,
                 'prerequisites' => [],
             ]],
+            'created_at' => '2026-09-05T00:00:00.000000Z',
+            'updated_at' => '2026-09-05T00:00:00.000000Z',
         ],
     ], 'Detalle')])]
     #[ScrambleResponse(status: 404, description: 'Problema inexistente.', mediaType: 'application/problem+json', examples: [new Example([
         'type' => 'https://corex.app/problems/not-found', 'title' => 'Recurso no encontrado', 'status' => 404, 'detail' => 'El problema solicitado no existe.',
     ], 'No encontrado')])]
-    public function show(string $problem): JsonResponse
+    public function show(Problem $problem): JsonResponse
     {
-        $model = $this->resolveProblem($problem);
+        $problem->load(['patterns.prerequisites']);
 
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
-        }
-
-        $model->load(['patterns.prerequisites']);
-
-        return (new ProblemResource($model))
+        return (new ProblemResource($problem))
             ->additional([
                 'message' => 'Problema obtenido correctamente.',
             ])
             ->response();
-    }
-
-    /**
-     * Resolve a problem by its numeric id or its slug.
-     */
-    private function resolveProblem(string $key): ?Problem
-    {
-        return is_numeric($key)
-            ? Problem::find($key)
-            : Problem::where('slug', $key)->first();
     }
 }

@@ -8,16 +8,21 @@ vi.mock('@/features/reports/services/reportService', () => ({
   list: vi.fn<AnyMockFn>(),
   show: vi.fn<AnyMockFn>(),
   create: vi.fn<AnyMockFn>(),
-  listProblems: vi.fn<AnyMockFn>(),
-  listPatterns: vi.fn<AnyMockFn>(),
 }))
 
+vi.mock('@/features/problems/services/problemService', () => ({
+  list: vi.fn<AnyMockFn>(),
+  show: vi.fn<AnyMockFn>(),
+}))
+
+import * as problemService from '@/features/problems/services/problemService'
 import * as reportService from '@/features/reports/services/reportService'
 import { useReportFormStore } from '@/features/reports/stores/reportFormStore'
 import type { ReportPayload } from '@/features/reports/types/reports'
 import type { PatternSummary } from 'types/memory'
 
 const create = reportService.create as unknown as Mock<AnyMockFn>
+const showProblem = problemService.show as unknown as Mock<AnyMockFn>
 
 const payload: ReportPayload = {
   problem_id: 1,
@@ -89,5 +94,29 @@ describe('reportFormStore', () => {
     expect(await store.submit(payload, pattern)).toBe(false)
     expect(store.serviceUnavailable).toBe(true)
     expect(store.error).toBe('')
+  })
+
+  describe('preset problem', () => {
+    it('loads the catalog problem the form opens with', async () => {
+      const problem = { id: 1, problem_name: 'Two Sum', slug: 'two-sum', patterns: [pattern] }
+      showProblem.mockResolvedValue({ data: { data: problem } })
+      const store = useReportFormStore()
+
+      await store.loadPresetProblem('two-sum')
+
+      expect(showProblem).toHaveBeenCalledWith('two-sum')
+      expect(store.presetProblem).toEqual(problem)
+    })
+
+    it('leaves the picker as usual when there is no problem or it no longer exists', async () => {
+      showProblem.mockRejectedValue({ response: { status: 404, data: {} } })
+      const store = useReportFormStore()
+
+      await store.loadPresetProblem('')
+      expect(showProblem).not.toHaveBeenCalled()
+
+      await store.loadPresetProblem('gone')
+      expect(store.presetProblem).toBeNull()
+    })
   })
 })

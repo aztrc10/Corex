@@ -7,14 +7,8 @@ use App\Http\Requests\Report\StoreReportRequest;
 use App\Http\Requests\Report\UserReportRequest;
 use App\Http\Resources\PatternStateResource;
 use App\Http\Resources\ReportResource;
-use App\Models\PatternState;
 use App\Models\Report;
-use App\Models\User;
-use App\Services\Fsrs\FsrsClient;
-use App\Services\Fsrs\FsrsReviewData;
-use App\Services\Fsrs\PatternStrength;
-use App\Services\Fsrs\ReviewCooldown;
-use App\Services\Fsrs\ReviewFeedback;
+use App\Services\Review\RecordReview;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
@@ -26,7 +20,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 
 #[Group('Reports', 'Reporte de intentos. Cada reporte recalcula la memoria del patrón vía FSRS.')]
 class ReportController extends Controller
@@ -35,12 +28,12 @@ class ReportController extends Controller
         title: 'Listar mis reports',
         description: 'Historial de intentos del usuario autenticado, con filtros por fecha, patrón y resultado, ordenable y paginado.'
     )]
-    #[QueryParameter('from', 'Fecha inicial (inclusive) sobre created_at.', required: false, example: '2026-09-01')]
-    #[QueryParameter('to', 'Fecha final (inclusive) sobre created_at.', required: false, example: '2026-09-30')]
+    #[QueryParameter('from', 'Fecha inicial (inclusive) sobre created_at; admite fechas o fecha y hora.', required: false, example: '2026-09-01')]
+    #[QueryParameter('to', 'Fecha final (inclusive) sobre created_at; admite fechas o fecha y hora.', required: false, example: '2026-09-30')]
     #[QueryParameter('order', 'Orden por creación: latest (default) u oldest.', required: false, example: 'latest')]
     #[QueryParameter('pattern_id', 'Filtra por patrón.', required: false, example: 1)]
     #[QueryParameter('result', 'Filtra por resultado.', required: false, example: 'solved')]
-    #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Historial paginado de reports.',
@@ -50,7 +43,7 @@ class ReportController extends Controller
                 'result' => 'solved',
                 'review_duration' => 45000,
                 'created_at' => '2026-09-08T00:00:00.000000Z',
-                'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy'],
+                'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy', 'platform' => 'leetcode', 'source' => 'catalog'],
                 'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
                 'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'retention' => 0.9, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
             ]],
@@ -66,8 +59,8 @@ class ReportController extends Controller
         $order = ($filters['order'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
 
         $reports = Report::query()
-            ->where('user_id', $user->id)
-            ->with(['problem', 'pattern'])
+            ->whereBelongsTo($user)
+            ->with(['problem', 'externalProblem', 'pattern', 'currentPatternState' => fn ($query) => $query->whereBelongsTo($user)])
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
             ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
             ->when($filters['pattern_id'] ?? null, fn ($query, $patternId) => $query->where('pattern_id', $patternId))
@@ -76,17 +69,6 @@ class ReportController extends Controller
             ->orderBy('id', $order)
             ->paginate(20)
             ->appends($request->only(['from', 'to', 'order', 'pattern_id', 'result']));
-
-        // Attach the user's current FSRS state for each pattern in the result set.
-        $patternIds = $reports->pluck('pattern_id')->unique();
-        $states = PatternState::where('user_id', $user->id)
-            ->whereIn('pattern_id', $patternIds)
-            ->get()
-            ->keyBy('pattern_id');
-
-        $reports->getCollection()->each(function (Report $report) use ($states): void {
-            $report->setRelation('currentPatternState', $states->get($report->pattern_id));
-        });
 
         return ReportResource::collection($reports)
             ->additional(['message' => 'Reports obtenidos correctamente.']);
@@ -104,7 +86,7 @@ class ReportController extends Controller
             'result' => 'solved',
             'review_duration' => 45000,
             'created_at' => '2026-09-08T00:00:00.000000Z',
-            'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy'],
+            'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy', 'platform' => 'leetcode', 'source' => 'catalog'],
             'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
             'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'retention' => 0.9, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
         ],
@@ -112,40 +94,23 @@ class ReportController extends Controller
     #[ScrambleResponse(status: 404, description: 'Report inexistente.', mediaType: 'application/problem+json', examples: [new Example([
         'type' => 'https://corex.app/problems/not-found', 'title' => 'Recurso no encontrado', 'status' => 404, 'detail' => 'El report solicitado no existe.',
     ], 'No encontrado')])]
-    public function show(Request $request, string $report): JsonResponse
+    public function show(Request $request, Report $report): JsonResponse
     {
-        $user = $request->user();
+        $report->load(['problem', 'externalProblem', 'pattern', 'currentPatternState' => fn ($query) => $query->whereBelongsTo($request->user())]);
 
-        $model = is_numeric($report)
-            ? Report::query()
-                ->where('user_id', $user->id)
-                ->whereKey($report)
-                ->with(['problem', 'pattern'])
-                ->first()
-            : null;
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El report solicitado no existe.');
-        }
-
-        $model->setRelation(
-            'currentPatternState',
-            PatternState::where('user_id', $user->id)
-                ->where('pattern_id', $model->pattern_id)
-                ->first(),
-        );
-
-        return (new ReportResource($model))
+        return (new ReportResource($report))
             ->additional(['message' => 'Report obtenido correctamente.'])
             ->response();
     }
 
     #[Endpoint(
         title: 'Reportar un intento',
-        description: 'Registra el intento del usuario sobre un problema y actualiza el estado FSRS del patrón. Devuelve el estado de memoria con su próxima fecha de repaso.'
+        description: 'Registra el intento del usuario sobre un problema y actualiza el estado FSRS del patrón. Devuelve el estado de memoria con su próxima fecha de repaso. El problema se indica de una de dos formas: `problem_id` (del catálogo) o, si no está en el catálogo, `problem_url` (LeetCode, Codeforces, AtCoder o CSES) y/o `problem_title`. Un link que ya está en el catálogo cuenta como ese problema. Los links de fuera del catálogo que reportan varios usuarios se proponen al admin como candidatos.'
     )]
-    #[BodyParameter('problem_id', 'ID del problema intentado.', required: true, example: 1)]
-    #[BodyParameter('pattern_id', 'ID del patrón bajo el que se practicó (el problema debe pertenecer a él).', required: true, example: 1)]
+    #[BodyParameter('problem_id', 'ID del problema del catálogo. Obligatorio si no se envía `problem_url` ni `problem_title`; no se combina con ellos.', required: false, example: 1)]
+    #[BodyParameter('problem_url', 'Link al problema fuera del catálogo; solo LeetCode, Codeforces, AtCoder o CSES.', required: false, example: 'https://codeforces.com/problemset/problem/1850/A')]
+    #[BodyParameter('problem_title', 'Nombre del problema fuera del catálogo (máximo 150 caracteres). Basta solo con él si el problema no tiene link reconocido.', required: false, example: 'To My Critics')]
+    #[BodyParameter('pattern_id', 'ID del patrón bajo el que se practicó (un problema del catálogo debe pertenecer a él).', required: true, example: 1)]
     #[BodyParameter('result', 'Resultado: failed, hinted, solved o easy_solved.', required: true, example: 'solved')]
     #[BodyParameter('review_duration', 'Milisegundos que tomó el intento (opcional).', required: false, example: 45000)]
     #[ScrambleResponse(
@@ -204,15 +169,35 @@ class ReportController extends Controller
     )]
     #[ScrambleResponse(
         status: 422,
-        description: 'Datos inválidos (par problema/patrón incorrecto, resultado inválido, etc.).',
+        description: 'Datos inválidos (par problema/patrón incorrecto, link no reconocido, resultado inválido, etc.).',
+        mediaType: 'application/problem+json',
+        examples: [
+            new Example([
+                'type' => 'https://corex.app/problems/validation-error',
+                'title' => 'Los datos enviados no son válidos',
+                'status' => 422,
+                'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
+                'errors' => ['problem_id' => ['El problema no pertenece a ese patrón.']],
+            ], 'Error de validación'),
+            new Example([
+                'type' => 'https://corex.app/problems/validation-error',
+                'title' => 'Los datos enviados no son válidos',
+                'status' => 422,
+                'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
+                'errors' => ['problem_url' => ['Solo se aceptan links de problemas de LeetCode, Codeforces, AtCoder o CSES.']],
+            ], 'Link no reconocido'),
+        ]
+    )]
+    #[ScrambleResponse(
+        status: 409,
+        description: 'Otro reporte sobre el mismo patrón sigue en proceso; no se guardó nada.',
         mediaType: 'application/problem+json',
         examples: [new Example([
-            'type' => 'https://corex.app/problems/validation-error',
-            'title' => 'Los datos enviados no son válidos',
-            'status' => 422,
-            'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
-            'errors' => ['problem_id' => ['El problema no pertenece a ese patrón.']],
-        ], 'Error de validación')]
+            'type' => 'https://corex.app/problems/request-in-progress',
+            'title' => 'Solicitud en curso',
+            'status' => 409,
+            'detail' => 'Otra solicitud sobre este recurso sigue en proceso. Inténtalo de nuevo en unos segundos.',
+        ], 'Reporte en curso')]
     )]
     #[ScrambleResponse(
         status: 503,
@@ -225,94 +210,24 @@ class ReportController extends Controller
             'detail' => 'No pudimos registrar tu reporte en este momento. Inténtalo de nuevo en unos segundos.',
         ], 'FSRS no disponible')]
     )]
-    public function store(StoreReportRequest $request, FsrsClient $fsrs): JsonResponse
+    public function store(StoreReportRequest $request, RecordReview $recordReview): JsonResponse
     {
-        $data = $request->validated();
-        $user = $request->user();
-        $now = now();
+        $outcome = $recordReview->handle($request->user(), $request->reportedProblem(), $request->attempt());
 
-        $state = PatternState::where('user_id', $user->id)
-            ->where('pattern_id', $data['pattern_id'])
-            ->first();
-
-        // Freeze only patterns already scheduled far out; near-due or overdue reviews run normally.
-        if (ReviewCooldown::isActive($state?->next_review_due, $now)) {
-            $this->recordReport($data, $user);
-
-            $date = $state->next_review_due->copy()->locale('es')->timezone(config('app.display_timezone'))->isoFormat('LL');
-            $remainingHours = ReviewCooldown::remainingHours($state->next_review_due, $now);
-
-            return (new PatternStateResource($state))
-                ->additional([
-                    'message' => "Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso es el {$date}.",
-                    'meta' => [
-                        'schedule_advanced' => false,
-                        'strength' => PatternStrength::for($state->state, $state->stability),
-                        'cooldown_active' => true,
-                        'cooldown_remaining_hours' => $remainingHours,
-                        'retention_on_arrival' => null,
-                        'next_review_due' => $state->next_review_due,
-                    ],
-                ])
-                ->response()
-                ->setStatusCode(Response::HTTP_CREATED);
-        }
-
-        $previousStability = $state?->stability;
-
-        // Call the microservice BEFORE touching the database: if it fails, nothing is saved.
-        $result = $fsrs->review(new FsrsReviewData(
-            result: $data['result'],
-            reviewedAt: $now,
-            reviewDurationMs: $data['review_duration'] ?? null,
-            state: $state,
-        ));
-
-        $patternState = DB::transaction(function () use ($data, $user, $result) {
-            $this->recordReport($data, $user);
-
-            return $user->patternStates()->updateOrCreate(
-                ['pattern_id' => $data['pattern_id']],
-                [
-                    'state' => $result->state,
-                    'step' => $result->step,
-                    'stability' => $result->stability,
-                    'difficulty' => $result->difficulty,
-                    'last_review' => $result->lastReview,
-                    'next_review_due' => $result->nextReviewDue,
-                    'retrievability' => $result->retrievability,
-                ],
-            );
-        });
-
-        $feedback = ReviewFeedback::for($previousStability, $data['result'], $result, config('app.display_timezone'));
-
-        return (new PatternStateResource($patternState))
+        return (new PatternStateResource($outcome->state))
             ->additional([
-                'message' => $feedback->message,
+                'message' => $outcome->feedback->message,
                 'meta' => [
-                    'schedule_advanced' => $feedback->scheduleAdvanced,
-                    'strength' => $feedback->strength,
-                    'cooldown_active' => false,
-                    'cooldown_remaining_hours' => null,
-                    'retention_on_arrival' => $result->retrievabilityBefore,
-                    'next_review_due' => $patternState->next_review_due,
+                    'schedule_advanced' => $outcome->feedback->scheduleAdvanced,
+                    /** @var 'building'|'fragile'|'growing'|'solid' */
+                    'strength' => $outcome->feedback->strength,
+                    'cooldown_active' => $outcome->cooldownActive,
+                    'cooldown_remaining_hours' => $outcome->cooldownRemainingHours,
+                    'retention_on_arrival' => $outcome->retentionOnArrival,
+                    'next_review_due' => $outcome->state->next_review_due,
                 ],
             ])
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function recordReport(array $data, User $user): void
-    {
-        $user->reports()->create([
-            'problem_id' => $data['problem_id'],
-            'pattern_id' => $data['pattern_id'],
-            'result' => $data['result'],
-            'review_duration' => $data['review_duration'] ?? null,
-        ]);
     }
 }

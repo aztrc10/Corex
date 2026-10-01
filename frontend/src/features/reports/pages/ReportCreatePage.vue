@@ -14,10 +14,21 @@ const router = useRouter()
 const form = useReportFormStore()
 const reports = useReportsStore()
 
+/** Reads a string query parameter; anything else counts as absent. */
+function queryString(name: string): string {
+  const value = route.query[name]
+
+  return typeof value === 'string' ? value : ''
+}
+
 /** `?pattern=<slug>`, set by the roadmap's "Practicar". */
-const patternSlug = computed(() =>
-  typeof route.query.pattern === 'string' ? route.query.pattern : '',
-)
+const patternSlug = computed(() => queryString('pattern'))
+
+/** `?problem=<slug>`, set by the problem catalog's "Registrar intento". */
+const problemSlug = computed(() => queryString('problem'))
+
+/** `?url=<judge link>`, set by the catalog's link lookup for a problem outside the catalog. */
+const presetUrl = computed(() => queryString('url'))
 
 /**
  * The pattern the roadmap sent us to practise. It resolves once the options land, and settles
@@ -32,6 +43,7 @@ onMounted(() => {
   // Landing here without a pattern clears the filter, so a stale narrowing never hides the
   // catalogue from someone who came straight to "Registrar intento".
   form.searchProblems({ pattern: patternSlug.value })
+  form.loadPresetProblem(problemSlug.value)
   reports.loadPatternOptions()
 })
 
@@ -64,6 +76,11 @@ function goToHistory() {
         </BaseButton>
       </template>
     </AppPageHeader>
-    <ReportForm :locked-pattern="lockedPattern" @cancel="goToHistory" />
+    <ReportForm
+      :locked-pattern="lockedPattern"
+      :suggested-problem="form.presetProblem"
+      :preset-url="presetUrl"
+      @cancel="goToHistory"
+    />
   </section>
 </template>

@@ -2,10 +2,10 @@ import type {
   MemoryStrength,
   PatternState,
   PatternSummary,
-  ProblemDifficulty,
   ReportResult,
   RetentionCurve,
 } from 'types/memory'
+import type { ReportProblem } from '@/features/reports/types/reports'
 
 export type AdminOverview = {
   active_users: number
@@ -69,13 +69,7 @@ export type LastReport = {
   /** Milliseconds. */
   review_duration: number | null
   created_at: string
-  problem: {
-    id: number
-    problem_name: string
-    slug: string
-    url: string | null
-    difficulty: ProblemDifficulty | null
-  }
+  problem: ReportProblem
   pattern: PatternSummary
 }
 

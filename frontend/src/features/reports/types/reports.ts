@@ -4,6 +4,8 @@ import type {
   PatternStateName,
   PatternSummary,
   ProblemDifficulty,
+  ProblemPlatform,
+  ProblemSource,
   ReportResult,
 } from 'types/memory'
 
@@ -23,12 +25,18 @@ export type ReportPatternState = {
   next_review_due: string | null
 }
 
+/**
+ * The problem a report names. Outside the catalog it has no id or slug; its link, when there is one,
+ * is the one the API rebuilt from the judge id.
+ */
 export type ReportProblem = {
-  id: number
+  id: number | null
   problem_name: string
-  slug: string
+  slug: string | null
   url: string | null
   difficulty: ProblemDifficulty | null
+  platform: ProblemPlatform | null
+  source: ProblemSource
 }
 
 export type ReportItem = {
@@ -43,8 +51,14 @@ export type ReportItem = {
   pattern_state?: ReportPatternState
 }
 
+/**
+ * A catalog problem goes by `problem_id`; one outside the catalog by its judge link, its title, or
+ * both. The API refuses a mix of the two.
+ */
 export type ReportPayload = {
-  problem_id: number
+  problem_id?: number
+  problem_url?: string
+  problem_title?: string
   pattern_id: number
   result: ReportResult
   /** Milliseconds, or null when the attempt was not timed. */
@@ -70,8 +84,20 @@ export type ReportFeedback = {
   pattern: PatternSummary
 }
 
-/** A problem of the user catalog, with the patterns it can be practiced under. */
-export type ProblemOption = ReportProblem & { patterns: PatternSummary[] }
+/**
+ * A problem of the user catalog, as the report form needs it: the problem picker, a preset problem
+ * and the guided review's suggestion all fit this shape.
+ */
+export type ProblemOption = {
+  id: number
+  problem_name: string
+  slug: string
+  url: string | null
+  difficulty: ProblemDifficulty | null
+  platform?: ProblemPlatform | null
+  /** The patterns it can be practiced under. */
+  patterns: PatternSummary[]
+}
 
 export type ReportFilters = {
   from: string
@@ -82,7 +108,8 @@ export type ReportFilters = {
   page: number
 }
 
-export type ProblemFilters = {
+/** The search of the report form's problem picker. */
+export type ProblemPickerFilters = {
   problem_name: string
   difficulty: ProblemDifficulty | ''
   /** Pattern slug. */

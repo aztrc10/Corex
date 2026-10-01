@@ -178,7 +178,6 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
     <BaseModal
       v-if="!isBoard"
       :open="store.selectedNode !== null"
-      sticky-footer
       @close="store.clearSelection()"
     >
       <template #header>

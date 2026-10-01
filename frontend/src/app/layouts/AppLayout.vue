@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
+import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue'
 import AppBottomNav from '@/app/layouts/AppBottomNav.vue'
@@ -31,15 +32,16 @@ const adminLinks = [
   { name: 'admin.dashboard', label: 'Resumen', icon: 'bi-speedometer2' },
   { name: 'admin.patterns', label: 'Patrones', icon: 'bi-diagram-3' },
   { name: 'admin.problems', label: 'Problemas', icon: 'bi-code-square' },
+  { name: 'admin.candidates', label: 'Candidatos', icon: 'bi-inboxes' },
 ]
 
-// Only the user screens that exist; Patrones and Problemas arrive with their own screens.
-// Nav labels stay short even on desktop (the page's own <h1> carries the full name) — five
+// Nav labels stay short even on desktop (the page's own <h1> carries the full name) — six
 // cells need it below md, and "Agenda" is reserved: it is one of the Mes/Agenda view modes
 // inside the Calendario page itself, so the nav says "Repasos" instead.
 const userLinks = [
   { name: 'dashboard', label: 'Resumen', icon: 'bi-speedometer2' },
   { name: 'patterns', label: 'Patrones', icon: 'bi-diagram-3' },
+  { name: 'problems', label: 'Problemas', icon: 'bi-code-square' },
   { name: 'schedule', label: 'Repasos', icon: 'bi-calendar3' },
   { name: 'reports', label: 'Reports', icon: 'bi-journal-text' },
   { name: 'roadmap', label: 'Roadmap', icon: 'bi-diagram-2' },
@@ -49,12 +51,20 @@ const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
 const homeRoute = computed(() => homeRouteFor(auth.user?.role ?? null))
 const accountRoute = computed(() => ({ name: isAdmin.value ? 'admin.account' : 'account' }))
 
+watch(
+  () => route.name,
+  (name) => {
+    if (name !== 'dashboard' && name !== 'admin.dashboard') auth.clearAccessNotice()
+  },
+)
+
 // Nested views belong to the section of their parent resource.
 const NESTED_SECTION: Record<string, string> = {
   'admin.pattern.problems': 'admin.problems',
   'admin.pattern.prerequisites': 'admin.patterns',
   'patterns.show': 'patterns',
   'patterns.progress': 'patterns',
+  'problems.show': 'problems',
   // Entered from the dashboard, so the Resumen tab stays lit inside the guided review.
   review: 'dashboard',
   'reports.create': 'reports',
@@ -112,6 +122,15 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
     </header>
 
     <main class="mx-auto max-w-[62.5rem] px-4 py-8 pb-24 sm:px-6 md:pb-8">
+      <AlertMessage
+        v-if="auth.accessNotice && (route.name === 'dashboard' || route.name === 'admin.dashboard')"
+        :message="auth.accessNotice"
+        icon="bi-shield-exclamation"
+        variant="info"
+        dismissible
+        class="mb-5"
+        @dismiss="auth.clearAccessNotice()"
+      />
       <RouterView />
     </main>
 

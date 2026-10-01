@@ -5,8 +5,8 @@ namespace App\Http\Controllers\api;
 use App\Http\Controllers\Controller;
 use App\Http\Documentation\ProblemDocumentation;
 use App\Http\Requests\Auth\ResendVerificationRequest;
-use App\Jobs\Auth\SendVerificationLink;
-use App\Models\User;
+use App\Services\Auth\AccountRecoveryMail;
+use App\Services\Auth\VerifyEmail;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
@@ -14,10 +14,7 @@ use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\PathParameter;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
-use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Routing\Exceptions\InvalidSignatureException;
-use Illuminate\Support\Facades\DB;
 use stdClass;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -65,30 +62,9 @@ class EmailVerificationController extends Controller
             'retry_after' => 60,
         ], 'Demasiadas solicitudes')]
     )]
-    public function verify(string $id, string $hash): JsonResponse
+    public function verify(string $id, string $hash, VerifyEmail $verifyEmail): JsonResponse
     {
-        // The row lock turns "is it verified?" and the write into one step, so concurrent clicks on
-        // the same link record the date and fire Verified exactly once.
-        $verifiedUser = DB::transaction(function () use ($id, $hash): ?User {
-            $user = ctype_digit($id) ? User::whereKey($id)->lockForUpdate()->first() : null;
-
-            // The signature proves the link was issued by us; the hash binds it to the current email.
-            if (! $user || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
-                throw new InvalidSignatureException;
-            }
-
-            if ($user->hasVerifiedEmail()) {
-                return null;
-            }
-
-            $user->forceFill(['email_verified_at' => now()])->save();
-
-            return $user;
-        });
-
-        if ($verifiedUser) {
-            event(new Verified($verifiedUser));
-        }
+        $verifyEmail->handle($id, $hash);
 
         return response()->json([
             'message' => 'Tu correo quedó confirmado. Ya puedes iniciar sesión.',
@@ -132,7 +108,7 @@ class EmailVerificationController extends Controller
             'type' => 'https://corex.app/problems/rate-limit-exceeded',
             'title' => 'Demasiadas solicitudes',
             'status' => 429,
-            'detail' => 'Demasiadas solicitudes de correo. Intenta de nuevo más tarde.',
+            'detail' => 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
             'retry_after' => 60,
         ], 'Demasiadas solicitudes de correo')]
     )]
@@ -147,9 +123,9 @@ class EmailVerificationController extends Controller
             'detail' => 'No pudimos procesar tu solicitud en este momento. Inténtalo de nuevo en unos minutos.',
         ], 'Servicio no disponible')]
     )]
-    public function resend(ResendVerificationRequest $request): JsonResponse
+    public function resend(ResendVerificationRequest $request, AccountRecoveryMail $mail): JsonResponse
     {
-        $this->queueOrFail(new SendVerificationLink($request->validated()['email']));
+        $mail->sendVerificationLink($request->validated()['email']);
 
         return response()->json([
             'message' => 'Si la cuenta existe y no está confirmada, te enviamos un nuevo enlace.',

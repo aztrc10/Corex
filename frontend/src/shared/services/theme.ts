@@ -6,7 +6,7 @@ type Theme = 'light' | 'dark'
 
 const root = () => document.documentElement
 
-// Reactive current theme, so components (toggle, video background) react to changes.
+// Reactive current theme, so components (the toggle) react to changes.
 export const activeTheme: Ref<Theme> = ref('light')
 
 function stored(): string | null {
@@ -36,6 +36,18 @@ export function initTheme(): void {
   apply(getEffectiveTheme())
 }
 
+// A theme flip recolors nearly every element at once; with their color transitions running
+// together the switch smears. Turn transitions off for the swap and restore them after it paints;
+// `data-theme-motion` opts out the elements whose motion *is* the feedback (the toggle's icon).
+function applyWithoutTransitions(theme: Theme): void {
+  const style = document.createElement('style')
+  style.textContent = '*:not([data-theme-motion]),*::before,*::after{transition:none !important}'
+  document.head.append(style)
+  apply(theme)
+  void document.body.offsetHeight
+  requestAnimationFrame(() => requestAnimationFrame(() => style.remove()))
+}
+
 export function toggleTheme(): Theme {
   const next: Theme = getEffectiveTheme() === 'dark' ? 'light' : 'dark'
   try {
@@ -43,6 +55,6 @@ export function toggleTheme(): Theme {
   } catch {
     /* noop */
   }
-  apply(next)
+  applyWithoutTransitions(next)
   return next
 }

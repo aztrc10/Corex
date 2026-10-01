@@ -2,15 +2,16 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Problem;
+use App\Http\Requests\Admin\Concerns\HandlesProblemPayload;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreProblemRequest extends FormRequest
 {
+    use HandlesProblemPayload;
+
     public function authorize(): bool
     {
         return true;
@@ -32,20 +33,13 @@ class StoreProblemRequest extends FormRequest
     }
 
     /**
-     * Reject a title whose derived slug already exists (server-side field).
+     * Reject a link whose judge problem, or a title whose derived slug, is already in the catalog.
      */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->has('problem_name') || ! $this->filled('problem_name')) {
-                return;
-            }
-
-            $slug = Str::slug((string) $this->input('problem_name'));
-
-            if (Problem::where('slug', $slug)->exists()) {
-                $validator->errors()->add('problem_name', 'Ya existe un problema con ese título.');
-            }
+            $this->rejectDuplicateLink($validator);
+            $this->rejectDuplicateTitle($validator);
         });
     }
 

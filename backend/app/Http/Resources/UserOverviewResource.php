@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * The authenticated user's dashboard, shaped from the figures computed by UserOverviewController.
+ * The authenticated user's dashboard, shaped from the figures computed by UserOverview.
  *
  * @property array{
  *     result_breakdown: array{easy_solved: int, solved: int, hinted: int, failed: int},

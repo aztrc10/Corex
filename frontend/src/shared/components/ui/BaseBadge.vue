@@ -6,8 +6,10 @@ withDefaults(
     icon?: string
     dot?: boolean
     mono?: boolean
+    /** `micro`: uppercase tracked label. `xs`: sentence-case tag, for names and illustrative chips. */
+    size?: 'micro' | 'xs'
   }>(),
-  { variant: 'neutral', shape: 'square', icon: '', dot: false, mono: false },
+  { variant: 'neutral', shape: 'square', icon: '', dot: false, mono: false, size: 'micro' },
 )
 
 const variants: Record<string, string> = {
@@ -29,10 +31,13 @@ const dots: Record<string, string> = {
 
 <template>
   <span
-    class="inline-flex items-center justify-center gap-2 whitespace-nowrap border px-2 py-1 text-micro font-semibold uppercase tracking-[0.08em]"
+    class="inline-flex items-center justify-center gap-2 whitespace-nowrap border px-2"
     :class="[
       variants[variant],
-      shape === 'pill' ? 'rounded-full px-3' : 'rounded-md',
+      size === 'xs'
+        ? 'py-0.5 text-xs font-normal'
+        : 'py-1 text-micro font-semibold uppercase tracking-[0.08em]',
+      shape === 'pill' ? 'rounded-full px-3' : size === 'xs' ? 'rounded-sm' : 'rounded-md',
       mono ? 'tabular font-mono' : '',
     ]"
   >

@@ -1,43 +1,56 @@
 <script setup lang="ts">
-defineProps<{ disabled?: boolean }>()
+import BaseButton from '@/shared/components/ui/BaseButton.vue'
+
+withDefaults(defineProps<{ disabled?: boolean; mode?: 'login' | 'register' }>(), {
+  mode: 'register',
+})
 const emit = defineEmits<{ notice: [message: string] }>()
 
+const providers = [
+  { name: 'GitHub', icon: 'bi-github' },
+  { name: 'Google', icon: 'bi-google' },
+]
+
 function comingSoon(provider: string) {
-  emit('notice', `El registro con ${provider} estará disponible próximamente.`)
+  emit('notice', `El acceso con ${provider} estará disponible próximamente.`)
 }
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <div class="flex flex-row gap-3">
-      <button
-        type="button"
-        :disabled="disabled"
-        class="group flex flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 py-3 text-on-surface transition-[background-color,border-color,scale] duration-150 ease-out enabled:active:scale-[0.96] hover:border-hairline-hover hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
-        @click="comingSoon('GitHub')"
-      >
-        <i
-          class="bi bi-github text-base text-on-surface-variant transition-colors group-hover:text-on-surface"
-        />
-        <span class="text-xs font-medium">GitHub</span>
-      </button>
-      <button
-        type="button"
-        :disabled="disabled"
-        class="group flex flex-1 items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-4 py-3 text-on-surface transition-[background-color,border-color,scale] duration-150 ease-out enabled:active:scale-[0.96] hover:border-hairline-hover hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
-        @click="comingSoon('Google')"
-      >
-        <i
-          class="bi bi-google text-base text-on-surface-variant transition-colors group-hover:text-on-surface"
-        />
-        <span class="text-xs font-medium">Google</span>
-      </button>
-    </div>
+  <div v-if="mode === 'login'" class="flex items-center justify-center gap-3">
+    <span class="text-xs text-on-surface-muted">o entra con</span>
+    <BaseButton
+      v-for="provider in providers"
+      :key="provider.name"
+      variant="secondary"
+      size="lg"
+      icon-only
+      :icon="provider.icon"
+      :label="provider.name"
+      :disabled="disabled"
+      @click="comingSoon(provider.name)"
+    />
+  </div>
 
+  <div v-else class="flex flex-col gap-6">
+    <div class="flex flex-col gap-2.5">
+      <BaseButton
+        v-for="provider in providers"
+        :key="provider.name"
+        variant="secondary"
+        size="lg"
+        block
+        :icon="provider.icon"
+        icon-position="leading"
+        :disabled="disabled"
+        @click="comingSoon(provider.name)"
+        >Continuar con {{ provider.name }}</BaseButton
+      >
+    </div>
     <div class="flex items-center gap-3">
-      <div class="h-px flex-1 bg-hairline" />
-      <span class="field-label">O regístrate con tu correo</span>
-      <div class="h-px flex-1 bg-hairline" />
+      <span class="h-px flex-1 bg-hairline" aria-hidden="true" />
+      <span class="text-xs text-on-surface-muted">o regístrate con tu correo</span>
+      <span class="h-px flex-1 bg-hairline" aria-hidden="true" />
     </div>
   </div>
 </template>

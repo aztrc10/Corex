@@ -2,12 +2,19 @@
 
 namespace App\Models;
 
+use App\Services\Fsrs\PatternStrength;
+use App\Services\Fsrs\Retrievability;
 use Database\Factories\PatternStateFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read float|null $retention
+ * @property-read 'building'|'fragile'|'growing'|'solid' $strength
+ */
 #[Fillable([
     'pattern_id',
     'stability',
@@ -31,6 +38,23 @@ class PatternState extends Model
     public function pattern(): BelongsTo
     {
         return $this->belongsTo(Pattern::class);
+    }
+
+    /**
+     * The share of the pattern the user still remembers right now, from the FSRS forgetting curve. Null
+     * before the first review.
+     */
+    protected function retention(): Attribute
+    {
+        return Attribute::get(fn (): ?float => Retrievability::at($this->stability, $this->last_review, now()));
+    }
+
+    /**
+     * The pattern's memory health, derived from its FSRS state and stability.
+     */
+    protected function strength(): Attribute
+    {
+        return Attribute::get(fn (): string => PatternStrength::for($this->state, $this->stability));
     }
 
     protected function casts(): array

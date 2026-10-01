@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StoreProblemRequest;
 use App\Http\Requests\Admin\UpdateProblemRequest;
 use App\Http\Resources\ProblemResource;
 use App\Models\Problem;
+use App\Services\Catalog\DeleteCatalogEntry;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
@@ -15,6 +16,7 @@ use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\PathParameter;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
+use Dedoc\Scramble\Attributes\WithRelations;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -31,7 +33,7 @@ class AdminProblemController extends Controller
     #[QueryParameter('problem_name', 'Filtra por título (parcial, insensible a mayúsculas).', required: false, example: 'two')]
     #[QueryParameter('difficulty', 'Filtra por dificultad: easy, medium o hard.', required: false, example: 'easy')]
     #[QueryParameter('pattern', 'Filtra por patrón vinculado (ID o slug).', required: false, example: 'hashmap-hashset')]
-    #[QueryParameter('page', 'Número de página.', required: false, example: 1)]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Catálogo de problemas.',
@@ -41,6 +43,7 @@ class AdminProblemController extends Controller
                 'problem_name' => 'Two Sum',
                 'slug' => 'two-sum',
                 'url' => 'https://leetcode.com/problems/two-sum/',
+                'platform' => 'leetcode',
                 'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'easy',
                 'patterns' => [[
@@ -70,20 +73,13 @@ class AdminProblemController extends Controller
     )]
     public function index(AdminProblemRequest $request): AnonymousResourceCollection
     {
-        $this->authorize('viewAnyProblem', Problem::class);
-
         $filters = $request->validated();
 
         $problems = Problem::query()
             ->with('patterns')
             ->when($filters['problem_name'] ?? null, fn ($query, $name) => $query->whereRaw('LOWER(title) LIKE ?', ['%'.Str::lower($name).'%']))
             ->when($filters['difficulty'] ?? null, fn ($query, $difficulty) => $query->where('difficulty', $difficulty))
-            ->when($filters['pattern'] ?? null, fn ($query, $pattern) => $query->whereHas(
-                'patterns',
-                fn ($related) => is_numeric($pattern)
-                    ? $related->where('patterns.id', $pattern)
-                    : $related->where('patterns.slug', $pattern),
-            ))
+            ->when($filters['pattern'] ?? null, fn ($query, $pattern) => $query->inPattern((string) $pattern))
             ->orderBy('title')
             ->paginate(20)
             ->appends($request->only(['problem_name', 'difficulty', 'pattern']));
@@ -94,11 +90,11 @@ class AdminProblemController extends Controller
 
     #[Endpoint(
         title: 'Crear problema',
-        description: 'Crea un problema y lo vincula a uno o varios patrones; el slug se deriva del título.'
+        description: 'Crea un problema y lo vincula a uno o varios patrones; el slug se deriva del título. Un link de LeetCode, Codeforces, AtCoder o CSES fija la plataforma y el id del problema (y se guarda en su forma canónica); cualquier otro sitio queda como `other`. Si usuarios ya reportaron ese problema desde fuera del catálogo, sus reportes pasan a este problema y deja de ser candidato.'
     )]
     #[BodyParameter('problem_name', 'Título del problema (único).', required: true, example: 'Valid Parentheses')]
-    #[BodyParameter('pattern_ids', 'IDs de los patrones a los que se vincula el problema.', required: true, example: [1, 4])]
-    #[BodyParameter('url', 'Enlace al problema.', required: false, example: 'https://leetcode.com/problems/valid-parentheses/')]
+    #[BodyParameter('pattern_ids', 'IDs de los patrones a los que se vincula el problema.', required: true, type: 'list<int>', example: [1, 4])]
+    #[BodyParameter('url', 'Enlace al problema. Un problema de una plataforma reconocida solo puede estar una vez en el catálogo.', required: false, example: 'https://leetcode.com/problems/valid-parentheses/')]
     #[BodyParameter('description', 'Descripción del problema.', required: false, example: 'Comprueba si una cadena de paréntesis está bien formada.')]
     #[BodyParameter('difficulty', 'Dificultad: easy, medium o hard.', required: false, example: 'easy')]
     #[ScrambleResponse(
@@ -111,6 +107,8 @@ class AdminProblemController extends Controller
                 'problem_name' => 'Valid Parentheses',
                 'slug' => 'valid-parentheses',
                 'url' => 'https://leetcode.com/problems/valid-parentheses/',
+                'platform' => 'leetcode',
+                'description' => 'Comprueba si una cadena de paréntesis está bien formada.',
                 'difficulty' => 'easy',
                 'patterns' => [[
                     'id' => 1,
@@ -118,12 +116,25 @@ class AdminProblemController extends Controller
                     'slug' => 'hashmap-hashset',
                     'tier' => 1,
                 ]],
+                'created_at' => '2026-09-05T00:00:00.000000Z',
+                'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
         ], 'Creado')]
     )]
     #[ScrambleResponse(
+        status: 409,
+        description: 'Otra solicitud guardó el mismo slug al mismo tiempo; no se guardó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/conflict',
+            'title' => 'Conflicto',
+            'status' => 409,
+            'detail' => 'El recurso entra en conflicto con uno existente. Revisa los datos e inténtalo de nuevo.',
+        ], 'Slug en conflicto')]
+    )]
+    #[ScrambleResponse(
         status: 422,
-        description: 'Datos inválidos (título duplicado, dificultad inválida o patrón inexistente).',
+        description: 'Datos inválidos (título o problema duplicado, dificultad inválida o patrón inexistente).',
         mediaType: 'application/problem+json',
         examples: [new Example([
             'type' => 'https://corex.app/problems/validation-error',
@@ -138,20 +149,10 @@ class AdminProblemController extends Controller
     )]
     public function store(StoreProblemRequest $request): JsonResponse
     {
-        $this->authorize('createProblem', Problem::class);
+        $problem = DB::transaction(function () use ($request): Problem {
+            $problem = Problem::create($request->modelAttributes());
 
-        $data = $request->validated();
-
-        $problem = DB::transaction(function () use ($data): Problem {
-            $problem = Problem::create([
-                'title' => $data['problem_name'],
-                'slug' => Str::slug($data['problem_name']),
-                'url' => $data['url'] ?? null,
-                'description' => $data['description'] ?? null,
-                'difficulty' => $data['difficulty'] ?? null,
-            ]);
-
-            $problem->patterns()->attach($data['pattern_ids']);
+            $problem->patterns()->attach($request->validated('pattern_ids'));
 
             return $problem;
         });
@@ -168,7 +169,7 @@ class AdminProblemController extends Controller
         title: 'Ver problema',
         description: 'Detalle de un problema por ID o slug, con sus patrones.'
     )]
-    #[PathParameter('problem', 'ID o slug del problema.', example: 'two-sum')]
+    #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 'two-sum')]
     #[ScrambleResponse(
         status: 200,
         description: 'Detalle del problema.',
@@ -178,8 +179,13 @@ class AdminProblemController extends Controller
                 'id' => 1,
                 'problem_name' => 'Two Sum',
                 'slug' => 'two-sum',
+                'url' => 'https://leetcode.com/problems/two-sum/',
+                'platform' => 'leetcode',
+                'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'easy',
-                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'tier' => 1]],
+                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1]],
+                'created_at' => '2026-09-05T00:00:00.000000Z',
+                'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
         ], 'Detalle')]
     )]
@@ -194,17 +200,10 @@ class AdminProblemController extends Controller
             'detail' => 'El problema solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function show(string $problem): JsonResponse
+    #[WithRelations(ProblemResource::class, ['patterns'])]
+    public function show(Problem $problem): JsonResponse
     {
-        $model = $this->resolveProblem($problem);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
-        }
-
-        $this->authorize('viewProblem', $model);
-
-        return (new ProblemResource($model->load('patterns')))
+        return (new ProblemResource($problem->load('patterns')))
             ->additional([
                 'message' => 'Problema obtenido correctamente.',
             ])
@@ -213,9 +212,9 @@ class AdminProblemController extends Controller
 
     #[Endpoint(
         title: 'Actualizar problema',
-        description: 'Actualización parcial (PATCH); si cambia el título, se re-deriva el slug.'
+        description: 'Actualización parcial (PATCH); si cambia el título, se re-deriva el slug, y si cambia el link, la plataforma y el id del problema.'
     )]
-    #[PathParameter('problem', 'ID o slug del problema.', example: 1)]
+    #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 1)]
     #[BodyParameter('problem_name', 'Nuevo título.', required: false, example: 'Two Sum II')]
     #[BodyParameter('url', 'Nuevo enlace.', required: false)]
     #[BodyParameter('description', 'Nueva descripción.', required: false)]
@@ -229,7 +228,13 @@ class AdminProblemController extends Controller
                 'id' => 1,
                 'problem_name' => 'Two Sum II',
                 'slug' => 'two-sum-ii',
+                'url' => 'https://leetcode.com/problems/two-sum/',
+                'platform' => 'leetcode',
+                'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'medium',
+                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1]],
+                'created_at' => '2026-09-05T00:00:00.000000Z',
+                'updated_at' => '2026-09-29T00:00:00.000000Z',
             ],
         ], 'Actualizado')]
     )]
@@ -245,6 +250,17 @@ class AdminProblemController extends Controller
         ], 'No encontrado')]
     )]
     #[ScrambleResponse(
+        status: 409,
+        description: 'Otra solicitud guardó el mismo slug al mismo tiempo; no se guardó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/conflict',
+            'title' => 'Conflicto',
+            'status' => 409,
+            'detail' => 'El recurso entra en conflicto con uno existente. Revisa los datos e inténtalo de nuevo.',
+        ], 'Slug en conflicto')]
+    )]
+    #[ScrambleResponse(
         status: 422,
         description: 'Datos inválidos.',
         mediaType: 'application/problem+json',
@@ -256,33 +272,13 @@ class AdminProblemController extends Controller
             'errors' => ['difficulty' => ['La dificultad debe ser easy, medium o hard.']],
         ], 'Error de validación')]
     )]
-    public function update(UpdateProblemRequest $request, string $problem): JsonResponse
+    #[WithRelations(ProblemResource::class, ['patterns'])]
+    public function update(UpdateProblemRequest $request, Problem $problem): JsonResponse
     {
-        $model = $this->resolveProblem($problem);
+        // A new link may adopt outside reports (the model does it): both commit together or not at all.
+        DB::transaction(fn () => $problem->update($request->modelAttributes()));
 
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
-        }
-
-        $this->authorize('updateProblem', $model);
-
-        $data = $request->validated();
-        $payload = [];
-
-        if (isset($data['problem_name'])) {
-            $payload['title'] = $data['problem_name'];
-            $payload['slug'] = Str::slug($data['problem_name']);
-        }
-
-        foreach (['url', 'description', 'difficulty'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $payload[$field] = $data[$field];
-            }
-        }
-
-        $model->update($payload);
-
-        return (new ProblemResource($model->load('patterns')))
+        return (new ProblemResource($problem->load('patterns')))
             ->additional([
                 'message' => 'Problema actualizado correctamente.',
             ])
@@ -291,9 +287,9 @@ class AdminProblemController extends Controller
 
     #[Endpoint(
         title: 'Eliminar problema',
-        description: 'Elimina el problema; en cascada se quitan sus vínculos con patrones y sus reports.'
+        description: 'Elimina el problema junto con sus vínculos con patrones. Si algún usuario ya reportó intentos sobre él, no se elimina: sus reportes son historial de aprendizaje.'
     )]
-    #[PathParameter('problem', 'ID o slug del problema.', example: 20)]
+    #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 20)]
     #[ScrambleResponse(
         status: 200,
         description: 'Problema eliminado.',
@@ -312,28 +308,21 @@ class AdminProblemController extends Controller
             'detail' => 'El problema solicitado no existe.',
         ], 'No encontrado')]
     )]
-    public function destroy(string $problem): JsonResponse
+    #[ScrambleResponse(
+        status: 409,
+        description: 'Hay reportes de usuarios sobre el problema; se conservan como su historial y no se eliminó nada.',
+        mediaType: 'application/problem+json',
+        examples: [new Example([
+            'type' => 'https://corex.app/problems/resource-in-use',
+            'title' => 'Recurso en uso',
+            'status' => 409,
+            'detail' => 'No se puede eliminar el problema porque tiene reportes de usuarios; se conservan como su historial.',
+        ], 'Con reportes')]
+    )]
+    public function destroy(Problem $problem, DeleteCatalogEntry $deleteEntry): JsonResponse
     {
-        $model = $this->resolveProblem($problem);
-
-        if (! $model) {
-            abort(Response::HTTP_NOT_FOUND, 'El problema solicitado no existe.');
-        }
-
-        $this->authorize('deleteProblem', $model);
-
-        $model->delete();
+        $deleteEntry->handle($problem);
 
         return response()->json(['message' => 'Problema eliminado correctamente.']);
-    }
-
-    /**
-     * Resolve a problem by its numeric id or its slug.
-     */
-    private function resolveProblem(string $key): ?Problem
-    {
-        return is_numeric($key)
-            ? Problem::find($key)
-            : Problem::where('slug', $key)->first();
     }
 }

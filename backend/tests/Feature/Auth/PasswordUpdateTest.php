@@ -126,6 +126,7 @@ it('requires the confirmation field explicitly', function (): void {
 });
 
 it('throttles password changes after five attempts a minute per user', function (): void {
+    $this->freezeTime();
     $user = User::factory()->create(['password' => 'current-pass']);
     $token = $user->createToken('laptop')->plainTextToken;
 
@@ -135,6 +136,11 @@ it('throttles password changes after five attempts a minute per user', function 
 
     $this->withToken($token)->putJson('/api/auth/password', passwordChange('wrong-pass'))
         ->assertStatus(429)
-        ->assertHeader('Retry-After')
-        ->assertJsonPath('detail', 'Demasiados intentos de cambiar la contraseña. Intenta de nuevo en un minuto.');
+        ->assertHeader('Retry-After', '60')
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJsonPath('type', 'https://corex.app/problems/rate-limit-exceeded')
+        ->assertJsonPath('title', 'Demasiadas solicitudes')
+        ->assertJsonPath('status', 429)
+        ->assertJsonPath('retry_after', 60)
+        ->assertJsonPath('detail', 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.');
 });

@@ -2,9 +2,9 @@
 
 use App\Jobs\Auth\SendPasswordResetLink;
 use App\Models\User;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -26,17 +26,27 @@ function resetPayload(string $token, array $overrides = []): array
     ];
 }
 
-it('sends a reset link that points at the SPA and answers identically for unknown emails', function (): void {
+it('sends a usable reset link to the SPA and answers identically for unknown emails', function (): void {
     Notification::fake();
-    $user = User::factory()->create(['email' => 'known@example.com']);
+    $user = User::factory()->create(['email' => 'known+practice@example.com']);
 
-    $known = $this->postJson('/api/auth/forgot-password', ['email' => 'known@example.com'])->assertOk()->json();
+    $known = $this->postJson('/api/auth/forgot-password', ['email' => $user->email])->assertOk()->json();
     $unknown = $this->postJson('/api/auth/forgot-password', ['email' => 'ghost@example.com'])->assertOk()->json();
 
     expect($known)->toBe($unknown);
-    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
-        return str_starts_with($notification->toMail($user)->actionUrl, config('app.frontend_url').'/auth/reset-password?token=');
+    $link = null;
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user, &$link): bool {
+        $link = $notification->toMail($user)->viewData['url'];
+
+        return true;
     });
+    expect($link)->toStartWith(rtrim(config('app.frontend_url'), '/').'/auth/reset-password?token=');
+    parse_str(parse_url($link, PHP_URL_QUERY), $query);
+    expect($query['email'])->toBe('known+practice@example.com');
+
+    $this->postJson('/api/auth/reset-password', resetPayload($query['token'], ['email' => $query['email']]))->assertOk();
+
+    expect(Hash::check('brand-new-pass', $user->fresh()->password))->toBeTrue();
 });
 
 it('resets the password, signs out every session and confirms the email', function (): void {

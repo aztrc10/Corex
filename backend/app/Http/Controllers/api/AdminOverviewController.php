@@ -11,7 +11,6 @@ use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 #[Group('Admin · Overview', 'Panel del administrador. Requiere rol admin activo.')]
 class AdminOverviewController extends Controller
@@ -43,10 +42,8 @@ class AdminOverviewController extends Controller
             'detail' => 'No tienes permisos para acceder a este recurso.',
         ], 'Sin acceso')]
     )]
-    public function adminOverview(Request $request): JsonResponse
+    public function adminOverview(): JsonResponse
     {
-        $this->authorize('accessAdminOverview', $request->user());
-
         return response()->json([
             'message' => 'Resumen del administrador obtenido correctamente.',
             'data' => [

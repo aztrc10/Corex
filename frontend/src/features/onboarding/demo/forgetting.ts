@@ -1,17 +1,10 @@
-import { DESIRED_RETENTION } from '@/shared/utils/memory'
-import type { MemoryStrength, PatternState, RetentionCurve } from 'types/memory'
+import { DESIRED_RETENTION } from '@/shared/utils/memory';
+import { retentionAfter } from '@/shared/utils/retention';
+import type { MemoryStrength, PatternState, RetentionCurve } from 'types/memory';
 
-const DAY_MS = 86_400_000
-// Mirrors `app/Services/Fsrs/Retrievability.php` (FSRS-6), so the example curve is the shape the
-// user will see once they practise: it crosses the target exactly when `elapsed === stability`.
-const DECAY = -0.1542
-const FACTOR = DESIRED_RETENTION ** (1 / DECAY) - 1
+const DAY_MS = 86_400_000;
 /** As `ForgettingCurve::detailed()`: 24 samples up to twice the scheduled interval. */
-const SAMPLES = 24
-
-export function retentionAfter(elapsedDays: number, stability: number): number {
-  return (1 + (FACTOR * Math.max(0, elapsedDays)) / stability) ** DECAY
-}
+const SAMPLES = 24;
 
 /**
  * A plausible memory for the examples: last reviewed `daysAgo` days ago, due after `stability`.
@@ -23,8 +16,8 @@ export function exampleState(
   daysAgo: number,
   strength: MemoryStrength,
 ): PatternState {
-  const lastReview = new Date(now.getTime() - daysAgo * DAY_MS)
-  const due = new Date(lastReview.getTime() + stability * DAY_MS)
+  const lastReview = new Date(now.getTime() - daysAgo * DAY_MS);
+  const due = new Date(lastReview.getTime() + stability * DAY_MS);
 
   return {
     id: -1,
@@ -40,24 +33,24 @@ export function exampleState(
     strength,
     created_at: lastReview.toISOString(),
     updated_at: lastReview.toISOString(),
-  }
+  };
 }
 
 /** The forgetting curve of `state`, sampled the way the API samples it. */
 export function exampleCurve(state: PatternState): RetentionCurve {
-  const start = new Date(state.last_review ?? 0).getTime()
-  const stability = state.stability ?? 1
-  const spanDays = Math.max(2 * stability, 1)
+  const start = new Date(state.last_review ?? 0).getTime();
+  const stability = state.stability ?? 1;
+  const spanDays = Math.max(2 * stability, 1);
 
   return {
     desired_retention: DESIRED_RETENTION,
     points: Array.from({ length: SAMPLES + 1 }, (_, index) => {
-      const days = (spanDays * index) / SAMPLES
+      const days = (spanDays * index) / SAMPLES;
 
       return {
         at: new Date(start + days * DAY_MS).toISOString(),
         retention: retentionAfter(days, stability),
-      }
+      };
     }),
-  }
+  };
 }

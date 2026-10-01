@@ -7,6 +7,7 @@ use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Support\Generator\Combined\AllOf;
 use Dedoc\Scramble\Support\Generator\Header;
 use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Operation;
 use Dedoc\Scramble\Support\Generator\Reference;
 use Dedoc\Scramble\Support\Generator\Response;
 use Dedoc\Scramble\Support\Generator\Schema;
@@ -74,6 +75,8 @@ final class ProblemDocumentation
 
         foreach ($openApi->paths as $path) {
             foreach ($path->operations as $operation) {
+                $this->addServerError($operation);
+
                 foreach ($operation->responses ?? [] as $response) {
                     if ($response instanceof Response) {
                         $this->normalizeExamples($response);
@@ -85,6 +88,29 @@ final class ProblemDocumentation
                 }
             }
         }
+    }
+
+    /**
+     * Any operation can fail unexpectedly; the fallback renderer answers that as a generic 500 problem.
+     */
+    private function addServerError(Operation $operation): void
+    {
+        foreach ($operation->responses ?? [] as $response) {
+            if ($response instanceof Response && (string) $response->code === '500') {
+                return;
+            }
+        }
+
+        $operation->addResponse(
+            Response::make(500)
+                ->setDescription('Error inesperado del servidor; la respuesta no incluye detalles internos.')
+                ->setContent(Problem::MEDIA_TYPE, Schema::fromType((new ObjectType)->examples([[
+                    'type' => Problem::NAMESPACE.'server-error',
+                    'title' => 'Error interno',
+                    'status' => 500,
+                    'detail' => 'Ocurrió un error inesperado. Inténtalo de nuevo más tarde.',
+                ]]))),
+        );
     }
 
     private function normalizeExamples(Response $response): void

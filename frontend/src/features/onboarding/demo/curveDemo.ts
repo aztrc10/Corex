@@ -40,6 +40,8 @@ export function withCurveDemo(overview: UserOverview, now: Date): UserOverview {
       slug: 'container-with-most-water',
       url: null,
       difficulty: 'medium',
+      platform: null,
+      source: 'catalog',
     },
     pattern: { id: -1, pattern_name: 'Two Pointers', slug: 'two-pointers', tier: 1 },
   }

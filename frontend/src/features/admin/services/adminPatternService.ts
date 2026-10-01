@@ -7,6 +7,8 @@ export interface PatternListParams {
   pattern_name?: string
   tier?: Tier
   page?: number
+  /** 1 to 100; the API defaults to 20. */
+  per_page?: number
 }
 
 export const list = (params: PatternListParams = {}) =>

@@ -1,7 +1,11 @@
 <?php
 
 use App\Models\Pattern;
+use App\Models\PatternState;
+use App\Models\Problem;
+use App\Models\Report;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->admin()->create();
@@ -72,6 +76,21 @@ it('resolves a pattern by slug', function (): void {
         ->assertOk()->assertJsonPath('data.id', $pattern->id);
 });
 
+it('looks up a numeric-looking key that is not a canonical id as a slug', function (): void {
+    $pattern = Pattern::factory()->create(['slug' => '1e2']);
+
+    $this->actingAs($this->admin)->getJson('/api/admin/patterns/1e2')
+        ->assertOk()->assertJsonPath('data.id', $pattern->id);
+});
+
+it('answers 404 for a signed or zero-padded id instead of aliasing the canonical one', function (string $prefix): void {
+    $pattern = Pattern::factory()->create();
+
+    $this->actingAs($this->admin)->getJson('/api/admin/patterns/'.rawurlencode($prefix.$pattern->id))
+        ->assertNotFound()
+        ->assertJsonPath('detail', 'El patrón solicitado no existe.');
+})->with(['sign' => '+', 'leading zero' => '0']);
+
 /*
 |--------------------------------------------------------------------------
 | Store
@@ -115,6 +134,25 @@ it('rejects a different name that collides on the derived slug', function (): vo
         ->assertStatus(422)->assertJsonValidationErrors(['pattern_name']);
 });
 
+it('returns 409 when a concurrent write takes the slug after validation passed', function (): void {
+    Pattern::creating(function (): void {
+        DB::table('patterns')->insert(['name' => 'Rival Union Find', 'slug' => 'union-find', 'tier' => 1]);
+    });
+
+    $this->actingAs($this->admin)->postJson('/api/admin/patterns', ['pattern_name' => 'Union Find', 'tier' => 3])
+        ->assertConflict()
+        ->assertExactJson([
+            'type' => 'https://corex.app/problems/conflict',
+            'title' => 'Conflicto',
+            'status' => 409,
+            'detail' => 'El recurso entra en conflicto con uno existente. Revisa los datos e inténtalo de nuevo.',
+        ])
+        ->assertHeader('Content-Type', 'application/problem+json');
+
+    $this->assertDatabaseCount('patterns', 1);
+    $this->assertDatabaseHas('patterns', ['name' => 'Rival Union Find', 'slug' => 'union-find']);
+});
+
 /*
 |--------------------------------------------------------------------------
 | Show / Update / Destroy
@@ -154,15 +192,33 @@ it('updates a pattern partially and keeps name unique', function (): void {
         ->assertStatus(404);
 });
 
-it('keeps the unique rule intact when the route key carries quotes and commas', function (): void {
-    Pattern::factory()->create(['name' => 'Sliding Window', 'slug' => 'sliding-window']);
+it('treats a null sort order on update as no explicit order', function (): void {
+    $pattern = Pattern::factory()->create(['sort_order' => 4]);
 
-    // A crafted key must not inject extra parameters into Rule::unique()->ignore() and skip the check.
+    $this->actingAs($this->admin)->patchJson("/api/admin/patterns/{$pattern->id}", ['sort_order' => null])
+        ->assertOk()
+        ->assertJsonPath('data.sort_order', 0);
+
+    expect($pattern->fresh()->sort_order)->toBe(0);
+});
+
+it('answers 404 before validation when the route key carries quotes and commas', function (): void {
+    $pattern = Pattern::factory()->create(['name' => 'Sliding Window', 'slug' => 'sliding-window']);
+
+    // A crafted key resolves no pattern, so it never reaches Rule::unique()->ignore() to inject parameters.
     $key = rawurlencode('x",slug,"sliding-window');
 
     $this->actingAs($this->admin)->patchJson("/api/admin/patterns/{$key}", ['pattern_name' => 'Sliding Window'])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['pattern_name']);
+        ->assertNotFound()
+        ->assertJsonPath('detail', 'El patrón solicitado no existe.');
+
+    expect($pattern->fresh()->name)->toBe('Sliding Window');
+});
+
+it('answers 404 rather than 422 when the pattern is missing and the body is invalid', function (): void {
+    $this->actingAs($this->admin)->patchJson('/api/admin/patterns/does-not-exist', ['tier' => 9])
+        ->assertNotFound()
+        ->assertJsonPath('detail', 'El patrón solicitado no existe.');
 });
 
 it('deletes a pattern and cascades its relations', function (): void {
@@ -179,4 +235,54 @@ it('deletes a pattern and cascades its relations', function (): void {
     }
 
     $this->actingAs($admin)->deleteJson('/api/admin/patterns/999999')->assertStatus(404);
+});
+
+it('refuses with 409 to delete a pattern that users have reported on, keeping their history', function (): void {
+    $pattern = Pattern::factory()->create();
+    $problem = Problem::factory()->create();
+    $pattern->problems()->attach($problem);
+    $report = Report::factory()->create(['pattern_id' => $pattern->id, 'problem_id' => $problem->id]);
+    $state = PatternState::factory()->create(['user_id' => $report->user_id, 'pattern_id' => $pattern->id]);
+
+    $this->actingAs($this->admin)->deleteJson("/api/admin/patterns/{$pattern->id}")
+        ->assertConflict()
+        ->assertExactJson([
+            'type' => 'https://corex.app/problems/resource-in-use',
+            'title' => 'Recurso en uso',
+            'status' => 409,
+            'detail' => 'No se puede eliminar el patrón porque tiene reportes de usuarios; se conservan como su historial.',
+        ])
+        ->assertHeader('Content-Type', 'application/problem+json');
+
+    $this->assertModelExists($pattern);
+    $this->assertModelExists($report);
+    $this->assertModelExists($state);
+    $this->assertDatabaseHas('pattern_problem', ['pattern_id' => $pattern->id, 'problem_id' => $problem->id]);
+});
+
+it('answers 409 when a report lands between the check and the delete', function (): void {
+    $pattern = Pattern::factory()->create();
+    $problem = Problem::factory()->create();
+    Pattern::deleting(function (Pattern $deleting) use ($problem): void {
+        Report::factory()->create(['pattern_id' => $deleting->id, 'problem_id' => $problem->id]);
+    });
+
+    $this->actingAs($this->admin)->deleteJson("/api/admin/patterns/{$pattern->id}")
+        ->assertConflict()
+        ->assertJsonPath('type', 'https://corex.app/problems/resource-in-use');
+
+    $this->assertModelExists($pattern);
+});
+
+it('returns as many patterns per page as asked, within bounds', function (): void {
+    Pattern::factory()->count(25)->create();
+
+    $this->actingAs($this->admin)->getJson('/api/admin/patterns?per_page=100')
+        ->assertOk()
+        ->assertJsonCount(25, 'data')
+        ->assertJsonPath('meta.per_page', 100);
+
+    $this->actingAs($this->admin)->getJson('/api/admin/patterns?per_page=101')
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['per_page']);
 });

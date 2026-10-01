@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
 import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
 import type { SegmentedOption } from '@/shared/components/ui/types'
-import { DIFFICULTY_LABEL } from '@/shared/utils/memory'
+import { DIFFICULTY_LABEL, openProblemLabel } from '@/shared/utils/memory'
 import type { PatternProblem } from '@/features/patterns/types/patterns'
 import type { ProblemDifficulty } from 'types/memory'
 
@@ -77,7 +77,7 @@ function setDifficulty(value: string | number | null) {
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center gap-1 justify-self-end text-xs font-medium text-primary-accent hover:underline max-sm:touch-target"
-          :aria-label="`Abrir ${problem.problem_name} en LeetCode`"
+          :aria-label="openProblemLabel(problem.problem_name, problem.platform)"
         >
           Abrir
           <i class="bi bi-box-arrow-up-right text-micro" aria-hidden="true" />

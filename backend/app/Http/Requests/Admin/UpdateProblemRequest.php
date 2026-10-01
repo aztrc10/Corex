@@ -2,14 +2,15 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Problem;
+use App\Http\Requests\Admin\Concerns\HandlesProblemPayload;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 
 class UpdateProblemRequest extends FormRequest
 {
+    use HandlesProblemPayload;
+
     public function authorize(): bool
     {
         return true;
@@ -29,26 +30,14 @@ class UpdateProblemRequest extends FormRequest
     }
 
     /**
-     * Reject a new title whose derived slug already exists (ignoring this problem).
+     * Reject a link whose judge problem, or a new title whose derived slug, already belongs to another
+     * catalog problem.
      */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->has('problem_name') || ! $this->filled('problem_name')) {
-                return;
-            }
-
-            $key = (string) $this->route('problem');
-            $column = is_numeric($key) ? 'id' : 'slug';
-            $slug = Str::slug((string) $this->input('problem_name'));
-
-            $exists = Problem::where('slug', $slug)
-                ->where($column, '!=', $key)
-                ->exists();
-
-            if ($exists) {
-                $validator->errors()->add('problem_name', 'Ya existe un problema con ese título.');
-            }
+            $this->rejectDuplicateLink($validator, $this->route('problem'));
+            $this->rejectDuplicateTitle($validator, $this->route('problem'));
         });
     }
 

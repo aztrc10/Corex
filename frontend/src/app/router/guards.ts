@@ -34,6 +34,7 @@ export function authGuard(to: RouteLocationNormalized) {
     return homeRouteFor(role)
   }
   if (requiredRole && requiredRole !== role) {
+    store.setAccessNotice('No tienes permisos para acceder a esa sección.');
     return homeRouteFor(role)
   }
   return true

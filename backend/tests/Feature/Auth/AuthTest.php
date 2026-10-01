@@ -2,7 +2,7 @@
 
 use App\Models\User;
 use App\Notifications\AccountAlreadyExistsNotification;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use App\Notifications\VerifyEmailNotification;
 use Illuminate\Support\Facades\Notification;
 
 /*
@@ -29,7 +29,7 @@ it('registers a new user without signing in and sends the verification email', f
     expect($user->role)->toBe('user')
         ->and($user->hasVerifiedEmail())->toBeFalse()
         ->and($user->tokens()->count())->toBe(0);
-    Notification::assertSentTo($user, VerifyEmail::class);
+    Notification::assertSentTo($user, VerifyEmailNotification::class);
 });
 
 it('answers a registration for an existing email exactly like a new one and warns the owner', function (): void {
@@ -44,7 +44,7 @@ it('answers a registration for an existing email exactly like a new one and warn
     expect($existing->json())->toBe($fresh->json());
     $this->assertDatabaseMissing('users', ['username' => 'freshuser']);
     Notification::assertSentTo($owner, AccountAlreadyExistsNotification::class);
-    Notification::assertNotSentTo($owner, VerifyEmail::class);
+    Notification::assertNotSentTo($owner, VerifyEmailNotification::class);
 });
 
 it('rejects a username that is already taken', function (): void {

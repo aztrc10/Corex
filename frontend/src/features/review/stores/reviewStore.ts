@@ -46,9 +46,19 @@ export const useReviewStore = defineStore('review', {
       }
     },
 
-    /** Move past the current step, whether it was reported or skipped. */
+    /**
+     * Move past the current step, whether it was reported or skipped, and past any later step whose
+     * pattern was already reviewed in this run (an attempt can go under another step's pattern).
+     * Showing it again would ask for a review FSRS no longer wants: that pattern is scheduled ahead.
+     */
     advance() {
       if (this.index < this.items.length) {
+        this.index += 1
+      }
+      while (
+        this.index < this.items.length &&
+        this.completed.includes(this.items[this.index]!.pattern.id)
+      ) {
         this.index += 1
       }
     },
@@ -58,9 +68,13 @@ export const useReviewStore = defineStore('review', {
       this.advance()
     },
 
-    /** Mark the current pattern as reviewed in this run. */
+    /**
+     * Counts the pattern an attempt was recorded under as reviewed in this run, and moves past the
+     * current step. That pattern is not always the step's own, and only one in the queue counts.
+     */
     complete(patternId: number) {
-      if (!this.completed.includes(patternId)) {
+      const queued = this.items.some((item) => item.pattern.id === patternId)
+      if (queued && !this.completed.includes(patternId)) {
         this.completed.push(patternId)
       }
       this.advance()

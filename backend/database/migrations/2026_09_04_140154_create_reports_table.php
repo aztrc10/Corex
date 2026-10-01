@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('reports', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('problem_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('pattern_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('problem_id')->constrained();
+            $table->foreignId('pattern_id')->constrained();
             $table->enum('result', ['failed', 'hinted', 'solved', 'easy_solved']);
             // Milliseconds the user spent on the attempt; optional signal for the FSRS optimizer.
             $table->unsignedInteger('review_duration')->nullable();

@@ -3,9 +3,11 @@ import type {
   PatternState,
   PatternSummary,
   ProblemDifficulty,
+  ProblemPlatform,
   ReportResult,
   RetentionCurve,
 } from 'types/memory'
+import type { ReportProblem } from '@/features/reports/types/reports'
 
 export type PatternReviewFilter = 'overdue' | 'week' | 'unpracticed'
 
@@ -16,6 +18,7 @@ export type PatternProblem = {
   problem_name: string
   slug: string
   url: string | null
+  platform: ProblemPlatform | null
   description: string | null
   difficulty: ProblemDifficulty | null
 }
@@ -82,12 +85,7 @@ export type PatternAttempt = {
   /** Milliseconds. */
   review_duration: number | null
   created_at: string
-  problem: {
-    id: number
-    problem_name: string
-    slug: string
-    difficulty: ProblemDifficulty | null
-  }
+  problem: ReportProblem
 }
 
 export type PatternFilters = {

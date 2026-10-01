@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['problem_id', 'pattern_id', 'result', 'review_duration'])]
+#[Fillable(['problem_id', 'external_problem_id', 'problem_title', 'pattern_id', 'result', 'review_duration'])]
 class Report extends Model
 {
     /** @use HasFactory<ReportFactory> */
@@ -29,9 +30,27 @@ class Report extends Model
         return $this->belongsTo(Problem::class);
     }
 
+    /**
+     * The judge problem outside the catalog this report names. Kept after the admin approves it, when
+     * problem_id is set too, as the record of where the catalog problem came from.
+     */
+    public function externalProblem(): BelongsTo
+    {
+        return $this->belongsTo(ExternalProblem::class);
+    }
+
     public function pattern(): BelongsTo
     {
         return $this->belongsTo(Pattern::class);
+    }
+
+    /**
+     * The reporter's current memory state for this report's pattern. The key is (user, pattern), so every
+     * load must constrain it to the owner: `with(['currentPatternState' => fn ($q) => $q->whereBelongsTo($user)])`.
+     */
+    public function currentPatternState(): HasOne
+    {
+        return $this->hasOne(PatternState::class, 'pattern_id', 'pattern_id');
     }
 
     protected function casts(): array

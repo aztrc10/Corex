@@ -3,11 +3,9 @@
 namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\RoadmapResource;
 use App\Models\Pattern;
 use App\Models\PatternState;
-use App\Services\Fsrs\PatternStrength;
-use App\Services\Fsrs\Retrievability;
-use Carbon\CarbonInterface;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
@@ -79,51 +77,12 @@ class RoadmapController extends Controller
             ->get()
             ->keyBy('pattern_id');
 
-        $nodes = $patterns->map(function (Pattern $pattern) use ($states, $now): array {
-            $state = $states->get($pattern->id);
-
-            return [
-                'id' => $pattern->id,
-                'name' => $pattern->name,
-                'slug' => $pattern->slug,
-                'tier' => $pattern->tier,
-                'sort_order' => $pattern->sort_order,
-                'description' => $pattern->description,
-                'problems_count' => $pattern->problems_count,
-                'state' => $state === null ? null : $this->stateFor($state, $now),
-            ];
-        });
-
-        $edges = $patterns->flatMap(
-            fn (Pattern $pattern) => $pattern->prerequisites->map(fn (Pattern $prerequisite): array => [
-                'pattern_id' => $pattern->id,
-                'prerequisite_pattern_id' => $prerequisite->id,
-            ])
-        )->values();
-
-        return response()->json([
-            'message' => 'Roadmap obtenido correctamente.',
-            'data' => [
-                'nodes' => $nodes,
-                'edges' => $edges,
-            ],
-        ]);
-    }
-
-    /**
-     * The user's memory state for one node, trimmed to what the roadmap needs to draw urgency
-     * and strength — the full FSRS state (stability, difficulty, step, ...) belongs to
-     * PatternStateResource, not to this graph summary.
-     *
-     * @return array{strength: string, retention: float|null, next_review_due: string|null, is_overdue: bool}
-     */
-    private function stateFor(PatternState $state, CarbonInterface $now): array
-    {
-        return [
-            'strength' => PatternStrength::for($state->state, $state->stability),
-            'retention' => Retrievability::at($state->stability, $state->last_review, $now),
-            'next_review_due' => $state->next_review_due,
-            'is_overdue' => $state->next_review_due !== null && $state->next_review_due->lt($now),
-        ];
+        return (new RoadmapResource([
+            'patterns' => $patterns,
+            'states' => $states,
+            'now' => $now,
+        ]))
+            ->additional(['message' => 'Roadmap obtenido correctamente.'])
+            ->response();
     }
 }

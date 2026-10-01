@@ -114,6 +114,42 @@ describe('reviewStore', () => {
     expect(store.isFinished).toBe(true)
   })
 
+  it('counts only a pattern of the queue, even when the attempt went under another one', async () => {
+    respondWith([item(1), item(2)])
+    const store = useReviewStore()
+    await store.load()
+
+    store.complete(99)
+    store.complete(1)
+
+    expect(store.completed).toEqual([1])
+    expect(store.isFinished).toBe(true)
+  })
+
+  // An attempt at step 1 went under pattern 2: step 2 would only ask again for a pattern FSRS froze.
+  it('passes over a later step whose pattern was already reviewed in this run', async () => {
+    respondWith([item(1), item(2), item(3)])
+    const store = useReviewStore()
+    await store.load()
+
+    store.complete(2)
+
+    expect(store.current?.pattern.id).toBe(3)
+    expect(store.completed).toEqual([2])
+  })
+
+  it('passes over a reviewed step after a skip as well, and can finish on it', async () => {
+    respondWith([item(1), item(2), item(3)])
+    const store = useReviewStore()
+    await store.load()
+
+    store.complete(3)
+    store.skip()
+
+    expect(store.isFinished).toBe(true)
+    expect(store.completed).toEqual([3])
+  })
+
   it('records a pattern only once', async () => {
     respondWith([item(1), item(1)])
     const store = useReviewStore()

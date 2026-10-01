@@ -3,6 +3,7 @@ import type {
   MemoryStrength,
   PatternStateName,
   ProblemDifficulty,
+  ProblemPlatform,
   ReportResult,
 } from 'types/memory'
 
@@ -19,6 +20,13 @@ export const RESULT_LABEL: Record<ReportResult, string> = {
   solved: 'Resuelto',
   hinted: 'Con pista',
   failed: 'Fallido',
+}
+
+export const RESULT_ICON: Record<ReportResult, string> = {
+  easy_solved: 'bi-emoji-smile',
+  solved: 'bi-check-lg',
+  hinted: 'bi-lightbulb',
+  failed: 'bi-x-lg',
 }
 
 export const STRENGTH_LABEL: Record<MemoryStrength, string> = {
@@ -38,6 +46,23 @@ export const DIFFICULTY_LABEL: Record<ProblemDifficulty, string> = {
   easy: 'Fácil',
   medium: 'Media',
   hard: 'Difícil',
+}
+
+/**
+ * Accessible name of a link that opens a problem on its judge; "other" sites are not named.
+ */
+export function openProblemLabel(problemName: string, platform: ProblemPlatform | null): string {
+  return platform && platform !== 'other'
+    ? `Abrir ${problemName} en ${PLATFORM_LABEL[platform]}`
+    : `Abrir ${problemName}`
+}
+
+export const PLATFORM_LABEL: Record<ProblemPlatform, string> = {
+  leetcode: 'LeetCode',
+  codeforces: 'Codeforces',
+  atcoder: 'AtCoder',
+  cses: 'CSES',
+  other: 'Otro sitio',
 }
 
 export const STRENGTH_TONE: Record<MemoryStrength, Tone> = {

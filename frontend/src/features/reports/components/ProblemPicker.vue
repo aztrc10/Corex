@@ -9,7 +9,7 @@ import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
 import type { SelectOption } from '@/shared/components/ui/types'
 import { plural } from '@/shared/utils/format'
 import { DIFFICULTY_LABEL } from '@/shared/utils/memory'
-import type { ProblemFilters, ProblemOption } from '@/features/reports/types/reports'
+import type { ProblemOption, ProblemPickerFilters } from '@/features/reports/types/reports'
 import type { PaginationMeta } from 'types/api'
 import type { PatternSummary, ProblemDifficulty } from 'types/memory'
 
@@ -17,7 +17,7 @@ const props = withDefaults(
   defineProps<{
     problems: ProblemOption[]
     meta: PaginationMeta | null
-    filters: ProblemFilters
+    filters: ProblemPickerFilters
     patternOptions: PatternSummary[]
     /** Set when the pattern is already settled: the list is narrowed to it upstream. */
     lockedPattern?: PatternSummary | null
@@ -30,7 +30,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   select: [problem: ProblemOption]
-  search: [filters: Partial<ProblemFilters>]
+  search: [filters: Partial<ProblemPickerFilters>]
+  /** The problem is not in the catalog: report it by its link or its name instead. */
+  outside: []
 }>()
 
 const difficultyOptions: SelectOption[] = (
@@ -136,6 +138,7 @@ const countCaption = computed(() => {
           Reintentar
         </BaseButton>
       </div>
+      <!-- The footer below is the way out when nothing matches. -->
       <p
         v-else-if="problems.length === 0"
         class="px-4 py-6 text-center text-xs text-on-surface-variant"
@@ -205,5 +208,22 @@ const countCaption = computed(() => {
       item-label="problemas"
       @update:page="emit('search', { page: $event })"
     />
+
+    <footer
+      class="flex flex-wrap items-center justify-between gap-3 border-t border-hairline px-4 py-3"
+    >
+      <p class="text-xs text-on-surface-variant">
+        ¿Lo resolviste en LeetCode, Codeforces u otro sitio y no está aquí?
+      </p>
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        icon="bi-link-45deg"
+        icon-position="leading"
+        @click="emit('outside')"
+      >
+        No está en el catálogo
+      </BaseButton>
+    </footer>
   </section>
 </template>
