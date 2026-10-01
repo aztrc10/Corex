@@ -62,7 +62,7 @@ final class UserOverview
             ->count();
 
         $lastReport = Report::where('user_id', $userId)
-            ->with(['pattern', 'problem'])
+            ->with(['pattern', 'problem', 'externalProblem'])
             ->latest('created_at')
             ->latest('id')
             ->first();

@@ -24,6 +24,7 @@ class UserPatternRequest extends FormRequest
             'tier' => ['nullable', 'integer', 'between:1,3'],
             'review' => ['nullable', 'string', 'in:overdue,week,unpracticed'],
             'order' => ['nullable', 'string', 'in:catalog,next_review'],
+            'per_page' => ['nullable', 'integer', 'between:1,100'],
         ];
     }
 
@@ -38,6 +39,8 @@ class UserPatternRequest extends FormRequest
             'tier.between' => 'El tier debe ser 1, 2 o 3.',
             'review.in' => 'El filtro de repaso debe ser overdue, week o unpracticed.',
             'order.in' => 'El orden debe ser catalog o next_review.',
+            'per_page.integer' => 'El tamaño de página debe ser un número entre 1 y 100.',
+            'per_page.between' => 'El tamaño de página debe ser un número entre 1 y 100.',
         ];
     }
 }

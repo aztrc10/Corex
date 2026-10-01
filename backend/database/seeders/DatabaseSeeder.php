@@ -3,16 +3,14 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Seed the application's database. Model events stay on: the catalog models derive their slug and a
+     * problem its judge identity on save.
      */
     public function run(): void
     {
@@ -50,5 +48,8 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
+
+        // Reports on problems outside the catalog, so Admin › Candidatos has something to review.
+        $this->call(ProblemCandidateSeeder::class);
     }
 }

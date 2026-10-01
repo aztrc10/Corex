@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['problem_id', 'pattern_id', 'result', 'review_duration'])]
+#[Fillable(['problem_id', 'external_problem_id', 'problem_title', 'pattern_id', 'result', 'review_duration'])]
 class Report extends Model
 {
     /** @use HasFactory<ReportFactory> */
@@ -28,6 +28,15 @@ class Report extends Model
     public function problem(): BelongsTo
     {
         return $this->belongsTo(Problem::class);
+    }
+
+    /**
+     * The judge problem outside the catalog this report names. Kept after the admin approves it, when
+     * problem_id is set too, as the record of where the catalog problem came from.
+     */
+    public function externalProblem(): BelongsTo
+    {
+        return $this->belongsTo(ExternalProblem::class);
     }
 
     public function pattern(): BelongsTo

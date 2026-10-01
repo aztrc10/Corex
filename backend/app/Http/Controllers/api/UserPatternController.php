@@ -34,6 +34,7 @@ class UserPatternController extends Controller
     #[QueryParameter('review', 'Filtra por repaso: `overdue` (vencidos), `week` (vencen en los próximos 7 días) o `unpracticed` (sin practicar).', required: false, example: 'overdue')]
     #[QueryParameter('order', 'Orden: `catalog` (tier y orden del catálogo, por defecto) o `next_review` (próximo repaso primero; los no practicados al final).', required: false, example: 'next_review')]
     #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
+    #[QueryParameter('per_page', 'Patrones por página (1 a 100, 20 por defecto).', required: false, type: 'int', example: 20)]
     #[ScrambleResponse(
         status: 200,
         description: 'Patrones con problemas, progreso y resumen del catálogo.',
@@ -46,7 +47,7 @@ class UserPatternController extends Controller
                 'description' => 'Guardar datos para encontrarlos al instante...',
                 'sort_order' => 1,
                 'problems_per_pattern' => 5,
-                'problems' => [['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'description' => null, 'difficulty' => 'easy', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+                'problems' => [['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'easy', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'state' => ['id' => 7, 'pattern_id' => 1, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'step' => null, 'last_review' => '2026-09-08T10:00:00.000000Z', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.93, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-08T10:00:00.000000Z'],
                 'created_at' => '2026-09-01T10:00:00.000000Z',
                 'updated_at' => '2026-09-01T10:00:00.000000Z',
@@ -106,8 +107,8 @@ class UserPatternController extends Controller
                 ->orderBy('user_state.next_review_due'))
             ->orderBy('patterns.tier')
             ->orderBy('patterns.sort_order')
-            ->paginate(20)
-            ->appends($request->only(['pattern_name', 'tier', 'review', 'order']));
+            ->paginate((int) ($filters['per_page'] ?? 20))
+            ->appends($request->only(['pattern_name', 'tier', 'review', 'order', 'per_page']));
 
         return PatternResource::collection($patterns)
             ->additional([
@@ -130,7 +131,7 @@ class UserPatternController extends Controller
             'tier' => 1,
             'description' => 'Guardar datos para encontrarlos al instante...',
             'sort_order' => 1,
-            'problems' => [['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'description' => null, 'difficulty' => 'easy', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+            'problems' => [['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'easy', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
             'prerequisites' => [['id' => 3, 'pattern_name' => 'Arrays', 'slug' => 'arrays', 'tier' => 1, 'description' => null, 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
             'created_at' => '2026-09-01T10:00:00.000000Z',
             'updated_at' => '2026-09-01T10:00:00.000000Z',

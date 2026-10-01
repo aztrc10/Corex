@@ -4,6 +4,7 @@ use App\Exceptions\Problem;
 use App\Exceptions\RequestNotPersistedException;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\SecurityHeaders;
+use App\Models\ExternalProblem;
 use App\Models\Pattern;
 use App\Models\Problem as ProblemModel;
 use App\Models\Report;
@@ -82,6 +83,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 Pattern::class => 'El patrón solicitado no existe.',
                 ProblemModel::class => 'El problema solicitado no existe.',
                 Report::class => 'El report solicitado no existe.',
+                ExternalProblem::class => 'El candidato solicitado no existe.',
                 null => $request->route() !== null ? $exception->getMessage() : '',
                 default => '',
             };

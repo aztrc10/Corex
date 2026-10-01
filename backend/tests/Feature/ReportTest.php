@@ -1,10 +1,12 @@
 <?php
 
+use App\Models\ExternalProblem;
 use App\Models\Pattern;
 use App\Models\PatternState;
 use App\Models\Problem;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\Catalog\ProblemPlatform;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -242,6 +244,184 @@ it('ignores a spoofed user_id and uses the token owner', function (): void {
 
 /*
 |--------------------------------------------------------------------------
+| Problems outside the catalog
+|--------------------------------------------------------------------------
+*/
+
+it('records a judge problem outside the catalog under any pattern and moves that pattern', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://codeforces.com/contest/1850/problem/a?locale=es',
+        'problem_title' => 'To My Critics',
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertStatus(201)->assertJsonPath('data.pattern_id', $pattern->id);
+
+    $externalProblem = ExternalProblem::sole();
+    expect($externalProblem->platform)->toBe(ProblemPlatform::Codeforces)
+        ->and($externalProblem->external_id)->toBe('1850A')
+        ->and($externalProblem->status)->toBe(ExternalProblem::PENDING);
+    $this->assertDatabaseHas('reports', [
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'problem_id' => null,
+        'external_problem_id' => $externalProblem->id,
+        'problem_title' => 'To My Critics',
+    ]);
+    $this->assertDatabaseHas('pattern_states', ['user_id' => $user->id, 'pattern_id' => $pattern->id]);
+    Http::assertSentCount(1);
+});
+
+it('files every spelling of the same judge problem under one row', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    $pattern = Pattern::factory()->create();
+
+    foreach (['https://codeforces.com/problemset/problem/1850/A', 'codeforces.com/contest/1850/problem/A/'] as $url) {
+        $this->actingAs(User::factory()->create())->postJson('/api/user/reports', [
+            'problem_url' => $url,
+            'pattern_id' => $pattern->id,
+            'result' => 'solved',
+        ])->assertStatus(201);
+    }
+
+    expect(ExternalProblem::count())->toBe(1)
+        ->and(Report::where('external_problem_id', ExternalProblem::sole()->id)->count())->toBe(2);
+});
+
+it('files a report on a link its catalog problem no longer has outside the catalog', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern] = reportFixtures();
+    // Reported from outside first, so the problem adopted it on entering the catalog.
+    $externalProblem = ExternalProblem::factory()->create(['platform' => 'codeforces', 'external_id' => '1850A']);
+    Report::factory()->external($externalProblem)->create(['pattern_id' => $pattern->id]);
+    $problem = Problem::factory()->create(['url' => 'https://codeforces.com/problemset/problem/1850/A']);
+    $pattern->problems()->attach($problem);
+    $this->actingAs(User::factory()->admin()->create())->patchJson("/api/admin/problems/{$problem->id}", [
+        'url' => 'https://codeforces.com/problemset/problem/1851/B',
+    ])->assertOk();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://codeforces.com/problemset/problem/1850/A',
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertStatus(201);
+
+    $this->assertDatabaseHas('reports', [
+        'user_id' => $user->id,
+        'problem_id' => null,
+        'external_problem_id' => $externalProblem->id,
+    ]);
+});
+
+it('records a problem named only by its title without proposing it to the catalog', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_title' => 'Ejercicio 3 del libro',
+        'pattern_id' => $pattern->id,
+        'result' => 'hinted',
+    ])->assertStatus(201);
+
+    $this->assertDatabaseHas('reports', [
+        'user_id' => $user->id,
+        'problem_id' => null,
+        'external_problem_id' => null,
+        'problem_title' => 'Ejercicio 3 del libro',
+    ]);
+    $this->assertDatabaseCount('external_problems', 0);
+});
+
+it('treats a link to a catalog problem as that problem, pattern rule included', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern] = reportFixtures();
+    $problem = Problem::factory()->create(['platform' => 'leetcode', 'external_id' => 'two-sum']);
+    $pattern->problems()->attach($problem);
+    $unlinkedPattern = Pattern::factory()->create();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://leetcode.com/problems/two-sum/description/',
+        'pattern_id' => $unlinkedPattern->id,
+        'result' => 'solved',
+    ])->assertStatus(422)->assertJsonValidationErrors(['problem_url' => 'Ese problema ya está en el catálogo y no pertenece a ese patrón.']);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://leetcode.com/problems/two-sum/description/',
+        'problem_title' => 'Suma de dos',
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertStatus(201);
+
+    $this->assertDatabaseHas('reports', ['problem_id' => $problem->id, 'external_problem_id' => null, 'problem_title' => null]);
+    $this->assertDatabaseCount('external_problems', 0);
+});
+
+it('recognizes a catalog problem saved with only its link when a report pastes another spelling of it', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern] = reportFixtures();
+    $problem = Problem::factory()->create(['url' => 'https://leetcode.com/problems/two-sum/']);
+    $pattern->problems()->attach($problem);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://www.leetcode.com/problems/Two-Sum/description/',
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertCreated();
+
+    $this->assertDatabaseHas('reports', ['user_id' => $user->id, 'problem_id' => $problem->id, 'external_problem_id' => null]);
+    $this->assertDatabaseCount('external_problems', 0);
+});
+
+it('asks for exactly one way of naming the problem', function (array $payload, string $field, string $message): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern, $problem] = reportFixtures();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        ...array_map(fn ($value) => $value === ':problem' ? $problem->id : $value, $payload),
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertStatus(422)->assertJsonValidationErrors([$field => $message]);
+
+    $this->assertDatabaseCount('reports', 0);
+    Http::assertNothingSent();
+})->with([
+    'nothing' => [[], 'problem_id', 'Indica el problema: elígelo del catálogo, pega su link o escribe su nombre.'],
+    'blank title' => [['problem_title' => '   '], 'problem_id', 'Indica el problema: elígelo del catálogo, pega su link o escribe su nombre.'],
+    'catalog and link' => [['problem_id' => ':problem', 'problem_url' => 'https://cses.fi/problemset/task/1640'], 'problem_id', 'Elige un problema del catálogo o indica uno de fuera, no ambos.'],
+    'catalog and title' => [['problem_id' => ':problem', 'problem_title' => 'Two Sum'], 'problem_id', 'Elige un problema del catálogo o indica uno de fuera, no ambos.'],
+    'unrecognized link' => [['problem_url' => 'https://www.hackerrank.com/challenges/two-sum/problem'], 'problem_url', 'Solo se aceptan links de problemas de LeetCode, Codeforces, AtCoder o CSES.'],
+    'look-alike host' => [['problem_url' => 'https://codeforces.com.evil.io/problemset/problem/1850/A'], 'problem_url', 'Solo se aceptan links de problemas de LeetCode, Codeforces, AtCoder o CSES.'],
+    'long title' => [['problem_title' => str_repeat('a', 151)], 'problem_title', 'El nombre del problema no puede superar los 150 caracteres.'],
+]);
+
+it('keeps a frozen pattern frozen for an outside problem and still files the attempt', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+    PatternState::factory()->create([
+        'user_id' => $user->id,
+        'pattern_id' => $pattern->id,
+        'state' => 'review',
+        'next_review_due' => now()->addDays(3),
+        'last_review' => now()->subDays(3),
+    ]);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://cses.fi/problemset/task/1640',
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertStatus(201)->assertJsonPath('meta.cooldown_active', true);
+
+    $this->assertDatabaseHas('reports', ['user_id' => $user->id, 'external_problem_id' => ExternalProblem::sole()->id]);
+    Http::assertNothingSent();
+});
+
+/*
+|--------------------------------------------------------------------------
 | FSRS service down
 |--------------------------------------------------------------------------
 */
@@ -261,6 +441,20 @@ it('returns 503 and saves nothing when the FSRS service fails', function (): voi
 
     $this->assertDatabaseCount('reports', 0);
     $this->assertDatabaseCount('pattern_states', 0);
+});
+
+it('creates no outside problem either when the FSRS service fails', function (): void {
+    Http::fake(['*/review' => Http::response('', 500)]);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://codeforces.com/problemset/problem/1850/A',
+        'pattern_id' => Pattern::factory()->create()->id,
+        'result' => 'solved',
+    ])->assertStatus(503);
+
+    $this->assertDatabaseCount('external_problems', 0);
+    $this->assertDatabaseCount('reports', 0);
 });
 
 it('refuses to send the FSRS secret over plain http outside loopback or without a secret', function (array $config): void {
@@ -666,6 +860,33 @@ it('shows a single report with its problem, pattern and current state', function
         ->assertJsonPath('data.problem.id', $problem->id)
         ->assertJsonPath('data.pattern.id', $pattern->id)
         ->assertJsonPath('data.pattern_state.state', 'review');
+});
+
+it('shows where the problem of a report came from, rebuilding outside links', function (): void {
+    [$user, $pattern, $problem] = reportFixtures();
+    $problem->update(['platform' => 'leetcode', 'external_id' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/']);
+    $external = ExternalProblem::factory()->create(['platform' => 'atcoder', 'external_id' => 'dp/dp_a']);
+
+    $catalog = Report::factory()->create(['user_id' => $user->id, 'pattern_id' => $pattern->id, 'problem_id' => $problem->id]);
+    $titled = Report::factory()->external($external, 'Frog 1')->create(['user_id' => $user->id, 'pattern_id' => $pattern->id]);
+    $untitled = Report::factory()->external($external)->create(['user_id' => $user->id, 'pattern_id' => $pattern->id]);
+    $custom = Report::factory()->custom('Ejercicio 3 del libro')->create(['user_id' => $user->id, 'pattern_id' => $pattern->id]);
+
+    $problemOf = fn (Report $report): array => $this->actingAs($user)->getJson("/api/user/reports/{$report->id}")->assertOk()->json('data.problem');
+
+    expect($problemOf($catalog))->toBe([
+        'id' => $problem->id, 'problem_name' => $problem->title, 'slug' => $problem->slug,
+        'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => $problem->difficulty,
+        'platform' => 'leetcode', 'source' => 'catalog',
+    ])->and($problemOf($titled))->toBe([
+        'id' => null, 'problem_name' => 'Frog 1', 'slug' => null,
+        'url' => 'https://atcoder.jp/contests/dp/tasks/dp_a', 'difficulty' => null,
+        'platform' => 'atcoder', 'source' => 'external',
+    ])->and($problemOf($untitled)['problem_name'])->toBe('AtCoder dp_a')
+        ->and($problemOf($custom))->toBe([
+            'id' => null, 'problem_name' => 'Ejercicio 3 del libro', 'slug' => null,
+            'url' => null, 'difficulty' => null, 'platform' => null, 'source' => 'custom',
+        ]);
 });
 
 it('returns 404 problem+json for a non-existent report', function (): void {

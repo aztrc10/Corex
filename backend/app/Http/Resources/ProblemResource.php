@@ -19,6 +19,8 @@ class ProblemResource extends JsonResource
             'problem_name' => $this->title,
             'slug' => $this->slug,
             'url' => $this->url,
+            /** @var 'leetcode'|'codeforces'|'atcoder'|'cses'|'other'|null */
+            'platform' => $this->platform?->value,
             'description' => $this->description,
             'difficulty' => $this->difficulty,
             'patterns' => PatternResource::collection($this->whenLoaded('patterns')),

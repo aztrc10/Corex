@@ -40,6 +40,7 @@ class UserReviewQueueController extends Controller
                                 'problem_name' => 'Container With Most Water',
                                 'slug' => 'container-with-most-water',
                                 'url' => 'https://leetcode.com/problems/container-with-most-water/',
+                                'platform' => 'leetcode',
                                 'difficulty' => 'medium',
                                 'patterns' => [['id' => 2, 'pattern_name' => 'Two Pointers', 'slug' => 'two-pointers', 'tier' => 1]],
                                 'last_attempted_at' => null,

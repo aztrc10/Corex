@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Catalog\ProblemIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,13 +21,19 @@ class ReportResource extends JsonResource
             'result' => $this->result,
             'review_duration' => $this->review_duration,
             'created_at' => $this->created_at,
-            'problem' => $this->whenLoaded('problem', fn () => [
-                /** @var int */
-                'id' => $this->problem->id,
-                'problem_name' => $this->problem->title,
-                'slug' => $this->problem->slug,
-                'url' => $this->problem->url,
-                'difficulty' => $this->problem->difficulty,
+            // Every report names its problem the same way, wherever it came from: `source` says whether it is
+            // a catalog problem, a judge problem outside the catalog, or only a title the user typed. An outside
+            // link is always the one Corex rebuilt from the judge id, never what the user pasted.
+            'problem' => $this->when($this->relationLoaded('problem'), fn () => [
+                'id' => $this->problem === null ? null : $this->problem->id,
+                'problem_name' => $this->problem?->title ?? $this->problem_title ?? $this->externalIdentity()?->label() ?? '',
+                'slug' => $this->problem?->slug,
+                'url' => $this->problem ? $this->problem->url : $this->externalIdentity()?->url(),
+                /** @var 'easy'|'medium'|'hard'|null */
+                'difficulty' => $this->problem?->difficulty,
+                /** @var 'leetcode'|'codeforces'|'atcoder'|'cses'|'other'|null */
+                'platform' => ($this->problem ? $this->problem->platform : $this->externalIdentity()?->platform)?->value,
+                'source' => $this->problem ? 'catalog' : ($this->external_problem_id ? 'external' : 'custom'),
             ]),
             'pattern' => $this->whenLoaded('pattern', fn () => [
                 /** @var int */
@@ -53,5 +60,10 @@ class ReportResource extends JsonResource
                 ],
             ),
         ];
+    }
+
+    private function externalIdentity(): ?ProblemIdentity
+    {
+        return $this->external_problem_id === null ? null : $this->externalProblem?->identity();
     }
 }

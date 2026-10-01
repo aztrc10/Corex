@@ -80,8 +80,8 @@ final class ReviewQueue
                     ->where('r.user_id', $userId);
             })
             ->whereIn('pp.pattern_id', $patternIds)
-            ->groupBy('pp.pattern_id', 'p.id', 'p.title', 'p.slug', 'p.url', 'p.difficulty')
-            ->selectRaw('pp.pattern_id, p.id, p.title, p.slug, p.url, p.difficulty, MAX(r.created_at) as last_attempt')
+            ->groupBy('pp.pattern_id', 'p.id', 'p.title', 'p.slug', 'p.url', 'p.platform', 'p.difficulty')
+            ->selectRaw('pp.pattern_id, p.id, p.title, p.slug, p.url, p.platform, p.difficulty, MAX(r.created_at) as last_attempt')
             ->get();
 
         return $candidates

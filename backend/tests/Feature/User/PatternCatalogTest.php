@@ -234,7 +234,22 @@ it('rejects an invalid review filter or order', function (string $query, string 
 })->with([
     'review' => ['review=soon', 'review'],
     'order' => ['order=random', 'order'],
+    'page size too small' => ['per_page=0', 'per_page'],
+    'page size too large' => ['per_page=101', 'per_page'],
 ]);
+
+it('returns as many patterns per page as asked, so a client can load the whole catalog at once', function (): void {
+    Pattern::factory()->count(25)->create();
+
+    $this->actingAs($this->user)->getJson('/api/user/patterns')
+        ->assertOk()->assertJsonCount(20, 'data');
+
+    $this->actingAs($this->user)->getJson('/api/user/patterns?per_page=100')
+        ->assertOk()
+        ->assertJsonCount(25, 'data')
+        ->assertJsonPath('meta.per_page', 100)
+        ->assertJsonPath('meta.last_page', 1);
+});
 
 /*
 |--------------------------------------------------------------------------

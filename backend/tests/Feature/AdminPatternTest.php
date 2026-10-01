@@ -273,3 +273,16 @@ it('answers 409 when a report lands between the check and the delete', function 
 
     $this->assertModelExists($pattern);
 });
+
+it('returns as many patterns per page as asked, within bounds', function (): void {
+    Pattern::factory()->count(25)->create();
+
+    $this->actingAs($this->admin)->getJson('/api/admin/patterns?per_page=100')
+        ->assertOk()
+        ->assertJsonCount(25, 'data')
+        ->assertJsonPath('meta.per_page', 100);
+
+    $this->actingAs($this->admin)->getJson('/api/admin/patterns?per_page=101')
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['per_page']);
+});

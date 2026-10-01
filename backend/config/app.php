@@ -94,6 +94,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Problem Candidates
+    |--------------------------------------------------------------------------
+    |
+    | How many distinct users (verified and active) must report the same
+    | judge problem from outside the catalog before it shows up in the
+    | admin's candidate inbox.
+    |
+    */
+
+    'candidate_min_reporters' => (int) env('COREX_CANDIDATE_MIN_REPORTERS', 3),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

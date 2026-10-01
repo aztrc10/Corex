@@ -43,7 +43,7 @@ class ReportController extends Controller
                 'result' => 'solved',
                 'review_duration' => 45000,
                 'created_at' => '2026-09-08T00:00:00.000000Z',
-                'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy'],
+                'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy', 'platform' => 'leetcode', 'source' => 'catalog'],
                 'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
                 'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'retention' => 0.9, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
             ]],
@@ -60,7 +60,7 @@ class ReportController extends Controller
 
         $reports = Report::query()
             ->whereBelongsTo($user)
-            ->with(['problem', 'pattern', 'currentPatternState' => fn ($query) => $query->whereBelongsTo($user)])
+            ->with(['problem', 'externalProblem', 'pattern', 'currentPatternState' => fn ($query) => $query->whereBelongsTo($user)])
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
             ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
             ->when($filters['pattern_id'] ?? null, fn ($query, $patternId) => $query->where('pattern_id', $patternId))
@@ -86,7 +86,7 @@ class ReportController extends Controller
             'result' => 'solved',
             'review_duration' => 45000,
             'created_at' => '2026-09-08T00:00:00.000000Z',
-            'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy'],
+            'problem' => ['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'difficulty' => 'easy', 'platform' => 'leetcode', 'source' => 'catalog'],
             'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
             'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'retention' => 0.9, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
         ],
@@ -96,7 +96,7 @@ class ReportController extends Controller
     ], 'No encontrado')])]
     public function show(Request $request, Report $report): JsonResponse
     {
-        $report->load(['problem', 'pattern', 'currentPatternState' => fn ($query) => $query->whereBelongsTo($request->user())]);
+        $report->load(['problem', 'externalProblem', 'pattern', 'currentPatternState' => fn ($query) => $query->whereBelongsTo($request->user())]);
 
         return (new ReportResource($report))
             ->additional(['message' => 'Report obtenido correctamente.'])
@@ -105,10 +105,12 @@ class ReportController extends Controller
 
     #[Endpoint(
         title: 'Reportar un intento',
-        description: 'Registra el intento del usuario sobre un problema y actualiza el estado FSRS del patrón. Devuelve el estado de memoria con su próxima fecha de repaso.'
+        description: 'Registra el intento del usuario sobre un problema y actualiza el estado FSRS del patrón. Devuelve el estado de memoria con su próxima fecha de repaso. El problema se indica de una de dos formas: `problem_id` (del catálogo) o, si no está en el catálogo, `problem_url` (LeetCode, Codeforces, AtCoder o CSES) y/o `problem_title`. Un link que ya está en el catálogo cuenta como ese problema. Los links de fuera del catálogo que reportan varios usuarios se proponen al admin como candidatos.'
     )]
-    #[BodyParameter('problem_id', 'ID del problema intentado.', required: true, example: 1)]
-    #[BodyParameter('pattern_id', 'ID del patrón bajo el que se practicó (el problema debe pertenecer a él).', required: true, example: 1)]
+    #[BodyParameter('problem_id', 'ID del problema del catálogo. Obligatorio si no se envía `problem_url` ni `problem_title`; no se combina con ellos.', required: false, example: 1)]
+    #[BodyParameter('problem_url', 'Link al problema fuera del catálogo; solo LeetCode, Codeforces, AtCoder o CSES.', required: false, example: 'https://codeforces.com/problemset/problem/1850/A')]
+    #[BodyParameter('problem_title', 'Nombre del problema fuera del catálogo (máximo 150 caracteres). Basta solo con él si el problema no tiene link reconocido.', required: false, example: 'To My Critics')]
+    #[BodyParameter('pattern_id', 'ID del patrón bajo el que se practicó (un problema del catálogo debe pertenecer a él).', required: true, example: 1)]
     #[BodyParameter('result', 'Resultado: failed, hinted, solved o easy_solved.', required: true, example: 'solved')]
     #[BodyParameter('review_duration', 'Milisegundos que tomó el intento (opcional).', required: false, example: 45000)]
     #[ScrambleResponse(
@@ -167,15 +169,24 @@ class ReportController extends Controller
     )]
     #[ScrambleResponse(
         status: 422,
-        description: 'Datos inválidos (par problema/patrón incorrecto, resultado inválido, etc.).',
+        description: 'Datos inválidos (par problema/patrón incorrecto, link no reconocido, resultado inválido, etc.).',
         mediaType: 'application/problem+json',
-        examples: [new Example([
-            'type' => 'https://corex.app/problems/validation-error',
-            'title' => 'Los datos enviados no son válidos',
-            'status' => 422,
-            'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
-            'errors' => ['problem_id' => ['El problema no pertenece a ese patrón.']],
-        ], 'Error de validación')]
+        examples: [
+            new Example([
+                'type' => 'https://corex.app/problems/validation-error',
+                'title' => 'Los datos enviados no son válidos',
+                'status' => 422,
+                'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
+                'errors' => ['problem_id' => ['El problema no pertenece a ese patrón.']],
+            ], 'Error de validación'),
+            new Example([
+                'type' => 'https://corex.app/problems/validation-error',
+                'title' => 'Los datos enviados no son válidos',
+                'status' => 422,
+                'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
+                'errors' => ['problem_url' => ['Solo se aceptan links de problemas de LeetCode, Codeforces, AtCoder o CSES.']],
+            ], 'Link no reconocido'),
+        ]
     )]
     #[ScrambleResponse(
         status: 409,
@@ -201,7 +212,7 @@ class ReportController extends Controller
     )]
     public function store(StoreReportRequest $request, RecordReview $recordReview): JsonResponse
     {
-        $outcome = $recordReview->handle($request->user(), $request->validated());
+        $outcome = $recordReview->handle($request->user(), $request->reportedProblem(), $request->attempt());
 
         return (new PatternStateResource($outcome->state))
             ->additional([

@@ -158,3 +158,16 @@ it('exposes the last report with its problem, attempt count and retention curve'
     expect($response->json('data.last_practiced.curve.points.0.retention'))->toEqual(1)
         ->and($response->json('data.last_practiced.retention'))->toBeLessThan(1.0);
 });
+
+it('shows the last report even when its problem is outside the catalog', function (): void {
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+    Report::factory()->custom('Ejercicio 3 del libro')->create(['user_id' => $user->id, 'pattern_id' => $pattern->id]);
+
+    $this->actingAs($user)->getJson('/api/user/overview')
+        ->assertOk()
+        ->assertJsonPath('data.last_report.problem.problem_name', 'Ejercicio 3 del libro')
+        ->assertJsonPath('data.last_report.problem.source', 'custom')
+        ->assertJsonPath('data.last_report.problem.url', null)
+        ->assertJsonPath('data.last_practiced.attempts', 1);
+});

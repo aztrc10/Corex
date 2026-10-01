@@ -56,7 +56,7 @@ class UserOverviewController extends Controller
                     'result' => 'solved',
                     'review_duration' => 401000,
                     'created_at' => '2026-09-12T21:04:00.000000Z',
-                    'problem' => ['id' => 31, 'problem_name' => 'Longest Repeating Character Replacement', 'slug' => 'longest-repeating-character-replacement', 'url' => 'https://leetcode.com/problems/longest-repeating-character-replacement/', 'difficulty' => 'medium'],
+                    'problem' => ['id' => 31, 'problem_name' => 'Longest Repeating Character Replacement', 'slug' => 'longest-repeating-character-replacement', 'url' => 'https://leetcode.com/problems/longest-repeating-character-replacement/', 'difficulty' => 'medium', 'platform' => 'leetcode', 'source' => 'catalog'],
                     'pattern' => ['id' => 4, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 2],
                 ],
             ],

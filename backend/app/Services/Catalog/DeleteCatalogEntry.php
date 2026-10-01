@@ -6,6 +6,7 @@ use App\Exceptions\ResourceInUseException;
 use App\Models\Pattern;
 use App\Models\Problem;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Deletes a catalog pattern or problem unless users have reported attempts on it: reports are their
@@ -23,7 +24,9 @@ final class DeleteCatalogEntry
         }
 
         try {
-            $entry->delete();
+            // One transaction with what deleting a problem hands back to the candidate inbox, so a refused
+            // delete leaves that untouched too.
+            DB::transaction(fn () => $entry->delete());
         } catch (QueryException $exception) {
             // A report landed between the check and the delete, and its foreign key refused the delete.
             if (! str_starts_with((string) $exception->getCode(), '23')) {

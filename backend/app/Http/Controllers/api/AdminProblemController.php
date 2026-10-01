@@ -43,6 +43,7 @@ class AdminProblemController extends Controller
                 'problem_name' => 'Two Sum',
                 'slug' => 'two-sum',
                 'url' => 'https://leetcode.com/problems/two-sum/',
+                'platform' => 'leetcode',
                 'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'easy',
                 'patterns' => [[
@@ -89,11 +90,11 @@ class AdminProblemController extends Controller
 
     #[Endpoint(
         title: 'Crear problema',
-        description: 'Crea un problema y lo vincula a uno o varios patrones; el slug se deriva del título.'
+        description: 'Crea un problema y lo vincula a uno o varios patrones; el slug se deriva del título. Un link de LeetCode, Codeforces, AtCoder o CSES fija la plataforma y el id del problema (y se guarda en su forma canónica); cualquier otro sitio queda como `other`. Si usuarios ya reportaron ese problema desde fuera del catálogo, sus reportes pasan a este problema y deja de ser candidato.'
     )]
     #[BodyParameter('problem_name', 'Título del problema (único).', required: true, example: 'Valid Parentheses')]
     #[BodyParameter('pattern_ids', 'IDs de los patrones a los que se vincula el problema.', required: true, type: 'list<int>', example: [1, 4])]
-    #[BodyParameter('url', 'Enlace al problema.', required: false, example: 'https://leetcode.com/problems/valid-parentheses/')]
+    #[BodyParameter('url', 'Enlace al problema. Un problema de una plataforma reconocida solo puede estar una vez en el catálogo.', required: false, example: 'https://leetcode.com/problems/valid-parentheses/')]
     #[BodyParameter('description', 'Descripción del problema.', required: false, example: 'Comprueba si una cadena de paréntesis está bien formada.')]
     #[BodyParameter('difficulty', 'Dificultad: easy, medium o hard.', required: false, example: 'easy')]
     #[ScrambleResponse(
@@ -106,6 +107,8 @@ class AdminProblemController extends Controller
                 'problem_name' => 'Valid Parentheses',
                 'slug' => 'valid-parentheses',
                 'url' => 'https://leetcode.com/problems/valid-parentheses/',
+                'platform' => 'leetcode',
+                'description' => 'Comprueba si una cadena de paréntesis está bien formada.',
                 'difficulty' => 'easy',
                 'patterns' => [[
                     'id' => 1,
@@ -113,6 +116,8 @@ class AdminProblemController extends Controller
                     'slug' => 'hashmap-hashset',
                     'tier' => 1,
                 ]],
+                'created_at' => '2026-09-05T00:00:00.000000Z',
+                'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
         ], 'Creado')]
     )]
@@ -129,7 +134,7 @@ class AdminProblemController extends Controller
     )]
     #[ScrambleResponse(
         status: 422,
-        description: 'Datos inválidos (título duplicado, dificultad inválida o patrón inexistente).',
+        description: 'Datos inválidos (título o problema duplicado, dificultad inválida o patrón inexistente).',
         mediaType: 'application/problem+json',
         examples: [new Example([
             'type' => 'https://corex.app/problems/validation-error',
@@ -174,8 +179,13 @@ class AdminProblemController extends Controller
                 'id' => 1,
                 'problem_name' => 'Two Sum',
                 'slug' => 'two-sum',
+                'url' => 'https://leetcode.com/problems/two-sum/',
+                'platform' => 'leetcode',
+                'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'easy',
-                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'tier' => 1]],
+                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1]],
+                'created_at' => '2026-09-05T00:00:00.000000Z',
+                'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
         ], 'Detalle')]
     )]
@@ -202,7 +212,7 @@ class AdminProblemController extends Controller
 
     #[Endpoint(
         title: 'Actualizar problema',
-        description: 'Actualización parcial (PATCH); si cambia el título, se re-deriva el slug.'
+        description: 'Actualización parcial (PATCH); si cambia el título, se re-deriva el slug, y si cambia el link, la plataforma y el id del problema.'
     )]
     #[PathParameter('problem', 'ID o slug del problema.', type: 'string', example: 1)]
     #[BodyParameter('problem_name', 'Nuevo título.', required: false, example: 'Two Sum II')]
@@ -218,7 +228,13 @@ class AdminProblemController extends Controller
                 'id' => 1,
                 'problem_name' => 'Two Sum II',
                 'slug' => 'two-sum-ii',
+                'url' => 'https://leetcode.com/problems/two-sum/',
+                'platform' => 'leetcode',
+                'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'medium',
+                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1]],
+                'created_at' => '2026-09-05T00:00:00.000000Z',
+                'updated_at' => '2026-09-29T00:00:00.000000Z',
             ],
         ], 'Actualizado')]
     )]
@@ -259,7 +275,8 @@ class AdminProblemController extends Controller
     #[WithRelations(ProblemResource::class, ['patterns'])]
     public function update(UpdateProblemRequest $request, Problem $problem): JsonResponse
     {
-        $problem->update($request->modelAttributes());
+        // A new link may adopt outside reports (the model does it): both commit together or not at all.
+        DB::transaction(fn () => $problem->update($request->modelAttributes()));
 
         return (new ProblemResource($problem->load('patterns')))
             ->additional([

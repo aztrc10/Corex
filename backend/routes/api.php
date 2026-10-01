@@ -3,6 +3,7 @@
 use App\Http\Controllers\api\AdminOverviewController;
 use App\Http\Controllers\api\AdminPatternController;
 use App\Http\Controllers\api\AdminPrerequisiteController;
+use App\Http\Controllers\api\AdminProblemCandidateController;
 use App\Http\Controllers\api\AdminProblemController;
 use App\Http\Controllers\api\AuthController;
 use App\Http\Controllers\api\EmailVerificationController;
@@ -58,6 +59,7 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:user'])->prefix
     Route::get('/patterns/{pattern}/progress', [UserPatternController::class, 'progress']);
 
     Route::get('/problems', [UserProblemController::class, 'index']);
+    Route::get('/problems/lookup', [UserProblemController::class, 'lookup']);
     Route::get('/problems/{problem}', [UserProblemController::class, 'show']);
 
     Route::post('/onboarding/complete', [UserOnboardingController::class, 'complete']);
@@ -78,6 +80,10 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:admin'])->prefi
     Route::get('/problems/{problem}', [AdminProblemController::class, 'show']);
     Route::patch('/problems/{problem}', [AdminProblemController::class, 'update']);
     Route::delete('/problems/{problem}', [AdminProblemController::class, 'destroy']);
+
+    Route::get('/problem-candidates', [AdminProblemCandidateController::class, 'index']);
+    Route::post('/problem-candidates/{candidate}/approve', [AdminProblemCandidateController::class, 'approve'])->whereNumber('candidate');
+    Route::post('/problem-candidates/{candidate}/reject', [AdminProblemCandidateController::class, 'reject'])->whereNumber('candidate');
 
     Route::get('/patterns/{pattern}/prerequisites', [AdminPrerequisiteController::class, 'index']);
     Route::post('/patterns/{pattern}/prerequisites', [AdminPrerequisiteController::class, 'store']);

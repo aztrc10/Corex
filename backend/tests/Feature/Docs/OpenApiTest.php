@@ -238,9 +238,11 @@ it('documents the 409 conflicts on concurrent writes', function (string $path, s
     'repoint prerequisite' => ['/admin/patterns/{pattern}/prerequisites/{prerequisite}', 'patch', 'request-in-progress'],
     'delete reported pattern' => ['/admin/patterns/{pattern}', 'delete', 'resource-in-use'],
     'delete reported problem' => ['/admin/problems/{problem}', 'delete', 'resource-in-use'],
+    'approve reviewed candidate' => ['/admin/problem-candidates/{candidate}/approve', 'post', 'candidate-already-reviewed'],
+    'reject reviewed candidate' => ['/admin/problem-candidates/{candidate}/reject', 'post', 'candidate-already-reviewed'],
 ]);
 
-it('documents catalog keys as strings, since they accept an id or a slug, and report ids as integers', function (): void {
+it('documents catalog keys as strings, since they accept an id or a slug, and report and candidate ids as integers', function (): void {
     $types = collect(openApi()['paths'])
         ->flatMap(fn (array $operations): array => array_values($operations))
         ->flatMap(fn (array $operation): array => $operation['parameters'] ?? [])
@@ -248,7 +250,8 @@ it('documents catalog keys as strings, since they accept an id or a slug, and re
         ->groupBy('name')
         ->map(fn ($parameters) => $parameters->pluck('schema.type')->unique()->values()->all());
 
-    expect($types->only(['pattern', 'prerequisite', 'problem', 'report'])->sortKeys()->all())->toBe([
+    expect($types->only(['candidate', 'pattern', 'prerequisite', 'problem', 'report'])->sortKeys()->all())->toBe([
+        'candidate' => ['integer'],
         'pattern' => ['string'],
         'prerequisite' => ['string'],
         'problem' => ['string'],
@@ -274,4 +277,61 @@ it('keeps resource primitives and documented request values precise', function (
         ->and($filters['page']['schema']['type'])->toBe('integer')
         ->and($filters['from']['schema'])->not->toHaveKey('format')
         ->and($problemBody['properties']['pattern_ids']['items']['type'])->toBe('integer');
+});
+
+it('types the problem of a report by where it came from', function (): void {
+    $document = openApi();
+    $problem = $document['components']['schemas']['ReportResource']['properties']['problem']['properties'];
+    $reportBody = $document['paths']['/user/reports']['post']['requestBody']['content']['application/json']['schema']['allOf'][1];
+
+    expect($problem['source']['enum'])->toBe(['catalog', 'external', 'custom'])
+        ->and($problem['id']['type'])->toBe(['integer', 'null'])
+        ->and($problem['url']['type'])->toBe(['string', 'null'])
+        ->and($problem['platform']['enum'])->toBe(['leetcode', 'codeforces', 'atcoder', 'cses', 'other', null])
+        ->and($reportBody['required'])->toBe(['pattern_id', 'result'])
+        ->and($reportBody['properties'])->toHaveKeys(['problem_id', 'problem_url', 'problem_title']);
+});
+
+it('documents the link lookup and the candidate inbox', function (): void {
+    $document = openApi();
+    $lookup = $document['paths']['/user/problems/lookup']['get']['responses'];
+    $inbox = $document['paths']['/admin/problem-candidates']['get']['responses']['200']['content']['application/json']['schema'];
+    $candidate = $document['components']['schemas']['ProblemCandidateResource']['properties'];
+
+    expect($lookup)->toHaveKeys(['200', '401', '422'])
+        ->and($lookup['200']['content']['application/json']['schema']['properties']['data']['$ref'])->toBe('#/components/schemas/ProblemLookupResource')
+        ->and($inbox['properties'])->toHaveKeys(['data', 'links', 'meta', 'message'])
+        ->and($candidate['reporters']['type'])->toBe('integer')
+        ->and($candidate['votes']['items']['properties']['votes']['type'])->toBe('integer')
+        ->and($candidate['first_reported_at']['format'])->toBe('date-time');
+});
+
+dataset('problem resource examples', [
+    'admin catalog' => ['/admin/problems', 'get', '200', '0.data.0'],
+    'admin create' => ['/admin/problems', 'post', '201', '0.data'],
+    'admin detail' => ['/admin/problems/{problem}', 'get', '200', '0.data'],
+    'admin update' => ['/admin/problems/{problem}', 'patch', '200', '0.data'],
+    'candidate approval' => ['/admin/problem-candidates/{candidate}/approve', 'post', '201', '0.data'],
+    'user catalog' => ['/user/problems', 'get', '200', '0.data.0'],
+    'user detail' => ['/user/problems/{problem}', 'get', '200', '0.data'],
+    'link already in the catalog' => ['/user/problems/lookup', 'get', '200', '1.data.problem'],
+    'pattern catalog' => ['/user/patterns', 'get', '200', '0.data.0.problems.0'],
+    'pattern detail' => ['/user/patterns/{pattern}', 'get', '200', '0.data.problems.0'],
+]);
+
+it('mirrors every field of the problem resource in each example that returns one', function (string $path, string $method, string $status, string $problemInExamples): void {
+    $document = openApi();
+    $required = $document['components']['schemas']['ProblemResource']['required'];
+    $examples = $document['paths'][$path][$method]['responses'][$status]['content']['application/json']['schema']['examples'];
+
+    expect($required)->not->toBeEmpty()
+        ->and(data_get($examples, $problemInExamples))->toHaveKeys($required);
+})->with('problem resource examples');
+
+it('documents the platform filter of the user problem catalog', function (): void {
+    $parameters = collect(openApi()['paths']['/user/problems']['get']['parameters'])->keyBy('name');
+
+    expect($parameters)->toHaveKey('platform')
+        ->and($parameters['platform']['in'])->toBe('query')
+        ->and($parameters['platform']['required'] ?? false)->toBeFalse();
 });

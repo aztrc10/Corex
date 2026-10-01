@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ExternalProblem;
 use App\Models\Pattern;
 use App\Models\PatternState;
 use App\Models\Problem;
@@ -110,4 +111,18 @@ it('exposes the current retention of the pattern on the list and the detail', fu
 
     expect($list->json('data.0.pattern_state.retention'))->toEqualWithDelta(0.9, 0.01)
         ->and($detail->json('data.pattern_state.retention'))->toEqualWithDelta(0.9, 0.01);
+});
+
+it('lists reports on problems outside the catalog next to catalog ones', function (): void {
+    makeReport($this->user, $this->pattern, $this->problem, 'solved', now()->subDay()->toDateTimeString());
+    Report::factory()->external(ExternalProblem::factory()->create(['platform' => 'cses', 'external_id' => '1640']))
+        ->create(['user_id' => $this->user->id, 'pattern_id' => $this->pattern->id]);
+
+    $this->actingAs($this->user)->getJson('/api/user/reports')
+        ->assertOk()
+        ->assertJsonPath('data.0.problem.source', 'external')
+        ->assertJsonPath('data.0.problem.problem_name', 'CSES 1640')
+        ->assertJsonPath('data.0.problem.url', 'https://cses.fi/problemset/task/1640')
+        ->assertJsonPath('data.1.problem.source', 'catalog')
+        ->assertJsonPath('data.1.problem.id', $this->problem->id);
 });

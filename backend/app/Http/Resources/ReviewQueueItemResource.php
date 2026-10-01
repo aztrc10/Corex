@@ -55,6 +55,8 @@ class ReviewQueueItemResource extends JsonResource
                 'problem_name' => $problem->title,
                 'slug' => $problem->slug,
                 'url' => $problem->url,
+                /** @var 'leetcode'|'codeforces'|'atcoder'|'cses'|'other'|null */
+                'platform' => $problem->platform,
                 'difficulty' => $problem->difficulty,
                 // The pattern of this step, shaped like the catalogue so the report form can
                 // consume the suggestion without a second request.
