@@ -60,7 +60,8 @@ export const useAdminPatternsStore = defineStore('adminPatterns', {
       if (this.options.length > 0) return
 
       try {
-        const { data } = await patternService.list()
+        // Every pattern at once: the catalog stays well under the API's page limit of 100.
+        const { data } = await patternService.list({ per_page: 100 })
         this.options = data.data ?? []
       } catch {
         // A failed picker must not break the page it lives on.

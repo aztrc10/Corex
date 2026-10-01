@@ -24,7 +24,7 @@ export const privacyPolicy: LegalDocument = {
       title: 'Qué datos guardamos',
       items: [
         'Tu cuenta: nombre, nombre de usuario, correo y contraseña. La contraseña se guarda con hash; nadie puede leerla, tampoco nosotros.',
-        'Tu práctica: cada intento que registras (problema, patrón, resultado y, si lo indicas, cuánto tardaste) y el estado de memoria que FSRS calcula para cada patrón.',
+        'Tu práctica: cada intento que registras (problema, patrón, resultado y, si lo indicas, cuánto tardaste) y el estado de memoria que FSRS calcula para cada patrón. Si el problema no está en el catálogo, guardamos el nombre que le diste y, si pegaste un link de LeetCode, Codeforces, AtCoder o CSES, qué problema es (no el link tal como lo pegaste).',
         'Tu actividad: la fecha de tu último inicio de sesión.',
       ],
     },
@@ -32,6 +32,7 @@ export const privacyPolicy: LegalDocument = {
       title: 'Para qué los usamos',
       paragraphs: [
         'Solo para darte el servicio: iniciar tu sesión, programar tus repasos y mostrarte tu progreso.',
+        'Cuando varios usuarios reportan el mismo problema de fuera del catálogo, el administrador ve cuántos lo reportaron y bajo qué patrones, sin saber quiénes, para decidir si lo agrega al catálogo. Si lo agrega, tus intentos sobre ese problema pasan a apuntar a él.',
         'No vendemos tus datos ni los compartimos con anunciantes. Corex no usa herramientas de analítica ni de publicidad.',
       ],
     },

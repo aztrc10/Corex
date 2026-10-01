@@ -99,6 +99,17 @@ const routes = [
         component: () => import('@/features/patterns/pages/PatternProgressPage.vue'),
       },
       {
+        path: 'problems',
+        name: 'problems',
+        component: () => import('@/features/problems/pages/ProblemIndexPage.vue'),
+      },
+      {
+        path: 'problems/:problem',
+        name: 'problems.show',
+        props: true,
+        component: () => import('@/features/problems/pages/ProblemShowPage.vue'),
+      },
+      {
         path: 'roadmap',
         name: 'roadmap',
         component: () => import('@/features/roadmap/pages/RoadmapPage.vue'),
@@ -155,6 +166,11 @@ const routes = [
         path: 'problems',
         name: 'admin.problems',
         component: () => import('@/features/admin/pages/AdminProblemsPage.vue'),
+      },
+      {
+        path: 'candidates',
+        name: 'admin.candidates',
+        component: () => import('@/features/admin/pages/AdminProblemCandidatesPage.vue'),
       },
       {
         path: 'patterns/:pattern/problems',

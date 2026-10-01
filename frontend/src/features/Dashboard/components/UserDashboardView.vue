@@ -14,6 +14,7 @@ import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
 import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
 import MemoryStateBadge from '@/shared/components/ui/MemoryStateBadge.vue'
+import ProblemSourceBadge from '@/shared/components/ui/ProblemSourceBadge.vue'
 import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import {
@@ -28,6 +29,7 @@ import {
 import {
   DIFFICULTY_LABEL,
   DIFFICULTY_TONE,
+  openProblemLabel,
   STRENGTH_LABEL,
   STRENGTH_TONE,
 } from '@/shared/utils/memory'
@@ -281,7 +283,12 @@ const TITLE = 'text-sm font-semibold'
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex items-center gap-2 text-sm leading-snug font-bold text-primary-accent hover:underline max-sm:touch-target"
-              :aria-label="`Abrir ${overview.last_report.problem.problem_name} en LeetCode`"
+              :aria-label="
+                openProblemLabel(
+                  overview.last_report.problem.problem_name,
+                  overview.last_report.problem.platform,
+                )
+              "
             >
               {{ overview.last_report.problem.problem_name }}
               <i class="bi bi-box-arrow-up-right text-xs" aria-hidden="true" />
@@ -290,10 +297,18 @@ const TITLE = 'text-sm font-semibold'
               {{ overview.last_report.problem.problem_name }}
             </p>
             <div
-              v-if="overview.last_report.problem.difficulty"
+              v-if="
+                overview.last_report.problem.difficulty ||
+                overview.last_report.problem.source !== 'catalog'
+              "
               class="mt-2 flex flex-wrap items-center gap-2"
             >
-              <DifficultyBadge :difficulty="overview.last_report.problem.difficulty" shape="pill" />
+              <DifficultyBadge
+                v-if="overview.last_report.problem.difficulty"
+                :difficulty="overview.last_report.problem.difficulty"
+                shape="pill"
+              />
+              <ProblemSourceBadge :source="overview.last_report.problem.source" />
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <ResultBadge :result="overview.last_report.result" />

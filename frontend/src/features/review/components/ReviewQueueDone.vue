@@ -17,11 +17,12 @@ defineProps<{ reviewed: number; skipped: number }>()
         <span class="tabular font-mono font-semibold text-on-surface">{{ reviewed }}</span>
         {{ plural(reviewed, 'repaso', 'repasos') }}.
       </template>
-      <template v-else>No registraste ningún repaso esta vez.</template>
+      <template v-else>No registraste ningún repaso esta vez. </template>
+      <!-- Not "you left them": a step also stays unreviewed when its attempt went under another pattern. -->
       <template v-if="skipped > 0">
-        Dejaste
+        {{ plural(skipped, 'Quedó', 'Quedaron') }}
         <span class="tabular font-mono font-semibold text-on-surface">{{ skipped }}</span>
-        para después.
+        sin repasar.
       </template>
     </p>
     <div class="mt-1 flex flex-wrap items-center justify-center gap-3">

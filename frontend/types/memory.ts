@@ -8,6 +8,15 @@ export type PatternStateName = 'learning' | 'review' | 'relearning'
 
 export type ProblemDifficulty = 'easy' | 'medium' | 'hard'
 
+/** Where a problem lives: a recognized judge, or any other site (catalog problems only). */
+export type ProblemPlatform = 'leetcode' | 'codeforces' | 'atcoder' | 'cses' | 'other'
+
+/**
+ * Where the problem of a report came from: the catalog, a recognized judge outside the catalog, or
+ * only a title the user typed.
+ */
+export type ProblemSource = 'catalog' | 'external' | 'custom'
+
 /** Compact pattern shape nested in reports, problems and the review queue. */
 export type PatternSummary = {
   id: number

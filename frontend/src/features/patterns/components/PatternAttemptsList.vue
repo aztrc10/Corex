@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
+import ProblemSourceBadge from '@/shared/components/ui/ProblemSourceBadge.vue'
 import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
 import { formatDayMonth, parseApiDate } from '@/shared/utils/date'
 import { clock } from '@/shared/utils/format'
@@ -120,8 +121,11 @@ function day(iso: string): string {
               {{ day(attempt.created_at) }}
             </span>
             <span class="flex min-w-0 flex-col gap-1">
-              <span class="truncate text-xs font-medium">
-                {{ attempt.problem.problem_name }}
+              <span class="flex min-w-0 items-center gap-2">
+                <span class="truncate text-xs font-medium">
+                  {{ attempt.problem.problem_name }}
+                </span>
+                <ProblemSourceBadge :source="attempt.problem.source" shape="square" />
               </span>
               <ResultBadge v-if="variant === 'recent'" :result="attempt.result" appearance="dot" />
             </span>

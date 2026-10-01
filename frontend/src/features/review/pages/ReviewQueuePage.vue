@@ -36,9 +36,11 @@ const subtitle = computed(() => {
 const reviewed = computed(() => review.completed.length)
 const skipped = computed(() => review.total - reviewed.value)
 
-// The feedback card belongs to the step that produced it; clear it before moving on.
+// The feedback card belongs to the step that produced it; clear it before moving on. The step
+// counts as reviewed only if the attempt went under its pattern: the form lets go of the step's
+// pattern for a problem that does not have it.
 function goToNext() {
-  const patternId = review.current?.pattern.id
+  const patternId = form.feedback?.pattern.id
   form.reset()
   if (patternId !== undefined) {
     review.complete(patternId)

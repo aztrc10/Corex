@@ -1,3 +1,5 @@
+import type { ProblemPlatform } from 'types/memory'
+
 export type Tier = 1 | 2 | 3
 export type Difficulty = 'easy' | 'medium' | 'hard'
 
@@ -25,6 +27,7 @@ export interface Problem {
   problem_name: string
   slug: string
   url: string | null
+  platform?: ProblemPlatform | null
   description: string | null
   difficulty: Difficulty | null
   patterns?: Pattern[]
@@ -39,6 +42,33 @@ export interface ProblemPayload {
   url?: string | null
   description?: string | null
   difficulty?: Difficulty | null
+}
+
+/**
+ * A judge problem outside the catalog that enough users reported: where it lives, how many
+ * reported it, and how many practised it under each pattern.
+ */
+export interface ProblemCandidate {
+  id: number
+  platform: Exclude<ProblemPlatform, 'other'>
+  external_id: string
+  /** Canonical link, rebuilt by the API from the judge id. */
+  url: string
+  /** The title reporters used most, or the judge label when none gave one. */
+  suggested_name: string
+  reporters: number
+  /** Most voted first. */
+  votes: { pattern: Pick<Pattern, 'id' | 'pattern_name' | 'slug' | 'tier'>; votes: number }[]
+  first_reported_at: string
+  last_reported_at: string
+}
+
+/** The catalog data the admin gives a candidate; its link comes from the candidate. */
+export interface CandidateApprovalPayload {
+  problem_name: string
+  pattern_ids: number[]
+  difficulty: Difficulty | null
+  description: string | null
 }
 
 /** Links a pattern to one prerequisite; the edge has no other fields. */

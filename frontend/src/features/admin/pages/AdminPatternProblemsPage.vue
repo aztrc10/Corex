@@ -227,8 +227,8 @@ async function confirmRemove() {
       @confirm="confirmRemove"
       @close="removing = null"
     >
-      Se eliminarán también sus vínculos con los patrones y los reports que los usuarios hayan
-      registrado sobre él. Esta acción no se puede deshacer.
+      Se eliminarán también sus vínculos con los patrones. Si algún usuario ya lo reportó, no se
+      eliminará: sus reports son su historial. Esta acción no se puede deshacer.
     </ConfirmDialog>
   </section>
 </template>

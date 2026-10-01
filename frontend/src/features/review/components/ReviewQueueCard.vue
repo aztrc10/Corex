@@ -7,7 +7,7 @@ import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import TierChip from '@/shared/components/ui/TierChip.vue'
 import { formatDayMonth, parseApiDate } from '@/shared/utils/date'
 import { percent } from '@/shared/utils/format'
-import { retentionTone } from '@/shared/utils/memory'
+import { openProblemLabel, PLATFORM_LABEL, retentionTone } from '@/shared/utils/memory'
 import { TONE_TEXT } from '@/shared/utils/tone'
 import type { ReviewQueueItem } from '@/features/review/types/review'
 
@@ -22,6 +22,15 @@ const dueLabel = computed(() => {
 })
 
 const tone = computed(() => retentionTone(props.item.state.retention))
+
+const platform = computed(() => props.item.suggested_problem?.platform ?? null)
+
+/** Names the judge when there is one; a link to any other site just opens the problem. */
+const openText = computed(() =>
+  platform.value && platform.value !== 'other'
+    ? `Abrir en ${PLATFORM_LABEL[platform.value]}`
+    : 'Abrir problema',
+)
 </script>
 
 <template>
@@ -86,9 +95,9 @@ const tone = computed(() => retentionTone(props.item.state.retention))
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex h-11 items-center gap-2 rounded-md border border-hairline bg-canvas px-4 text-ui font-medium text-primary-accent transition hover:border-hairline-hover active:bg-surface-2 sm:h-9"
-            :aria-label="`Abrir ${item.suggested_problem.problem_name} en LeetCode`"
+            :aria-label="openProblemLabel(item.suggested_problem.problem_name, platform)"
           >
-            Abrir en LeetCode
+            {{ openText }}
             <i class="bi bi-box-arrow-up-right text-xs" aria-hidden="true" />
           </a>
           <BaseButton variant="ghost" size="sm" @click="$emit('skip')">Saltar</BaseButton>

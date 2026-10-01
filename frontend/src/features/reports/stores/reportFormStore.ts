@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
+import * as problemService from '@/features/problems/services/problemService'
 import * as reportService from '@/features/reports/services/reportService'
 import type {
-  ProblemFilters,
   ProblemOption,
+  ProblemPickerFilters,
   ReportFeedback,
   ReportFeedbackMeta,
   ReportPayload,
@@ -20,16 +21,23 @@ export const useReportFormStore = defineStore('reportForm', {
     problems: [] as ProblemOption[],
     problemsMeta: null as PaginationMeta | null,
     problemsStatus: 'idle' as Status,
-    problemFilters: { problem_name: '', difficulty: '', pattern: '', page: 1 } as ProblemFilters,
+    problemFilters: {
+      problem_name: '',
+      difficulty: '',
+      pattern: '',
+      page: 1,
+    } as ProblemPickerFilters,
     saving: false,
     fieldErrors: {} as ValidationErrors,
     error: '',
     /** The FSRS service was down: nothing was saved and the same form can be sent again. */
     serviceUnavailable: false,
     feedback: null as ReportFeedback | null,
+    /** The catalog problem the page was opened with (`?problem=`), already chosen in step 01. */
+    presetProblem: null as ProblemOption | null,
   }),
   actions: {
-    async searchProblems(partial: Partial<ProblemFilters> = {}) {
+    async searchProblems(partial: Partial<ProblemPickerFilters> = {}) {
       const resetPage = partial.page === undefined
       this.problemFilters = {
         ...this.problemFilters,
@@ -38,7 +46,7 @@ export const useReportFormStore = defineStore('reportForm', {
       }
       this.problemsStatus = 'loading'
       try {
-        const { data } = await reportService.listProblems({
+        const { data } = await problemService.list({
           problem_name: this.problemFilters.problem_name || undefined,
           difficulty: this.problemFilters.difficulty || undefined,
           pattern: this.problemFilters.pattern || undefined,
@@ -49,6 +57,22 @@ export const useReportFormStore = defineStore('reportForm', {
         this.problemsStatus = 'ok'
       } catch {
         this.problemsStatus = 'error'
+      }
+    },
+
+    /**
+     * Loads the catalog problem the form should start with. A problem that no longer exists just
+     * leaves the picker as usual.
+     */
+    async loadPresetProblem(problem: string) {
+      this.presetProblem = null
+      if (!problem) return
+
+      try {
+        const { data } = await problemService.show(problem)
+        this.presetProblem = data.data ?? null
+      } catch {
+        this.presetProblem = null
       }
     },
 

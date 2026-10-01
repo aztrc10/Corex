@@ -2,6 +2,7 @@
 import BaseTable from '@/shared/components/data/BaseTable.vue'
 import type { TableColumn } from '@/shared/components/data/types'
 import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
+import ProblemSourceBadge from '@/shared/components/ui/ProblemSourceBadge.vue'
 import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
 import { formatDayMonth, formatTime, parseApiDate } from '@/shared/utils/date'
@@ -47,6 +48,7 @@ function time(iso: string): string {
           :difficulty="row.problem.difficulty"
           shape="pill"
         />
+        <ProblemSourceBadge :source="row.problem.source" />
       </div>
     </template>
     <template #cell-pattern="{ row }">

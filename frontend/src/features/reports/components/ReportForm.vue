@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseInput from '@/shared/components/ui/BaseInput.vue'
 import BaseRadioCards from '@/shared/components/ui/BaseRadioCards.vue'
+import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
 import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
 import TierChip from '@/shared/components/ui/TierChip.vue'
-import type { RadioCardOption } from '@/shared/components/ui/types'
+import type { RadioCardOption, SelectOption } from '@/shared/components/ui/types'
 import { formatDayMonthTime } from '@/shared/utils/date'
 import { clock, plural } from '@/shared/utils/format'
 import { DIFFICULTY_LABEL, RESULT_LABEL } from '@/shared/utils/memory'
+import { useProblemLookupStore } from '@/features/problems/stores/problemLookupStore'
+import OutsideProblemFields from '@/features/reports/components/OutsideProblemFields.vue'
 import ProblemPicker from '@/features/reports/components/ProblemPicker.vue'
 import { useReportFormStore } from '@/features/reports/stores/reportFormStore'
 import { useReportsStore } from '@/features/reports/stores/reportsStore'
-import type { ProblemOption } from '@/features/reports/types/reports'
+import type { ProblemOption, ReportPayload } from '@/features/reports/types/reports'
 import { digitsOnly, durationError, toReviewDuration } from '@/features/reports/utils/duration'
 import type { PatternSummary, ReportResult } from 'types/memory'
 
@@ -27,13 +30,19 @@ const props = withDefaults(
      * and the guided review both do. It settles step 02 outright instead of asking again.
      */
     lockedPattern?: PatternSummary | null
+    /**
+     * A judge link to report outside the catalog; the form opens in that mode with the link filled
+     * in and looked up. Set by the problem catalog's link lookup.
+     */
+    presetUrl?: string
   }>(),
-  { suggestedProblem: null, lockedPattern: null },
+  { suggestedProblem: null, lockedPattern: null, presetUrl: '' },
 )
 
 const emit = defineEmits<{ cancel: [] }>()
 
 const form = useReportFormStore()
+const lookup = useProblemLookupStore()
 const reports = useReportsStore()
 
 const RESULT_OPTIONS: RadioCardOption[] = [
@@ -71,25 +80,95 @@ const seconds = ref('')
 // The attempt is stamped by the API when it arrives; this only tells the user which day it counts for.
 const now = new Date()
 
+/**
+ * A settled pattern the problem does not belong to is let go, so step 02 comes back and asks: the
+ * attempt must never count under a pattern other than the one on screen.
+ */
 function selectProblem(next: ProblemOption) {
+  const locked = pattern.value
+  if (locked && !next.patterns.some((option) => option.id === locked.id)) pattern.value = null
+
   problem.value = next
   patternId.value = patternFor(next)
 }
 
 /**
- * Which pattern a freshly picked problem counts under. A settled pattern answers it outright — the
- * catalogue was narrowed by that pattern, so the problem carries it — and failing that, a problem
- * belonging to a single pattern needs no choice either.
+ * Which pattern a freshly picked problem counts under. A settled pattern answers it outright —
+ * `selectProblem` only keeps one the problem belongs to — and failing that, a problem belonging to
+ * a single pattern needs no choice either.
  */
 function patternFor(next: ProblemOption): number | null {
-  const locked = pattern.value
-  if (locked && next.patterns.some((option) => option.id === locked.id)) return locked.id
+  if (pattern.value) return pattern.value.id
 
   return next.patterns.length === 1 ? next.patterns[0]!.id : null
 }
 
 /** True while the suggestion given by the caller is in place; cleared by "Elegir otro problema". */
 const suggested = ref(false)
+
+/**
+ * The problem is not in the catalog: step 01 asks for its judge link and/or its name instead, and
+ * step 02 offers every pattern, since there are no catalog links to narrow them.
+ */
+const outside = ref(false)
+const outsideUrl = ref('')
+/** Only what the user typed; the name a recognized link gives is a placeholder, never sent. */
+const outsideTitle = ref('')
+const outsidePatternId = ref<number | null>(null)
+const LOOKUP_DELAY_MS = 400
+let lookupTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Stops the pending lookup and forgets the last answer, which lives in the store. */
+function forgetLookup() {
+  clearTimeout(lookupTimer)
+  lookup.clear()
+}
+
+// An answer left over from an earlier form must never show, or count, for this one.
+function goOutside() {
+  outside.value = true
+  suggested.value = false
+  problem.value = null
+  patternId.value = null
+  forgetLookup()
+}
+
+function backToCatalog() {
+  outside.value = false
+  outsideUrl.value = ''
+  outsideTitle.value = ''
+  forgetLookup()
+}
+
+/** The pasted link is a catalog problem: report it as one, with its catalog patterns. */
+function useCatalogProblem(next: ProblemOption) {
+  backToCatalog()
+  selectProblem(next)
+  suggested.value = true
+}
+
+// Waits for the user to stop typing before asking what the link is. The answer for the previous
+// link is dropped right away, so it never enables the button for, or gets sent as, the new one.
+watch(outsideUrl, (url) => {
+  forgetLookup()
+  if (!url.trim()) return
+
+  lookupTimer = setTimeout(() => lookup.run(url), LOOKUP_DELAY_MS)
+})
+
+onBeforeUnmount(forgetLookup)
+
+// Opening with a link starts outside the catalog with that link.
+watch(
+  () => props.presetUrl,
+  (url) => {
+    if (!url) return
+
+    goOutside()
+    outsideUrl.value = url
+  },
+  { immediate: true },
+)
 
 // Seeding only: the pages issue their own first search, so this must stay free of side effects.
 watch(
@@ -104,8 +183,7 @@ watch(
   (next) => {
     if (!next) return
 
-    problem.value = next
-    patternId.value = patternFor(next)
+    selectProblem(next)
     suggested.value = true
   },
   { immediate: true },
@@ -153,8 +231,39 @@ const patternOptions = computed<RadioCardOption[]>(
     })) ?? [],
 )
 
-const selectedPattern = computed(
-  () => problem.value?.patterns.find((pattern) => pattern.id === patternId.value) ?? null,
+/** Every pattern, by tier, for a problem outside the catalog. */
+const allPatternOptions = computed<SelectOption[]>(() =>
+  reports.patternOptions.map((option) => ({
+    value: option.id,
+    label: `T${option.tier} · ${option.pattern_name}`,
+  })),
+)
+
+const selectedPattern = computed(() => {
+  if (outside.value) {
+    return (
+      pattern.value ??
+      reports.patternOptions.find((option) => option.id === outsidePatternId.value) ??
+      null
+    )
+  }
+
+  return problem.value?.patterns.find((option) => option.id === patternId.value) ?? null
+})
+
+/**
+ * Outside the catalog a link must be recognized before it counts; without a link, the name is
+ * the problem.
+ */
+const outsideProblemReady = computed(() =>
+  outsideUrl.value.trim() ? lookup.status === 'ok' : outsideTitle.value.trim() !== '',
+)
+
+/** The name the summary shows for the attempt, wherever the problem comes from. */
+const problemName = computed(() =>
+  outside.value
+    ? outsideTitle.value.trim() || lookup.result?.suggested_name || null
+    : (problem.value?.problem_name ?? null),
 )
 
 const durationProblem = computed(() => durationError(seconds.value))
@@ -165,7 +274,7 @@ const reviewDuration = computed(() =>
 
 const canSubmit = computed(
   () =>
-    problem.value !== null &&
+    (outside.value ? outsideProblemReady.value : problem.value !== null) &&
     selectedPattern.value !== null &&
     result.value !== null &&
     !durationProblem.value,
@@ -174,6 +283,8 @@ const canSubmit = computed(
 /** What to do about the first validation error, by the field the API attached it to. */
 const errorHint = computed<Record<string, string>>(() => ({
   problem_id: 'Revisa el problema elegido en el paso 01.',
+  problem_url: 'Revisa el link del paso 01.',
+  problem_title: 'Revisa el nombre del problema del paso 01.',
   pattern_id: `Elige uno de los patrones del paso ${steps.value.pattern ?? '02'}.`,
   result: `Marca cómo te fue en el paso ${steps.value.result}.`,
   review_duration: `Revisa la duración del paso ${steps.value.duration}.`,
@@ -195,12 +306,27 @@ function fieldError(field: string): string {
   return form.fieldErrors[field]?.[0] ?? ''
 }
 
+/**
+ * A catalog problem goes by id; one outside it by the link the API rebuilt (never the one typed)
+ * and/or the name the user wrote.
+ */
+function problemFields(): Pick<ReportPayload, 'problem_id' | 'problem_url' | 'problem_title'> {
+  if (!outside.value) return { problem_id: problem.value?.id }
+
+  const title = outsideTitle.value.trim()
+
+  return {
+    ...(lookup.result ? { problem_url: lookup.result.url } : {}),
+    ...(title ? { problem_title: title } : {}),
+  }
+}
+
 function submit() {
-  if (!problem.value || !selectedPattern.value || !result.value || durationProblem.value) return
+  if (!canSubmit.value || !selectedPattern.value || !result.value) return
 
   form.submit(
     {
-      problem_id: problem.value.id,
+      ...problemFields(),
       pattern_id: selectedPattern.value.id,
       result: result.value,
       review_duration: reviewDuration.value,
@@ -234,8 +360,23 @@ function submit() {
         </BaseButton>
       </section>
 
+      <OutsideProblemFields
+        v-if="outside"
+        :url="outsideUrl"
+        :title="outsideTitle"
+        :lookup="lookup.result"
+        :lookup-status="lookup.status"
+        :lookup-error="lookup.error"
+        :url-error="fieldError('problem_url')"
+        :title-error="fieldError('problem_title')"
+        @update:url="outsideUrl = $event"
+        @update:title="outsideTitle = $event"
+        @catalog="backToCatalog"
+        @use-catalog-problem="useCatalogProblem"
+      />
+
       <section
-        v-if="suggested && problem"
+        v-else-if="suggested && problem"
         class="rounded-lg border border-hairline bg-surface px-4 py-4"
         aria-labelledby="problem-step"
       >
@@ -274,6 +415,7 @@ function submit() {
         :error="fieldError('problem_id')"
         @select="selectProblem"
         @search="form.searchProblems($event)"
+        @outside="goOutside"
       />
 
       <section
@@ -288,12 +430,24 @@ function submit() {
             }}</span>
             ¿Bajo qué patrón lo practicaste?
           </h2>
-          <span v-if="problem" class="text-xs text-on-surface-variant">
+          <span v-if="problem && !outside" class="text-xs text-on-surface-variant">
             Este problema tiene {{ problem.patterns.length }}
             {{ plural(problem.patterns.length, 'patrón', 'patrones') }}
           </span>
         </div>
-        <p v-if="!problem" class="mt-3 text-xs text-on-surface-variant">
+        <div v-if="outside" class="mt-3 sm:max-w-sm">
+          <BaseSelect
+            id="report-outside-pattern"
+            label="Patrón"
+            placeholder="Elige el patrón"
+            hint="La técnica con la que lo resolviste; es la que se agenda para repaso."
+            :options="allPatternOptions"
+            :model-value="outsidePatternId ?? ''"
+            :error="fieldError('pattern_id')"
+            @update:model-value="outsidePatternId = Number($event) || null"
+          />
+        </div>
+        <p v-else-if="!problem" class="mt-3 text-xs text-on-surface-variant">
           Primero elige un problema.
         </p>
         <BaseRadioCards
@@ -453,12 +607,14 @@ function submit() {
       <section class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4">
         <h2 class="field-label">Tu intento</h2>
         <p class="text-sm leading-snug font-semibold">
-          {{ problem?.problem_name ?? 'Sin problema elegido' }}
+          {{ problemName ?? 'Sin problema elegido' }}
         </p>
         <dl class="flex flex-col gap-2 text-xs">
           <div class="flex justify-between gap-3">
             <dt class="text-on-surface-variant">Dificultad</dt>
-            <dd>{{ problem?.difficulty ? DIFFICULTY_LABEL[problem.difficulty] : '—' }}</dd>
+            <dd>
+              {{ !outside && problem?.difficulty ? DIFFICULTY_LABEL[problem.difficulty] : '—' }}
+            </dd>
           </div>
           <div class="flex justify-between gap-3">
             <dt class="text-on-surface-variant">Patrón</dt>

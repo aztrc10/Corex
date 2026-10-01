@@ -8,7 +8,9 @@ vi.mock('@/features/reports/services/reportService', () => ({
   list: vi.fn<AnyMockFn>(),
   show: vi.fn<AnyMockFn>(),
   create: vi.fn<AnyMockFn>(),
-  listProblems: vi.fn<AnyMockFn>(),
+}))
+
+vi.mock('@/features/problems/services/problemService', () => ({
   listPatterns: vi.fn<AnyMockFn>(),
 }))
 

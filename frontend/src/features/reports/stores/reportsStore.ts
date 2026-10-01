@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
+import * as problemService from '@/features/problems/services/problemService'
 import * as reportService from '@/features/reports/services/reportService'
 import type { ReportListParams } from '@/features/reports/services/reportService'
 import type { ReportFilters, ReportItem } from '@/features/reports/types/reports'
@@ -89,12 +90,12 @@ export const useReportsStore = defineStore('reports', {
       return this.setFilters({ from: '', to: '', pattern_id: '', result: '' })
     },
 
-    /** Patterns for the filter selects, fetched once (first page: the API pages at 20). */
+    /** Every pattern, for the filter selects and the outside-problem form; fetched once. */
     async loadPatternOptions() {
       if (this.patternOptions.length > 0) return
 
       try {
-        const { data } = await reportService.listPatterns()
+        const { data } = await problemService.listPatterns()
         this.patternOptions = data.data ?? []
       } catch {
         // A failed filter must not break the page it lives on.
