@@ -95,7 +95,9 @@ and not a custom heuristic.
 ## The core loop
 
 1. **Report** — the user reports an attempt on a specific problem with a result
-   (`failed | hinted | solved | easy_solved`).
+   (`failed | hinted | solved | easy_solved`). The problem may be outside the catalog: a LeetCode,
+   Codeforces, AtCoder or CSES link, or just a name. Once enough users report the same outside
+   problem, it becomes a candidate the admin can add to the catalog.
 2. **Retention update** — the result maps to an FSRS rating; the memory state of the problem's pattern
    is recomputed for that user (stability, difficulty, retrievability, `next_review_due`).
 3. **Roadmap** — a review queue prioritized by which pattern is closest to being forgotten
@@ -227,6 +229,15 @@ cd backend && php artisan queue:work
   Payloads are encrypted with `APP_KEY`, so rotating the key strands the pending ones.
 - If the queue cannot store a request, `forgot-password` and `verification-notification` answer a
   neutral `503 service-unavailable` for every address.
+
+### Problems outside the catalog
+
+A report can name a problem that is not in the catalog. A link from LeetCode, Codeforces, AtCoder or
+CSES is reduced to the judge's own id (`codeforces:1850A`); Corex stores only that and rebuilds the
+link itself, so a pasted URL is never shown back. When `COREX_CANDIDATE_MIN_REPORTERS` distinct users
+(verified and active; 3 by default) report the same one, it shows up in *Admin › Candidatos* with
+how many practised it under each pattern. Approving it creates the catalog problem and moves those
+reports to it; rejecting it keeps them as history.
 
 **PostgreSQL tests.** Lock and concurrency tests live in `backend/tests/Postgres` and are skipped
 unless `DB_TEST_PGSQL_DATABASE` names a disposable database (they rebuild its schema on every test):
