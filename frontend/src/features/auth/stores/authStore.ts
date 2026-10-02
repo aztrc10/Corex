@@ -6,7 +6,7 @@ import {
   sessionNoticeStorage,
 } from '@/shared/services/storage';
 import { resetUserStores } from '@/shared/services/storeRegistry';
-import { extractApiError, isSessionRejected } from '@/shared/utils/http';
+import { extractApiError, isSessionRejected, normalizeApiError } from '@/shared/utils/http';
 import * as authService from '@/features/auth/services/authService';
 import type {
   LoginPayload,
@@ -17,11 +17,16 @@ import type {
   VerifyEmailParams,
 } from '@/features/auth/services/authService';
 
+// Used when a login 429 arrives without `retry_after`; matches the API's own default.
+const DEFAULT_RETRY_SECONDS = 60;
+
 interface AuthState {
   user: User | null;
   token: string | null;
   loading: boolean;
   error: string;
+  /** When a rate-limited login may be retried (epoch ms; 0 = no wait). Kept here so leaving the form keeps the wait. */
+  loginRetryAt: number;
   accessNotice: string;
   mailLoading: boolean;
   mailError: string;
@@ -35,6 +40,7 @@ export const useAuthStore = defineStore('auth', {
     token: authTokenStorage.get(),
     loading: false,
     error: '',
+    loginRetryAt: 0,
     accessNotice: '',
     mailLoading: false,
     mailError: '',
@@ -98,6 +104,10 @@ export const useAuthStore = defineStore('auth', {
         this.setSession(data.meta?.token as string, data.data as User);
         return data;
       } catch (error) {
+        const { status, retryAfter } = normalizeApiError(error);
+        if (status === 429) {
+          this.loginRetryAt = Date.now() + (retryAfter ?? DEFAULT_RETRY_SECONDS) * 1000;
+        }
         this.error = extractApiError(error, 'No se pudo iniciar sesión.');
         throw error; // re-thrown so the form can render per-field errors
       } finally {

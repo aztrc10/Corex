@@ -7,6 +7,8 @@ type NormalizedApiError = {
   detail: string
   fields: ValidationErrors
   requestId: string | null
+  /** Seconds a 429 asks to wait before retrying (`retry_after`). */
+  retryAfter: number | null
 }
 
 // Minimal shape of an axios-style error, enough to normalise API failures.
@@ -23,6 +25,7 @@ interface ApiErrorLike {
       detail?: string
       request_id?: string
       errors?: ValidationErrors
+      retry_after?: number
     }
   }
 }
@@ -57,6 +60,7 @@ export function normalizeApiError(
     detail: data.detail || data.message || firstFieldError(fields) || err.message || fallback,
     fields,
     requestId,
+    retryAfter: typeof data.retry_after === 'number' ? data.retry_after : null,
   }
 }
 

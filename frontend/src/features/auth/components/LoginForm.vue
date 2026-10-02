@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/features/auth/stores/authStore';
+import { useCountdown } from '@/features/auth/composables/useCountdown';
 import { homeRouteFor } from '@/app/router/guards';
-import { extractValidationErrors, normalizeApiError } from '@/shared/utils/http';
+import { normalizeApiError } from '@/shared/utils/http';
 import { safeInternalRedirect } from '@/shared/utils/redirect';
 import BaseInput from '@/shared/components/ui/BaseInput.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
@@ -16,6 +17,7 @@ import SocialAuthButtons from '@/features/auth/components/SocialAuthButtons.vue'
 const route = useRoute();
 const router = useRouter();
 const store = useAuthStore();
+const { label: retryLabel, ready: canSubmit, until: lockUntil } = useCountdown();
 
 const form = reactive({ email: '', password: '', remember: false });
 const fieldErrors = ref<Record<string, string[]>>({});
@@ -28,6 +30,18 @@ onMounted(() => {
   notice.value = store.takeSessionNotice();
 });
 
+// The store keeps the wait, so coming back from another screen resumes it.
+watch(
+  () => store.loginRetryAt,
+  (retryAt) => lockUntil(retryAt),
+  { immediate: true },
+);
+
+// The rate-limit alert goes stale once the wait is over.
+watch(canSubmit, (ready) => {
+  if (ready) store.clearError();
+});
+
 function clearFieldError(field: string) {
   delete fieldErrors.value[field];
   store.clearError();
@@ -38,7 +52,7 @@ function clearFieldError(field: string) {
 }
 
 async function submit() {
-  if (store.loading) return;
+  if (store.loading || !canSubmit.value) return;
   fieldErrors.value = {};
   notice.value = '';
   resendNotice.value = '';
@@ -56,8 +70,9 @@ async function submit() {
 
     await router.push(destination);
   } catch (error) {
-    fieldErrors.value = extractValidationErrors(error);
-    unverified.value = Boolean(normalizeApiError(error).type?.endsWith('/email-not-verified'));
+    const failure = normalizeApiError(error);
+    fieldErrors.value = failure.fields;
+    unverified.value = Boolean(failure.type?.endsWith('/email-not-verified'));
   }
 }
 
@@ -153,8 +168,14 @@ async function resendVerification() {
             :disabled="store.loading"
           />
         </div>
-        <BaseButton type="submit" size="lg" icon="bi-arrow-right" block :loading="store.loading"
-          >Entrar</BaseButton
+        <BaseButton
+          type="submit"
+          size="lg"
+          :icon="canSubmit ? 'bi-arrow-right' : ''"
+          block
+          :loading="store.loading"
+          :disabled="!canSubmit"
+          >{{ canSubmit ? 'Entrar' : `Reintenta en ${retryLabel}` }}</BaseButton
         >
       </form>
       <SocialAuthButtons mode="login" :disabled="store.loading" @notice="notice = $event" />

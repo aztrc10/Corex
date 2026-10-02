@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
-import { useResendCountdown } from '@/features/auth/composables/useResendCountdown'
+import { useCountdown } from '@/features/auth/composables/useCountdown'
 import { webmailUrl } from '@/features/auth/utils/webmail'
 import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
 import AuthActionLink from '@/features/auth/components/AuthActionLink.vue'
@@ -13,9 +13,11 @@ import AuthStatusView from '@/features/auth/components/AuthStatusView.vue'
 /** `reset` follows a forgot-password request; `verify` follows a registration. */
 const props = defineProps<{ kind: 'reset' | 'verify' }>()
 
+const RESEND_WAIT_SECONDS = 45
+
 const router = useRouter()
 const store = useAuthStore()
-const { label: countdownLabel, canResend, restart: restartCountdown } = useResendCountdown()
+const { label: countdownLabel, ready: canResend, start: startCountdown } = useCountdown()
 
 // The form hands the address over in history state, so it never lands in the URL or the logs.
 const sent = router.options.history.state as { email?: unknown; message?: unknown }
@@ -36,7 +38,7 @@ onMounted(() => {
     return
   }
   store.clearError()
-  restartCountdown()
+  startCountdown(RESEND_WAIT_SECONDS)
 })
 
 async function resend() {
@@ -47,7 +49,7 @@ async function resend() {
       props.kind === 'reset'
         ? await store.forgotPassword(email)
         : await store.resendVerification(email)
-    restartCountdown()
+    startCountdown(RESEND_WAIT_SECONDS)
   } catch {
     // The store owns the request error; the server's rate limit stays authoritative.
   }

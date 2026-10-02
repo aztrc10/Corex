@@ -13,6 +13,7 @@ import { useAuthStore } from '@/features/auth/stores/authStore';
 vi.mock('@/features/auth/services/authService');
 enableAutoUnmount(afterEach);
 afterEach(() => document.body.replaceChildren());
+afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
   localStorage.clear();
@@ -183,6 +184,63 @@ describe('LoginForm', () => {
     expect(wrapper.text()).not.toContain('Reenviar correo de confirmación');
     expect(wrapper.text()).not.toContain('Confirma tu correo.');
     expect(authService.resendVerification).not.toHaveBeenCalled();
+  });
+
+  function rejectAsRateLimited(retryAfter: number) {
+    vi.mocked(authService.login).mockRejectedValue({
+      response: {
+        status: 429,
+        data: {
+          type: 'https://corex.app/problems/rate-limit-exceeded',
+          detail: 'Hiciste demasiadas solicitudes. Intenta de nuevo en unos segundos.',
+          retry_after: retryAfter,
+        },
+      },
+    });
+  }
+
+  it('locks the submit button for the seconds a 429 asks and unlocks it afterwards', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    rejectAsRateLimited(3);
+    const { wrapper } = await mountAt(LoginForm, '/auth/login');
+    await wrapper.get('input[name="email"]').setValue('learner@example.test');
+    await wrapper.get('input[name="password"]').setValue('secret');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    const submit = wrapper.get<HTMLButtonElement>('button[type="submit"]');
+
+    expect(submit.element.disabled).toBe(true);
+    expect(submit.text()).toBe('Reintenta en 0:03');
+    await wrapper.get('form').trigger('submit');
+    expect(authService.login).toHaveBeenCalledOnce();
+
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+
+    expect(submit.element.disabled).toBe(false);
+    expect(submit.text()).toBe('Entrar');
+    expect(wrapper.text()).not.toContain('Hiciste demasiadas solicitudes.');
+  });
+
+  it('keeps the remaining wait when the form is left and opened again', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    rejectAsRateLimited(3);
+    const first = await mountAt(LoginForm, '/auth/login');
+    await first.wrapper.get('form').trigger('submit');
+    await flushPromises();
+    first.wrapper.unmount();
+    vi.advanceTimersByTime(1000);
+
+    const { wrapper } = await mountAt(LoginForm, '/auth/login');
+    const submit = wrapper.get<HTMLButtonElement>('button[type="submit"]');
+
+    expect(submit.element.disabled).toBe(true);
+    expect(submit.text()).toBe('Reintenta en 0:02');
+
+    vi.advanceTimersByTime(2000);
+    await flushPromises();
+
+    expect(submit.element.disabled).toBe(false);
   });
 });
 
