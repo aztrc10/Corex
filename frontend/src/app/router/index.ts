@@ -25,37 +25,39 @@ const routes = [
   },
   {
     // `authPanel` puts the brand panel beside the screen; screens without it are single-column.
+    // Email links (verify, reset) are not `guestOnly`: they must work in a browser with a session open.
     path: '/auth',
     component: AuthLayout,
-    meta: { guestOnly: true },
     children: [
       {
         path: 'login',
         name: 'login',
-        meta: { authPanel: 'login' },
+        meta: { guestOnly: true, authPanel: 'login' },
         component: () => import('@/features/auth/pages/LoginPage.vue'),
       },
       {
         path: 'register',
         name: 'register',
-        meta: { authPanel: 'register' },
+        meta: { guestOnly: true, authPanel: 'register' },
         component: () => import('@/features/auth/pages/RegisterPage.vue'),
       },
       {
         path: 'register/sent',
         name: 'register-sent',
+        meta: { guestOnly: true },
         props: { kind: 'verify' },
         component: () => import('@/features/auth/pages/CheckEmailPage.vue'),
       },
       {
         path: 'forgot-password',
         name: 'forgot-password',
-        meta: { authPanel: 'recovery' },
+        meta: { guestOnly: true, authPanel: 'recovery' },
         component: () => import('@/features/auth/pages/ForgotPasswordPage.vue'),
       },
       {
         path: 'forgot-password/sent',
         name: 'forgot-password-sent',
+        meta: { guestOnly: true },
         props: { kind: 'reset' },
         component: () => import('@/features/auth/pages/CheckEmailPage.vue'),
       },

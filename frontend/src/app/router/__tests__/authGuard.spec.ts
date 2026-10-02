@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { RouteLocationNormalized } from 'vue-router'
 
+import router from '@/app/router'
 import { authGuard } from '@/app/router/guards'
 import { authTokenStorage } from '@/shared/services/storage'
 import { useAuthStore } from '@/features/auth/stores/authStore'
@@ -111,5 +112,28 @@ describe('authGuard (role separation)', () => {
     signIn('user')
     expect(authGuard(route({ guestOnly: true }, '/auth/login'))).toEqual({ name: 'dashboard' })
     expect(useAuthStore().accessNotice).toBe('')
+  })
+})
+
+describe('authGuard on the real auth routes', () => {
+  const resolve = (path: string) => router.resolve(path) as RouteLocationNormalized
+
+  it('lets a signed-in browser open the emailed verification and reset links', () => {
+    signIn('admin')
+    expect(authGuard(resolve('/auth/verify-email?id=3&hash=abc&expires=1&signature=def'))).toBe(true)
+    expect(authGuard(resolve('/auth/reset-password?token=abc&email=a%40b.co'))).toBe(true)
+  })
+
+  it('still sends a signed-in browser away from every guest screen', () => {
+    signIn('user')
+    for (const path of [
+      '/auth/login',
+      '/auth/register',
+      '/auth/register/sent',
+      '/auth/forgot-password',
+      '/auth/forgot-password/sent',
+    ]) {
+      expect(authGuard(resolve(path))).toEqual({ name: 'dashboard' })
+    }
   })
 })
