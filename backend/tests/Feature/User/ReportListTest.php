@@ -69,6 +69,19 @@ it('filters reports by date range and result', function (): void {
         ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.result', 'solved');
 });
 
+it('filters reports by calendar day in the display timezone', function (): void {
+    config(['app.display_timezone' => 'America/Mexico_City']);
+
+    // 20:00 on Oct 1 in Mexico City is already Oct 2 in UTC.
+    makeReport($this->user, $this->pattern, $this->problem, 'solved', '2026-10-02 02:00:00');
+
+    $this->actingAs($this->user)->getJson('/api/user/reports?from=2026-10-01&to=2026-10-01')
+        ->assertOk()->assertJsonCount(1, 'data');
+
+    $this->actingAs($this->user)->getJson('/api/user/reports?from=2026-10-02&to=2026-10-02')
+        ->assertOk()->assertJsonCount(0, 'data');
+});
+
 it('enriches each report with the user current pattern state', function (): void {
     makeReport($this->user, $this->pattern, $this->problem, 'solved');
     PatternState::factory()->create([

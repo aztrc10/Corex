@@ -9,6 +9,7 @@ use App\Http\Resources\PatternStateResource;
 use App\Http\Resources\ReportResource;
 use App\Models\Report;
 use App\Services\Review\RecordReview;
+use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
@@ -28,8 +29,8 @@ class ReportController extends Controller
         title: 'Listar mis reports',
         description: 'Historial de intentos del usuario autenticado, con filtros por fecha, patrón y resultado, ordenable y paginado.'
     )]
-    #[QueryParameter('from', 'Fecha inicial (inclusive) sobre created_at; admite fechas o fecha y hora.', required: false, example: '2026-09-01')]
-    #[QueryParameter('to', 'Fecha final (inclusive) sobre created_at; admite fechas o fecha y hora.', required: false, example: '2026-09-30')]
+    #[QueryParameter('from', 'Día inicial (inclusive) sobre created_at, en la zona horaria de la app; una fecha y hora cuenta por su día.', required: false, example: '2026-09-01')]
+    #[QueryParameter('to', 'Día final (inclusive) sobre created_at, en la zona horaria de la app; una fecha y hora cuenta por su día.', required: false, example: '2026-09-30')]
     #[QueryParameter('order', 'Orden por creación: latest (default) u oldest.', required: false, example: 'latest')]
     #[QueryParameter('pattern_id', 'Filtra por patrón.', required: false, example: 1)]
     #[QueryParameter('result', 'Filtra por resultado.', required: false, example: 'solved')]
@@ -57,12 +58,13 @@ class ReportController extends Controller
         $user = $request->user();
         $filters = $request->validated();
         $order = ($filters['order'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
+        $timezone = (string) config('app.display_timezone');
 
         $reports = Report::query()
             ->whereBelongsTo($user)
             ->with(['problem', 'externalProblem', 'pattern', 'currentPatternState' => fn ($query) => $query->whereBelongsTo($user)])
-            ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
-            ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
+            ->when($filters['from'] ?? null, fn ($query, $from) => $query->where('created_at', '>=', $this->localDayStart($from, $timezone)->utc()))
+            ->when($filters['to'] ?? null, fn ($query, $to) => $query->where('created_at', '<', $this->localDayStart($to, $timezone)->addDay()->utc()))
             ->when($filters['pattern_id'] ?? null, fn ($query, $patternId) => $query->where('pattern_id', $patternId))
             ->when($filters['result'] ?? null, fn ($query, $result) => $query->where('result', $result))
             ->orderBy('created_at', $order)
@@ -229,5 +231,10 @@ class ReportController extends Controller
             ])
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    private function localDayStart(string $date, string $timezone): CarbonImmutable
+    {
+        return CarbonImmutable::parse($date, $timezone)->timezone($timezone)->startOfDay();
     }
 }
