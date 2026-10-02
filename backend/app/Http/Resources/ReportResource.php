@@ -16,7 +16,6 @@ class ReportResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            /** @var int */
             'id' => $this->id,
             'result' => $this->result,
             'review_duration' => $this->review_duration,
@@ -36,11 +35,9 @@ class ReportResource extends JsonResource
                 'source' => $this->problem ? 'catalog' : ($this->external_problem_id ? 'external' : 'custom'),
             ]),
             'pattern' => $this->whenLoaded('pattern', fn () => [
-                /** @var int */
                 'id' => $this->pattern->id,
                 'pattern_name' => $this->pattern->name,
                 'slug' => $this->pattern->slug,
-                /** @var int */
                 'tier' => $this->pattern->tier,
             ]),
             'pattern_state' => $this->when(
