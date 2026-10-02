@@ -49,6 +49,15 @@ it('sends a usable reset link to the SPA and answers identically for unknown ema
     expect(Hash::check('brand-new-pass', $user->fresh()->password))->toBeTrue();
 });
 
+it('sends the reset link whatever the casing of the email', function (): void {
+    Notification::fake();
+    $user = User::factory()->create(['email' => 'known@example.com']);
+
+    $this->postJson('/api/auth/forgot-password', ['email' => 'Known@Example.com'])->assertOk();
+
+    Notification::assertSentTo($user, ResetPasswordNotification::class);
+});
+
 it('resets the password, signs out every session and confirms the email', function (): void {
     $user = User::factory()->unverified()->create(['email' => 'reset@example.com', 'password' => 'old-password']);
     $user->createToken('laptop');

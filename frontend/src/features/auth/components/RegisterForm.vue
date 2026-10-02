@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/features/auth/stores/authStore';
+import { normalizeEmail } from '@/features/auth/utils/email';
 import { extractValidationErrors } from '@/shared/utils/http';
 import BaseInput from '@/shared/components/ui/BaseInput.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
@@ -107,6 +108,7 @@ async function submit() {
           maxlength="150"
           required
           @update:model-value="clearFieldError('email')"
+          @blur="form.email = normalizeEmail(form.email)"
         />
         <BaseInput
           id="register-password"

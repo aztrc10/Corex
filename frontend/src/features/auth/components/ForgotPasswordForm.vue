@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/stores/authStore'
+import { normalizeEmail } from '@/features/auth/utils/email'
 import { extractValidationErrors } from '@/shared/utils/http'
 import BaseInput from '@/shared/components/ui/BaseInput.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
@@ -52,6 +53,7 @@ async function requestLink() {
         :error="fieldErrors.email?.[0]"
         required
         @update:model-value="fieldErrors = {}"
+        @blur="email = normalizeEmail(email)"
       />
       <BaseButton
         type="submit"

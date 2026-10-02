@@ -94,6 +94,27 @@ it('logs in with valid credentials', function (): void {
         ->assertJsonPath('data.email', 'user@example.com');
 });
 
+it('stores the email lowercased and signs in whatever its casing', function (): void {
+    Notification::fake();
+
+    $this->postJson('/api/auth/register', [
+        'name' => 'Mixed Case',
+        'username' => 'mixedcase',
+        'email' => 'Mixed.Case@Example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ])->assertStatus(202);
+
+    $user = User::where('username', 'mixedcase')->firstOrFail();
+    expect($user->email)->toBe('mixed.case@example.com');
+
+    $user->markEmailAsVerified();
+
+    $this->postJson('/api/auth/login', ['email' => 'MIXED.case@example.COM', 'password' => 'password123'])
+        ->assertOk()
+        ->assertJsonPath('data.email', 'mixed.case@example.com');
+});
+
 it('updates last_login_at on successful login', function (): void {
     $user = User::factory()->create([
         'email' => 'user@example.com',

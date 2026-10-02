@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { useCountdown } from '@/features/auth/composables/useCountdown';
+import { normalizeEmail } from '@/features/auth/utils/email';
 import { homeRouteFor } from '@/app/router/guards';
 import { normalizeApiError } from '@/shared/utils/http';
 import { safeInternalRedirect } from '@/shared/utils/redirect';
@@ -138,6 +139,7 @@ async function resendVerification() {
             :error="fieldErrors.email?.[0]"
             required
             @update:model-value="clearFieldError('email')"
+            @blur="form.email = normalizeEmail(form.email)"
           />
           <BaseInput
             id="login-password"
