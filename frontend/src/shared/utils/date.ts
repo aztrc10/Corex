@@ -3,6 +3,8 @@
  * the browser's time zone. `timeZone` is only passed explicitly by tests.
  */
 
+import { plural } from '@/shared/utils/format'
+
 const MINUTE_MS = 60_000
 const HOUR_MS = 3_600_000
 const DAY_MS = 86_400_000
@@ -85,6 +87,11 @@ export function formatDayMonth(date: Date, timeZone?: string): string {
   return `${day} ${MONTHS[month - 1]}`
 }
 
+/** "2 sep 2026" */
+export function formatDayMonthYear(date: Date, timeZone?: string): string {
+  return `${formatDayMonth(date, timeZone)} ${localParts(date, timeZone).year}`
+}
+
 /** "22:05" */
 export function formatTime(date: Date, timeZone?: string): string {
   const { hour, minute } = localParts(date, timeZone)
@@ -153,4 +160,18 @@ export function formatAgo(date: Date, now: Date, timeZone?: string): string {
   if (days === 1) return 'ayer'
 
   return `hace ${days} días`
+}
+
+/** "hace un momento", "hace 5 min" or "hace 2 horas" within a day, then `formatAgo`. */
+export function formatTimeAgo(date: Date, now: Date, timeZone?: string): string {
+  const elapsed = now.getTime() - date.getTime()
+  if (elapsed < MINUTE_MS) return 'hace un momento'
+  if (elapsed < HOUR_MS) return `hace ${Math.floor(elapsed / MINUTE_MS)} min`
+  if (elapsed < DAY_MS) {
+    const hours = Math.floor(elapsed / HOUR_MS)
+
+    return `hace ${hours} ${plural(hours, 'hora', 'horas')}`
+  }
+
+  return formatAgo(date, now, timeZone)
 }

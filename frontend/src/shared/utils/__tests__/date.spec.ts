@@ -5,10 +5,12 @@ import {
   formatAgo,
   formatDayMonth,
   formatDayMonthTime,
+  formatDayMonthYear,
   formatDueDate,
   formatMonthYear,
   formatRelativeDue,
   formatTime,
+  formatTimeAgo,
   formatWeekdayDayMonth,
   parseApiDate,
 } from '@/shared/utils/date'
@@ -42,6 +44,7 @@ describe('formatters', () => {
     expect(formatDayMonth(lastReview, TZ)).toBe('14 sep')
     expect(formatTime(lastReview, TZ)).toBe('22:00')
     expect(formatDayMonthTime(lastReview, TZ)).toBe('14 sep · 22:00')
+    expect(formatDayMonthYear(lastReview, TZ)).toBe('14 sep 2026')
   })
 
   it('counts calendar days in local dates, not 24-hour blocks', () => {
@@ -98,6 +101,21 @@ describe('formatAgo', () => {
     expect(formatAgo(at('2026-09-16T08:00:00Z'), now, TZ)).toBe('hoy')
     expect(formatAgo(at('2026-09-15T16:00:00Z'), now, TZ)).toBe('ayer')
     expect(formatAgo(at('2026-09-08T16:00:00Z'), now, TZ)).toBe('hace 8 días')
+  })
+})
+
+describe('formatTimeAgo', () => {
+  const now = at('2026-09-16T16:00:00Z')
+
+  it('counts minutes and hours within the last day', () => {
+    expect(formatTimeAgo(at('2026-09-16T15:59:30Z'), now, TZ)).toBe('hace un momento')
+    expect(formatTimeAgo(at('2026-09-16T15:55:00Z'), now, TZ)).toBe('hace 5 min')
+    expect(formatTimeAgo(at('2026-09-16T15:00:00Z'), now, TZ)).toBe('hace 1 hora')
+    expect(formatTimeAgo(at('2026-09-16T13:30:00Z'), now, TZ)).toBe('hace 2 horas')
+  })
+
+  it('counts calendar days once a full day has passed', () => {
+    expect(formatTimeAgo(at('2026-09-15T15:00:00Z'), now, TZ)).toBe('ayer')
   })
 })
 
