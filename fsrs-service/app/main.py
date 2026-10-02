@@ -5,6 +5,8 @@ Routes:
     POST /review   - apply a review, return the pattern's new memory state
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import Depends, FastAPI, Request
@@ -20,7 +22,16 @@ try:
 except PackageNotFoundError:  # pragma: no cover - only if the package is missing
     FSRS_VERSION = "unknown"
 
-app = FastAPI(title="Corex FSRS Service", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # Read the settings at boot, not on the first review: a missing secret must stop the service
+    # from starting instead of letting /health say "ok" while every /review fails.
+    get_settings()
+    yield
+
+
+app = FastAPI(title="Corex FSRS Service", version="1.0.0", lifespan=lifespan)
 
 
 @app.exception_handler(ValueError)
