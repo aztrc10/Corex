@@ -7,7 +7,7 @@ use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
 use Illuminate\Support\Facades\Mail;
 
-it('delivers the auth email with its subject, recipient and HTML and text content', function (Closure $notification, string $subject, string $button, string $content, string $path): void {
+it('delivers the auth email with its subject, recipient, inline logo and Spanish HTML and text content', function (Closure $notification, string $subject, string $button, string $content, string $path): void {
     $this->freezeTime();
     config([
         'mail.default' => 'array',
@@ -24,7 +24,13 @@ it('delivers the auth email with its subject, recipient and HTML and text conten
         ->and($email->getTo())->toHaveCount(1)
         ->and($email->getTo()[0]->getAddress())->toBe('alvaro+practice@example.com');
     expect($email->getHtmlBody())->toContain('¡Hola, Álvaro!', $button, $content, 'href="https://corex.example'.$path)
-        ->and($email->getTextBody())->toContain('¡Hola, Álvaro!', $button, $content, 'https://corex.example'.$path);
+        ->toContain('href="https://corex.example/"', 'src="cid:corex-logo"', '¿El botón no funciona? Copia y pega este enlace en tu navegador:')
+        ->not->toContain('Regards')->not->toContain('trouble clicking')->not->toContain('All rights reserved')
+        ->and($email->getTextBody())->toContain('¡Hola, Álvaro!', $button, $content, 'https://corex.example'.$path)
+        ->not->toContain('Regards')->not->toContain('All rights reserved');
+    $logo = collect($email->getAttachments())->sole();
+    expect($logo->getName())->toBe('corex-logo')
+        ->and($logo->getDisposition())->toBe('inline');
 })->with([
     'verify email' => [
         fn () => new VerifyEmailNotification,

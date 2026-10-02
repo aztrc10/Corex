@@ -1,22 +1,19 @@
-<x-mail::message>
-# ¡Hola, {{ $name }}!
+<x-mail::message preheader="Si no fuiste tú, restablece tu contraseña de inmediato." :action-url="$url">
+# Tu contraseña cambió
+
+¡Hola, {{ $name }}!
 
 La contraseña de tu cuenta se cambió y cerramos tus otras sesiones abiertas.
 
-<x-mail::button :url="$url">
+<x-mail::panel>
+**¿No fuiste tú?** Restablece tu contraseña de inmediato.
+</x-mail::panel>
+
+<x-mail::button :url="$url" align="left">
 Restablecer contraseña
 </x-mail::button>
 
-Si no fuiste tú, restablece tu contraseña de inmediato.
-
-@lang('Regards,')<br>
-{{ config('app.name') }}
-
-<x-slot:subcopy>
-@lang(
-    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\n".
-    'into your web browser:',
-    ['actionText' => 'Restablecer contraseña']
-) <span class="break-all">[{{ $url }}]({{ $url }})</span>
-</x-slot:subcopy>
+<x-mail::note>
+Si fuiste tú, no necesitas hacer nada.
+</x-mail::note>
 </x-mail::message>

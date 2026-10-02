@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Messages\CorexMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,7 +42,7 @@ class PasswordChangedNotification extends Notification implements ShouldBeEncryp
     {
         $frontend = rtrim((string) config('app.frontend_url'), '/');
 
-        return (new MailMessage)
+        return (new CorexMailMessage)
             ->subject('Tu contraseña de Corex cambió')
             ->markdown('mail.auth.password-changed', [
                 'name' => $notifiable->name,

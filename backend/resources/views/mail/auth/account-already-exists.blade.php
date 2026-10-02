@@ -1,22 +1,15 @@
-<x-mail::message>
-# ¡Hola, {{ $name }}!
+<x-mail::message preheader="Alguien intentó registrarse con tu correo, pero ya tienes una cuenta." :action-url="$url">
+# Ya tienes una cuenta
+
+¡Hola, {{ $name }}!
 
 Alguien intentó crear una cuenta de Corex con tu correo, pero ya tienes una.
 
-<x-mail::button :url="$url">
+<x-mail::button :url="$url" align="left">
 Iniciar sesión
 </x-mail::button>
 
+<x-mail::note>
 Si olvidaste tu contraseña, puedes restablecerla desde la pantalla de inicio de sesión. Si no fuiste tú, ignora este correo.
-
-@lang('Regards,')<br>
-{{ config('app.name') }}
-
-<x-slot:subcopy>
-@lang(
-    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\n".
-    'into your web browser:',
-    ['actionText' => 'Iniciar sesión']
-) <span class="break-all">[{{ $url }}]({{ $url }})</span>
-</x-slot:subcopy>
+</x-mail::note>
 </x-mail::message>

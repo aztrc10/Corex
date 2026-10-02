@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Messages\CorexMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,7 +42,7 @@ class AccountAlreadyExistsNotification extends Notification implements ShouldBeE
     {
         $frontend = rtrim((string) config('app.frontend_url'), '/');
 
-        return (new MailMessage)
+        return (new CorexMailMessage)
             ->subject('Ya tienes una cuenta en Corex')
             ->markdown('mail.auth.account-already-exists', [
                 'name' => $notifiable->name,

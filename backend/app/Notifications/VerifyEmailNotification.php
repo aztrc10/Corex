@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Messages\CorexMailMessage;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -32,7 +33,7 @@ class VerifyEmailNotification extends VerifyEmail implements ShouldBeEncrypted, 
 
     public function toMail(mixed $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return (new CorexMailMessage)
             ->subject('Confirma tu correo en Corex')
             ->markdown('mail.auth.verify-email', [
                 'name' => $notifiable->name,
