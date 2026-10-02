@@ -273,6 +273,14 @@ describe('RegisterForm', () => {
     expect(useAuthStore().isAuthenticated).toBe(false);
   });
 
+  it('shows the email lowercased once the field is left', async () => {
+    const { wrapper } = await mountAt(RegisterForm, '/auth/register');
+    const email = wrapper.get<HTMLInputElement>('input[name="email"]');
+    await email.setValue(' Learner@Example.TEST ');
+    await email.trigger('blur');
+    expect(email.element.value).toBe('learner@example.test');
+  });
+
   it('associates field errors with inputs and lets the user reveal a password', async () => {
     vi.mocked(authService.register).mockRejectedValue({
       response: {
