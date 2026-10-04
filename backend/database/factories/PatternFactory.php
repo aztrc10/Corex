@@ -18,7 +18,7 @@ class PatternFactory extends Factory
         return [
             'name' => Str::title($name),
             'slug' => Str::slug($name).'-'.fake()->unique()->numberBetween(1, 100000),
-            'tier' => fake()->numberBetween(1, 3),
+            'tier' => fake()->numberBetween(1, 4),
             'description' => fake()->optional()->sentence(),
             'sort_order' => 0,
         ];

@@ -12,7 +12,7 @@ import { segment } from '@/shared/utils/path'
 
 export interface PatternListParams {
   pattern_name?: string
-  tier?: 1 | 2 | 3
+  tier?: 1 | 2 | 3 | 4
   review?: PatternReviewFilter
   order?: PatternOrder
   page?: number

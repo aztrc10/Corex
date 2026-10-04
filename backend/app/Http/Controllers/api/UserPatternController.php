@@ -30,7 +30,7 @@ class UserPatternController extends Controller
         description: 'Patrones con sus problemas recomendados y el estado FSRS del usuario (con su retención actual y su fuerza). Se puede filtrar por nombre, tier y situación de repaso, y ordenar por próximo repaso. `meta.summary` resume todo el catálogo del usuario y no depende de los filtros.'
     )]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
-    #[QueryParameter('tier', 'Filtra por tier (1, 2 o 3).', required: false, example: 1)]
+    #[QueryParameter('tier', 'Filtra por tier (1, 2, 3 o 4).', required: false, example: 1)]
     #[QueryParameter('review', 'Filtra por repaso: `overdue` (vencidos), `week` (vencen en los próximos 7 días) o `unpracticed` (sin practicar).', required: false, example: 'overdue')]
     #[QueryParameter('order', 'Orden: `catalog` (tier y orden del catálogo, por defecto) o `next_review` (próximo repaso primero; los no practicados al final).', required: false, example: 'next_review')]
     #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]

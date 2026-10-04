@@ -9,7 +9,7 @@ defineProps<{ filters: PatternFilters; hasFilters: boolean }>()
 
 const emit = defineEmits<{ update: [partial: Partial<PatternFilters>]; clear: [] }>()
 
-const TIER_OPTIONS: SelectOption[] = [1, 2, 3].map((tier) => ({
+const TIER_OPTIONS: SelectOption[] = [1, 2, 3, 4].map((tier) => ({
   value: tier,
   label: `Tier ${tier}`,
 }))
@@ -27,7 +27,7 @@ const ORDER_OPTIONS: SelectOption[] = [
 
 function setTier(value: string) {
   const tier = Number(value)
-  emit('update', { tier: tier === 1 || tier === 2 || tier === 3 ? tier : '' })
+  emit('update', { tier: tier === 1 || tier === 2 || tier === 3 || tier === 4 ? tier : '' })
 }
 
 function setReview(value: string) {

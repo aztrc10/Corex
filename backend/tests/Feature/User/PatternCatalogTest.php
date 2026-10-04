@@ -39,12 +39,12 @@ it('lists patterns with their recommended problems and the user state', function
 
 it('filters the pattern list by tier', function (): void {
     Pattern::factory()->tier(1)->create();
-    Pattern::factory()->tier(2)->create();
+    Pattern::factory()->tier(4)->create();
 
-    $this->actingAs($this->user)->getJson('/api/user/patterns?tier=2')
+    $this->actingAs($this->user)->getJson('/api/user/patterns?tier=4')
         ->assertOk()
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.tier', 2);
+        ->assertJsonPath('data.0.tier', 4);
 });
 
 /*

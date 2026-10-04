@@ -29,7 +29,7 @@ class UpdatePatternRequest extends FormRequest
                 'sometimes', 'required', 'string', 'max:100',
                 Rule::unique(Pattern::class, 'name')->ignore($this->route('pattern')),
             ],
-            'tier' => ['sometimes', 'required', 'integer', 'between:1,3'],
+            'tier' => ['sometimes', 'required', 'integer', 'between:1,4'],
             'description' => ['sometimes', 'nullable', 'string'],
             'sort_order' => ['sometimes', 'nullable', 'integer', 'min:0'],
         ];
@@ -62,7 +62,7 @@ class UpdatePatternRequest extends FormRequest
         return [
             'pattern_name.unique' => 'Ya existe un patrón con ese nombre.',
             'pattern_name.max' => 'El nombre no puede superar los 100 caracteres.',
-            'tier.between' => 'El tier debe ser 1, 2 o 3.',
+            'tier.between' => 'El tier debe ser 1, 2, 3 o 4.',
         ];
     }
 }

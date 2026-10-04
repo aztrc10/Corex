@@ -1,6 +1,6 @@
 import type { ProblemPlatform } from 'types/memory'
 
-export type Tier = 1 | 2 | 3
+export type Tier = 1 | 2 | 3 | 4
 export type Difficulty = 'easy' | 'medium' | 'hard'
 
 export interface Pattern {
@@ -81,6 +81,7 @@ export const TIER_OPTIONS: { value: Tier; label: string }[] = [
   { value: 1, label: 'Tier 1' },
   { value: 2, label: 'Tier 2' },
   { value: 3, label: 'Tier 3' },
+  { value: 4, label: 'Tier 4' },
 ]
 
 /** Compact variant for the segmented control inside the pattern form. */
@@ -88,6 +89,7 @@ export const TIER_SEGMENTS: { value: Tier; label: string }[] = [
   { value: 1, label: '1' },
   { value: 2, label: '2' },
   { value: 3, label: '3' },
+  { value: 4, label: '4' },
 ]
 
 export const DIFFICULTY_OPTIONS: { value: Difficulty; label: string }[] = [

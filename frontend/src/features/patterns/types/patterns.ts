@@ -90,7 +90,7 @@ export type PatternAttempt = {
 
 export type PatternFilters = {
   pattern_name: string
-  tier: 1 | 2 | 3 | ''
+  tier: 1 | 2 | 3 | 4 | ''
   review: PatternReviewFilter | ''
   order: PatternOrder
   page: number

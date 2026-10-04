@@ -98,6 +98,7 @@ describe('subLabel', () => {
 describe('tierNote', () => {
   it('names the known tiers and stays quiet about the rest', () => {
     expect(tierNote(1)).toBe('Fundamentos')
+    expect(tierNote(4)).toBe('Competitivo')
     expect(tierNote(9)).toBe('')
   })
 })

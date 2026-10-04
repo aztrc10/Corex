@@ -26,7 +26,7 @@ class AdminPatternController extends Controller
 {
     #[Endpoint(title: 'Listar patrones', description: 'Listado paginado de patrones, con filtros opcionales.')]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
-    #[QueryParameter('tier', 'Filtra por tier (1, 2 o 3).', required: false, example: 1)]
+    #[QueryParameter('tier', 'Filtra por tier (1, 2, 3 o 4).', required: false, example: 1)]
     #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[QueryParameter('per_page', 'Patrones por página (1 a 100, 20 por defecto).', required: false, type: 'int', example: 20)]
     #[ScrambleResponse(
@@ -68,7 +68,7 @@ class AdminPatternController extends Controller
 
     #[Endpoint(title: 'Crear patrón', description: 'Crea un patrón; el slug se deriva del nombre.')]
     #[BodyParameter('pattern_name', 'Nombre del patrón (único).', required: true, example: 'Union Find')]
-    #[BodyParameter('tier', 'Tier del patrón (1, 2 o 3).', required: true, example: 3)]
+    #[BodyParameter('tier', 'Tier del patrón (1, 2, 3 o 4).', required: true, example: 3)]
     #[BodyParameter('description', 'Descripción del patrón.', required: false, example: 'Componentes conectados dinámicos.')]
     #[BodyParameter('sort_order', 'Orden dentro del tier.', required: false, example: 1)]
     #[ScrambleResponse(
@@ -168,7 +168,7 @@ class AdminPatternController extends Controller
     )]
     #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 5)]
     #[BodyParameter('pattern_name', 'Nuevo nombre.', required: false, example: 'Binary Search II')]
-    #[BodyParameter('tier', 'Nuevo tier (1-3).', required: false, example: 1)]
+    #[BodyParameter('tier', 'Nuevo tier (1-4).', required: false, example: 1)]
     #[BodyParameter('description', 'Nueva descripción.', required: false)]
     #[BodyParameter('sort_order', 'Nuevo orden.', required: false, example: 4)]
     #[ScrambleResponse(
@@ -215,7 +215,7 @@ class AdminPatternController extends Controller
             'title' => 'Los datos enviados no son válidos',
             'status' => 422,
             'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
-            'errors' => ['tier' => ['El tier debe ser 1, 2 o 3.']],
+            'errors' => ['tier' => ['El tier debe ser 1, 2, 3 o 4.']],
         ], 'Error de validación')]
     )]
     public function update(UpdatePatternRequest $request, Pattern $pattern): JsonResponse

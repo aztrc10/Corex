@@ -22,7 +22,7 @@ export type OverviewPattern = {
   id: number
   pattern_name: string
   slug: string
-  tier: 1 | 2 | 3
+  tier: 1 | 2 | 3 | 4
   description: string | null
   sort_order: number | null
   created_at: string

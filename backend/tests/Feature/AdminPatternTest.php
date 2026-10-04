@@ -122,8 +122,14 @@ it('validates pattern creation', function (): void {
     $this->actingAs($admin)->postJson('/api/admin/patterns', ['pattern_name' => 'Greedy', 'tier' => 2])
         ->assertStatus(422)->assertJsonValidationErrors(['pattern_name']);
 
-    $this->actingAs($admin)->postJson('/api/admin/patterns', ['pattern_name' => 'X', 'tier' => 9])
+    $this->actingAs($admin)->postJson('/api/admin/patterns', ['pattern_name' => 'X', 'tier' => 5])
         ->assertStatus(422)->assertJsonValidationErrors(['tier']);
+});
+
+it('creates a competitive pattern in tier 4', function (): void {
+    $this->actingAs($this->admin)->postJson('/api/admin/patterns', ['pattern_name' => 'Digit DP', 'tier' => 4])
+        ->assertCreated()
+        ->assertJsonPath('data.tier', 4);
 });
 
 it('rejects a different name that collides on the derived slug', function (): void {

@@ -21,7 +21,7 @@ class AdminPatternRequest extends FormRequest
     {
         return [
             'pattern_name' => ['nullable', 'string', 'max:100'],
-            'tier' => ['nullable', 'integer', 'between:1,3'],
+            'tier' => ['nullable', 'integer', 'between:1,4'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
         ];
     }
@@ -33,7 +33,7 @@ class AdminPatternRequest extends FormRequest
     {
         return [
             'pattern_name.max' => 'El nombre no puede superar los 100 caracteres.',
-            'tier.between' => 'El tier debe ser 1, 2 o 3.',
+            'tier.between' => 'El tier debe ser 1, 2, 3 o 4.',
             'per_page.integer' => 'El tamaño de página debe ser un número entre 1 y 100.',
             'per_page.between' => 'El tamaño de página debe ser un número entre 1 y 100.',
         ];
