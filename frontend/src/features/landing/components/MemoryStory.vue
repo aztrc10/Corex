@@ -18,7 +18,7 @@ const first = memoryChapters[0]!;
     data-memory
   >
     <div class="landing-section-heading">
-      <span class="landing-eyebrow">01 / EL MÉTODO</span
+      <span class="landing-eyebrow">02 / EL MÉTODO</span
       ><span class="landing-mono">LA MEMORIA NO ES ESTÁTICA</span>
     </div>
     <div class="landing-memory-layout">
@@ -44,7 +44,11 @@ const first = memoryChapters[0]!;
             <p class="landing-eyebrow" data-chapter-fade>{{ chapter.eyebrow }}</p>
             <h2 data-chapter-title><LandingHeadingLines :text="chapter.title" /></h2>
             <p class="landing-body" data-chapter-fade>{{ chapter.description }}</p>
-            <div class="landing-chart-card landing-chapter-visual" aria-hidden="true" data-chapter-visual>
+            <div
+              class="landing-chart-card landing-chapter-visual"
+              aria-hidden="true"
+              data-chapter-visual
+            >
               <div class="landing-chart-head">
                 <span class="field-label">{{ chapter.chartLabel }}</span
                 ><BaseBadge size="xs">{{ chapter.chartBadge }}</BaseBadge>
@@ -71,7 +75,9 @@ const first = memoryChapters[0]!;
               ><span class="landing-metric-unit" data-readout-unit>%</span></span
             >
           </div>
-          <BaseBadge size="xs"><span data-readout-badge>{{ first.chartBadge }}</span></BaseBadge>
+          <BaseBadge size="xs"
+            ><span data-readout-badge>{{ first.chartBadge }}</span></BaseBadge
+          >
         </div>
         <div class="landing-memory-canvas">
           <RetentionDiagram curves="all" />

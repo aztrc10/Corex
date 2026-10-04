@@ -31,7 +31,7 @@ function seek(index: number) {
   <section id="como-funciona" class="landing-workflow" aria-labelledby="workflow-title">
     <div class="landing-workflow-intro">
       <div class="landing-section-heading">
-        <span class="landing-eyebrow">02 / TU PRÁCTICA, CONECTADA</span
+        <span class="landing-eyebrow">01 / CÓMO FUNCIONA</span
         ><span class="landing-mono">DE UN INTENTO AL SIGUIENTE</span>
       </div>
       <div class="landing-workflow-heading">
@@ -39,7 +39,8 @@ function seek(index: number) {
           <LandingHeadingLines :text="workflowTitle" :accent-from="1" />
         </h2>
         <p class="landing-body" data-fade-up>
-          No necesitas cambiar cómo resuelves.<br />Solo cómo vuelves a lo aprendido.
+          Un patrón es una estrategia que se repite en muchos problemas, como Two Pointers o Binary
+          Search.
         </p>
       </div>
     </div>

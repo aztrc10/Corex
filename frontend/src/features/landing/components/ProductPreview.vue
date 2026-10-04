@@ -23,6 +23,13 @@ const outcomes: ReportResult[] = ['failed', 'hinted', 'solved', 'easy_solved'];
     </figcaption>
 
     <div v-if="view === 'panel'" class="landing-preview-body landing-panel">
+      <div class="landing-preview-row landing-panel-next">
+        <i class="bi bi-calendar2-check landing-accent-text" aria-hidden="true" />
+        <span class="landing-preview-row-text"
+          ><span>Próximo repaso</span><strong>{{ heroPanel.nextReview }} · Mañana</strong></span
+        >
+        <i class="bi bi-arrow-right" aria-hidden="true" />
+      </div>
       <div class="landing-well landing-panel-average">
         <div class="landing-panel-figure">
           <span class="field-label">Retención media</span>
@@ -50,16 +57,16 @@ const outcomes: ReportResult[] = ['failed', 'hinted', 'solved', 'easy_solved'];
           :class="{ 'landing-desktop-only': 'desktopOnly' in pattern }"
         >
           <span>{{ pattern.name }}</span>
-          <RetentionBar :retention="pattern.retention" tone="telemetry" :animate="false" data-meter />
-          <span class="landing-meter-value tabular">{{ Math.round(pattern.retention * 100) }}%</span>
+          <RetentionBar
+            :retention="pattern.retention"
+            tone="telemetry"
+            :animate="false"
+            data-meter
+          />
+          <span class="landing-meter-value tabular"
+            >{{ Math.round(pattern.retention * 100) }}%</span
+          >
         </div>
-      </div>
-      <div class="landing-preview-row landing-panel-next">
-        <i class="bi bi-calendar2-check landing-accent-text" aria-hidden="true" />
-        <span class="landing-preview-row-text"
-          ><strong>{{ heroPanel.nextReview }}</strong><span>Próximo repaso programado</span></span
-        >
-        <i class="bi bi-arrow-right" aria-hidden="true" />
       </div>
     </div>
 
@@ -121,7 +128,8 @@ const outcomes: ReportResult[] = ['failed', 'hinted', 'solved', 'easy_solved'];
           <span
             class="landing-roadmap-node"
             :class="{ 'landing-roadmap-node--open': !item.practiced }"
-          /><strong>{{ item.name }}</strong><span>{{ item.status }}</span>
+          /><strong>{{ item.name }}</strong
+          ><span>{{ item.status }}</span>
         </li>
       </ul>
       <p class="landing-preview-foot landing-mono landing-desktop-only">

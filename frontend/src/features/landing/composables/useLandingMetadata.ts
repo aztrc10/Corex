@@ -7,7 +7,7 @@ export function useLandingMetadata() {
   let created = false;
   onMounted(() => {
     previousTitle = document.title;
-    document.title = 'Corex — Entrena tu memoria, no solo tu código';
+    document.title = 'Corex — La guía de tu conocimiento en algoritmos';
     description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     previousDescription = description?.getAttribute('content') ?? null;
     if (!description) {
@@ -17,7 +17,7 @@ export function useLandingMetadata() {
       created = true;
     }
     description.content =
-      'Practica algoritmos, registra tu resultado y repasa cada patrón cuando tu memoria lo necesita. Corex organiza tus repasos con FSRS.';
+      'Registra cómo te fue en cada problema y consulta qué patrones dominas, cuáles se te olvidan y cuándo repasarlos.';
   });
   onBeforeUnmount(() => {
     document.title = previousTitle;

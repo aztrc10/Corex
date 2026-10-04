@@ -14,11 +14,7 @@ onBeforeUnmount(() => clearTimeout(refresh));
 </script>
 
 <template>
-  <section
-    id="preguntas"
-    class="landing-questions"
-    aria-labelledby="questions-title"
-  >
+  <section id="preguntas" class="landing-questions" aria-labelledby="questions-title">
     <div class="landing-questions-heading">
       <p class="landing-eyebrow">03 / PREGUNTAS</p>
       <h2 id="questions-title" data-reveal><LandingHeadingLines :text="questionsTitle" /></h2>
@@ -27,6 +23,7 @@ onBeforeUnmount(() => clearTimeout(refresh));
       <details
         v-for="(item, index) in questions"
         :key="item.question"
+        :id="item.id"
         name="landing-questions"
         :open="index === 0"
         @toggle="remeasure"

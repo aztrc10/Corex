@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+import { ScrollTrigger } from '@/features/landing/utils/motion';
 
 // `settled` resolves once the page has its final height (fonts loaded, pinned sections in place),
 // so restoring a position or a deep link lands where the visitor expects.
@@ -30,6 +31,10 @@ export function useLandingScroll(root: Ref<HTMLElement | null>, settled: Promise
   }
 
   function visitTarget(target: HTMLElement) {
+    if (target instanceof HTMLDetailsElement && !target.open) {
+      target.open = true;
+      ScrollTrigger.refresh();
+    }
     scrollTo(target);
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });

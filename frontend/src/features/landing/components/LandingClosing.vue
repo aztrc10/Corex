@@ -16,7 +16,6 @@ const { isAuthenticated } = useLandingAccess();
   >
     <div class="landing-closing-orbit" aria-hidden="true" data-orbit><OrbitalScene /></div>
     <div class="landing-closing-content">
-      <p class="landing-eyebrow">NO EMPIECES DE CERO. EMPIEZA DESDE TI.</p>
       <h2 id="closing-title" data-closing-title>
         <template v-for="(word, index) in closingWords" :key="index"
           ><span :class="{ 'landing-accent-text': word.accent }" data-word>{{ word.text }}</span

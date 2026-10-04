@@ -63,7 +63,9 @@ describe('workflow steps', () => {
       return overflow && this.classList.contains('landing-steps') ? 1200 : 0;
     });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390);
-    HTMLElement.prototype.scrollTo = vi.fn<(options?: ScrollToOptions) => void>() as HTMLElement['scrollTo'];
+    HTMLElement.prototype.scrollTo = vi.fn<
+      (options?: ScrollToOptions) => void
+    >() as HTMLElement['scrollTo'];
     HTMLElement.prototype.scrollIntoView = vi.fn<HTMLElement['scrollIntoView']>();
   });
 
@@ -81,7 +83,9 @@ describe('workflow steps', () => {
     ]);
     expect(dots[0]!.attributes('aria-current')).toBe('step');
     await dots[2]!.trigger('click');
-    expect(track.element.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+    expect(track.element.scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: 'smooth' }),
+    );
   });
 
   it('marks no step as current when every step is visible', async () => {
@@ -112,12 +116,14 @@ describe('questions', () => {
   it('opens the first answer and keeps the accordion exclusive', () => {
     const wrapper = mount(LandingQuestions);
     const details = wrapper.findAll('details');
-    expect(details).toHaveLength(4);
+    expect(details).toHaveLength(6);
     expect(details.map((item) => item.attributes('name'))).toEqual(
-      Array(4).fill('landing-questions'),
+      Array(6).fill('landing-questions'),
     );
     expect(details.map((item) => item.attributes('open') !== undefined)).toEqual([
       true,
+      false,
+      false,
       false,
       false,
       false,

@@ -12,17 +12,17 @@ import { heroTitle } from '@/features/landing/data/content';
     <div class="landing-hero-glow" aria-hidden="true" data-hero-glow />
     <div class="landing-hero-content" data-hero-content>
       <p class="landing-eyebrow" data-hero-fade>
-        <span class="landing-dot landing-dot--pulse" />LA PRÁCTICA EVOLUCIONA
+        <span class="landing-dot landing-dot--pulse" />LA GUÍA DE TU CONOCIMIENTO
       </p>
       <h1 id="landing-title"><LandingHeadingLines :text="heroTitle" :accent-from="2" /></h1>
       <p class="landing-hero-description" data-hero-fade>
-        Practica algoritmos, registra tu resultado y repasa cada patrón cuando tu memoria lo
-        necesita.
+        Registra cómo te fue en cada problema que resuelves. Corex sigue tu memoria por patrón y te dice cuándo
+        repasar.
       </p>
       <div class="landing-hero-actions" data-hero-fade>
         <LandingAction data-magnetic />
-        <a href="#el-metodo" class="landing-text-link"
-          >Descubre cómo <i class="bi bi-arrow-down" aria-hidden="true"
+        <a href="#como-funciona" class="landing-text-link"
+          >Ver cómo funciona <i class="bi bi-arrow-down" aria-hidden="true"
         /></a>
       </div>
     </div>
@@ -30,13 +30,6 @@ import { heroTitle } from '@/features/landing/data/content';
       <div class="landing-hero-card" data-hero-card>
         <div class="landing-tilt" data-tilt><ProductPreview view="panel" /></div>
       </div>
-    </div>
-    <div class="landing-hero-bottom" data-hero-bottom>
-      <span class="landing-mono">MENOS OLVIDAR. MÁS CONECTAR.</span>
-      <a href="#el-metodo" class="landing-scroll-cue landing-mono"
-        >EXPLORA EL MÉTODO <i class="bi bi-arrow-down" aria-hidden="true"
-      /></a>
-      <span class="landing-mono">01 — 05</span>
     </div>
   </section>
 </template>

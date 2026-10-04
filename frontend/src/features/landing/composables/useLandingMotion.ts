@@ -97,7 +97,6 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
     const meters = qa('[data-hero] [data-meter] > span');
     const field = q('[data-hero] [data-field]');
     const content = q('[data-hero-content]');
-    const bottom = q('[data-hero-bottom]');
     const glow = q('[data-hero-glow]');
     const fill = (timeline: gsap.core.Timeline, at: number) => {
       if (chart)
@@ -157,7 +156,6 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
       0,
     );
     if (content) timeline.to(content, { y: -160, scale: 0.94, opacity: 0, duration: 0.5 }, 0);
-    if (bottom) timeline.to(bottom, { opacity: 0, duration: 0.15 }, 0);
     if (field) timeline.to(field, { opacity: 0.3, duration: 0.8 }, 0);
     if (glow) timeline.to(glow, { opacity: 0.6, scale: 1.25, duration: 1 }, 0);
     fill(timeline, 0.6);
@@ -501,8 +499,8 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
         buildEntrance(scene);
         entered = true;
         buildHero(scene);
-        buildMethod(scene);
         workflow = buildWorkflow(scene);
+        buildMethod(scene);
         buildReveals(scene);
         buildClosing(scene);
         const releaseNav = buildNav(scene);

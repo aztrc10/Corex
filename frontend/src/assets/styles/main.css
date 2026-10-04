@@ -781,18 +781,6 @@ body {
 .landing-hero .landing-tilt {
   box-shadow: var(--landing-shadow-panel);
 }
-.landing-hero-bottom {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 32px;
-  color: var(--color-on-surface-variant);
-}
-.landing-scroll-cue {
-  display: none;
-}
 
 /* Product previews (hero panel and workflow cards) */
 .landing-preview {
@@ -1161,71 +1149,6 @@ body {
   gap: 6px;
 }
 
-/* FSRS, en pocas palabras */
-.landing-fsrs {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  padding: 88px var(--landing-padding);
-  border-top: 1px solid var(--landing-line);
-}
-.landing-fsrs-heading,
-.landing-fsrs-detail {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-}
-.landing-fsrs h2 {
-  margin: 0;
-  font-size: clamp(36px, 10.5vw, 48px);
-  font-weight: 500;
-  letter-spacing: -0.06em;
-  line-height: 1.02;
-}
-/* Hairline dividers: the 1px gaps show the list's own background. */
-.landing-fsrs-concepts {
-  display: grid;
-  gap: 1px;
-  align-self: stretch;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid var(--landing-line);
-  border-radius: 12px;
-  background: var(--landing-line);
-}
-.landing-fsrs-concept {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  background: var(--landing-card);
-}
-.landing-fsrs-concept dt {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.landing-fsrs-concept dt .landing-mono {
-  font-weight: 600;
-}
-.landing-fsrs-concept dd {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--color-on-surface-variant);
-}
-.landing-fsrs-rule {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: var(--text-ui);
-}
-
 /* Cómo funciona */
 .landing-workflow {
   border-top: 1px solid var(--landing-line);
@@ -1574,7 +1497,7 @@ body {
     letter-spacing: -0.07em;
   }
   .landing-hero-description {
-    max-width: 400px;
+    max-width: 440px;
     margin-top: 24px;
     line-height: 1.7;
   }
@@ -1590,18 +1513,6 @@ body {
     margin: 64px auto 0;
     perspective: 1600px;
     text-align: start;
-  }
-  .landing-hero-bottom {
-    align-self: stretch;
-    gap: 16px;
-    margin-top: 48px;
-  }
-  .landing-scroll-cue {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    color: var(--color-on-surface-variant);
   }
 
   .landing-preview-top {
@@ -1716,23 +1627,6 @@ body {
   }
   .landing-chapter h2 {
     font-size: clamp(30px, 4.6vw, 72px);
-  }
-
-  .landing-fsrs {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    align-items: start;
-    gap: clamp(32px, 6vw, 96px);
-    padding: 120px var(--landing-padding);
-  }
-  .landing-fsrs h2 {
-    font-size: clamp(36px, 4vw, 60px);
-  }
-  .landing-fsrs-concepts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .landing-fsrs-concept {
-    padding: 24px;
   }
 
   .landing-workflow-intro {
@@ -1887,11 +1781,6 @@ body {
       width: min(1000px, 92vw);
       transform-style: preserve-3d;
       will-change: transform;
-    }
-    & .landing-hero-bottom {
-      position: absolute;
-      inset: auto var(--landing-padding) 24px;
-      margin: 0;
     }
 
     & .landing-memory {
@@ -2093,4 +1982,19 @@ body {
   .landing .landing-action:active {
     scale: none;
   }
+}
+
+/* Keep the next action ahead of demo metrics. */
+.landing-panel-next {
+  background: var(--landing-well);
+}
+.landing-panel-next .landing-preview-row-text strong {
+  font-size: 20px;
+  line-height: 1.35;
+}
+.landing-panel-average .landing-metric {
+  font-size: 28px;
+}
+.landing-question-list details {
+  scroll-margin-top: 96px;
 }

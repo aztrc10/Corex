@@ -14,7 +14,7 @@ const { isAuthenticated } = useLandingAccess();
     <nav class="landing-nav-links" aria-label="Secciones de la landing">
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#el-metodo">El método</a>
-      <a href="#fsrs">Qué es FSRS</a>
+      <a href="#preguntas">Preguntas</a>
     </nav>
     <div class="landing-nav-actions">
       <ThemeToggle class="landing-desktop-only" />
