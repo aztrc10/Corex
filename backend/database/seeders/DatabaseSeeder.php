@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             PatternSeeder::class,
+            PatternPrerequisiteSeeder::class,
             ProblemSeeder::class,
         ]);
 

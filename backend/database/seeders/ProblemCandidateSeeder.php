@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * Local demo data for the candidate inbox: reports on problems outside the catalog that exercise every
- * counting rule. With the default threshold of 3, Admin › Candidatos shows exactly three candidates.
+ * counting rule. With the default threshold of 3, Admin › Candidatos shows exactly three candidates. Every link
+ * stays outside the seeded catalog, or its reports would be candidates for a problem the catalog already has.
  *
  * Demo accounts only (password "password"). Safe to run again: nothing is duplicated, and candidates the
  * admin already approved or rejected stay that way. `migrate:fresh --seed` starts over.
@@ -46,34 +47,34 @@ class ProblemCandidateSeeder extends Seeder
         ],
         // Candidate: 3 reporters, the same user twice counts once.
         [
-            'url' => 'https://atcoder.jp/contests/dp/tasks/dp_a',
+            'url' => 'https://atcoder.jp/contests/dp/tasks/dp_b',
             'reports' => [
-                ['candidato3', 'dynamic-programming', 'Frog 1'],
+                ['candidato3', 'dynamic-programming', 'Frog 2'],
                 ['candidato3', 'dynamic-programming'],
                 ['candidato4', 'dynamic-programming'],
-                ['candidato5', 'dynamic-programming', 'Frog 1'],
+                ['candidato5', 'dynamic-programming', 'Frog 2'],
             ],
         ],
         // Not a candidate: only 2 reporters.
         [
-            'url' => 'https://cses.fi/problemset/task/1640',
+            'url' => 'https://cses.fi/problemset/task/1641',
             'reports' => [
-                ['candidato1', 'two-pointers', 'Sum of Two Values'],
+                ['candidato1', 'two-pointers', 'Sum of Three Values'],
                 ['candidato2', 'two-pointers'],
             ],
         ],
         // Not a candidate: 3 reporters, but only 1 has a verified email.
         [
-            'url' => 'https://codeforces.com/problemset/problem/4/C',
+            'url' => 'https://codeforces.com/problemset/problem/2/A',
             'reports' => [
-                ['candidato5', 'hashmap-hashset', 'Registration System'],
+                ['candidato5', 'hashmap-hashset', 'Winner'],
                 ['sinverificar1', 'hashmap-hashset'],
                 ['sinverificar2', 'hashmap-hashset'],
             ],
         ],
         // Not a candidate: 3 reporters, but the admin already rejected it.
         [
-            'url' => 'https://codeforces.com/problemset/problem/1360/B',
+            'url' => 'https://codeforces.com/problemset/problem/545/C',
             'status' => ExternalProblem::REJECTED,
             'reports' => [
                 ['candidato1', 'greedy'],

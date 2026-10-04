@@ -1,12 +1,14 @@
-# Pattern catalog proposal
+# Pattern catalog
 
-Status: **proposal for review** (2026-09-28). Nothing is seeded yet. Once approved, `PatternSeeder`,
-`ProblemSeeder` and a prerequisite seeder are updated from this document.
+Status: **seeded** (2026-10-03). `PatternSeeder` seeds the patterns, `PatternPrerequisiteSeeder` the
+prerequisite edges, and `ProblemSeeder` the problems through one seeder per judge (`LeetCodeProblemSeeder`,
+`CodeforcesProblemSeeder`, `CsesProblemSeeder`, `AtCoderProblemSeeder`). The seeders are the source of
+truth; this document explains the choices behind them.
 
 Corex schedules the **pattern**, not the problem: every pattern is one FSRS memory state per user. The
-catalog therefore decides what a student can report and what the review queue asks them to recall. This
-proposal extends the current 19 interview patterns so that students who train on Codeforces, AtCoder and
-CSES can report their practice too.
+catalog therefore decides what a student can report and what the review queue asks them to recall. It
+extends the original 19 interview patterns so that students who train on Codeforces, AtCoder and CSES can
+report their practice too.
 
 ## 1. Sources
 
@@ -14,10 +16,11 @@ CSES can report their practice too.
   patterns. These are what the current catalog is built on.
 - **Competitive track:** the official Codeforces problem tags, the USACO Guide divisions (Bronze → Platinum,
   used for ordering), the CSES Problem Set sections and the AtCoder Educational DP Contest.
-- **Data:** every example problem below was checked against the platform's own problem list on 2026-09-28
-  (Codeforces `problemset.problems` API, LeetCode `api/problems/all`, the CSES problem set page and the
-  AtCoder Problems dataset). The checks covered the name, the LeetCode difficulty, the premium flag and
-  the Codeforces rating. No example is LeetCode Premium.
+- **Data:** every seeded problem was checked against the platform's own problem list on 2026-10-03
+  (Codeforces `problemset.problems` API, LeetCode `api/problems/all`, the CSES problem set page, the AtCoder
+  Problems dataset with its difficulty estimates, and every AtCoder task link). The checks covered the name,
+  the LeetCode difficulty, the premium flag and the Codeforces rating. No seeded problem is LeetCode Premium.
+  The USACO Guide problem lists give the CSES difficulty (see §6).
 
 ## 2. What counts as a pattern
 
@@ -34,8 +37,9 @@ A candidate becomes a pattern only when all four hold:
 
 These Codeforces tags are **not** patterns, because they describe the problem or its format rather than a
 technique: `implementation`, `brute force`, `constructive algorithms`, `interactive`, `expression parsing`,
-`schedules` and `communication`. The `math` tag is too broad; it is split into concrete techniques
-(divisibility, modular arithmetic, combinatorics, probability, matrix exponentiation).
+`schedules` and `communication`. The most reusable idea behind `constructive algorithms` does get a pattern:
+Invariants & Parity. The `math` tag is too broad; it is split into concrete techniques (divisibility, modular
+arithmetic, combinatorics, probability, matrix exponentiation).
 
 ## 3. What the Codeforces data says
 
@@ -47,7 +51,7 @@ Out of 11,245 tagged Codeforces problems (a problem can have several tags):
 | math | 31.2% | 1700 | Split into five patterns (see §2) |
 | implementation | 27.2% | 1400 | Not a pattern |
 | dp | 22.6% | 2200 | Dynamic Programming + six DP variants |
-| constructive algorithms | 18.9% | 1800 | Not a pattern (open question 1) |
+| constructive algorithms | 18.9% | 1800 | Not a pattern; its reusable idea is Invariants & Parity |
 | data structures | 18.3% | 2300 | Split: Fenwick Tree, Segment Tree, Lazy Segment Tree, Sqrt Decomposition… |
 | brute force | 17.9% | 1700 | Not a pattern; the enumeration technique is Backtracking or Bitmask |
 | binary search | 11.6% | 2000 | Binary Search + Binary Search on Answer |
@@ -86,19 +90,21 @@ Two consequences for the product:
 | Tier | Name | Level | Size |
 |---|---|---|---:|
 | 1 | Foundations | LeetCode easy, Codeforces ≤ 1200, USACO Bronze | 10 |
-| 2 | Core | LeetCode medium, Codeforces 1200–1600, USACO Silver | 12 |
+| 2 | Core | LeetCode medium, Codeforces 1200–1600, USACO Silver | 13 |
 | 3 | Advanced | LeetCode hard, Codeforces 1600–2000, USACO Gold | 17 |
 | 4 | Competitive *(new)* | Codeforces 2000+, USACO Platinum | 11 |
 
 Tier 4 holds only competitive patterns. The existing tier filter therefore doubles as "hide the competitive
 material" for interview-focused students, without a new `track` column.
 
-Adding tier 4 is a small change:
-- **Backend:** `between:1,3` becomes `between:1,4` in `AdminPatternRequest`, `StorePatternRequest` and
-  `UpdatePatternRequest`, together with their messages.
-- **Frontend:** `tier: 1 | 2 | 3` in `features/patterns/types/patterns.ts` and `patternService.ts`, plus the
-  options and the guard in `PatternFilters.vue`.
-- **No change needed:** `TierChip` and the roadmap already take any number.
+Adding tier 4 was a small change:
+- **Backend:** `between:1,4` in `Admin\AdminPatternRequest`, `Admin\StorePatternRequest`,
+  `Admin\UpdatePatternRequest` and `User\UserPatternRequest`, together with their messages, the Scramble
+  descriptions and the exported `api.json`.
+- **Frontend:** `tier: 1 | 2 | 3 | 4` in `features/patterns` (types, `patternService.ts`, the options and the
+  guard in `PatternFilters.vue`), `features/admin/types/admin.ts` (`Tier`, `TIER_OPTIONS`, `TIER_SEGMENTS`)
+  and `features/Dashboard/types/dashboard.ts`; the roadmap names tier 4 "Competitivo".
+- **No change needed:** `TierChip` and the roadmap board already take any number.
 
 ## 5. The catalog
 
@@ -140,6 +146,7 @@ Adding tier 4 is a small change:
 | 2D DP | new | Both | Dynamic Programming | two indices: two sequences (LCS, edit distance) or grid paths |
 | Divisibility & Primes | new | Competitive | — | GCD / LCM, sieve, factorization, counting divisors |
 | Modular Arithmetic | new | Competitive | — | "answer modulo 10⁹+7", fast exponentiation, modular inverse |
+| Invariants & Parity | new | Competitive | — | "is it possible to reach…?": a sum, parity or remainder no operation changes |
 
 ### Tier 3 — Advanced
 
@@ -179,79 +186,41 @@ Adding tier 4 is a small change:
 | Sqrt Decomposition / Mo's | new | Competitive | Prefix Sum, Sorting | offline range queries with no mergeable structure |
 | Probability & Expected Value | new | Competitive | Dynamic Programming, Modular Arithmetic | expected steps, probability DP, answers as p·q⁻¹ mod m |
 
-The graph has 50 patterns and 46 edges, with no cycles. No edge points to a higher tier.
+The graph has 51 patterns and 46 edges, with no cycles. No edge points to a higher tier. Invariants &
+Parity has no prerequisite.
 
-## 6. Example problems
+## 6. Seeded problems
 
-The catalog grows with use through the crowd-sourced candidates; these are the seed. Levels are
-LeetCode difficulty, Codeforces rating, or the section for CSES and AtCoder.
+The catalog grows with use through the crowd-sourced candidates; the seed is a compact set of classics:
+275 problems, at least four per pattern, spread over every judge the pattern is practiced on (LeetCode 116,
+CSES 73, AtCoder 45, Codeforces 41). The per-judge seeders list them by pattern.
 
-### Tier 1
+- **LeetCode:** the free NeetCode 150 problems of each topic, plus a few classics for the patterns NeetCode
+  does not cover (sorting, sweep line, monotonic queue, digit DP…).
+- **CSES:** the tasks that introduce each technique in its section of the Problem Set.
+- **AtCoder:** the Educational DP Contest for the DP variants, the Library Practice Contest for the data
+  structures, flows and 2-SAT, and well-known ABC/AGC problems for the rest.
+- **Codeforces:** among the problems tagged with the technique, the most solved ones in the tier's rating band.
 
-- **HashMap / HashSet:** LC 1 Two Sum (easy) · LC 49 Group Anagrams (medium) · CF 4C Registration System (1300) · CSES 1621 Distinct Numbers
-- **Two Pointers:** LC 15 3Sum (medium) · CSES 1640 Sum of Two Values · CF 279B Books (1400)
-- **Sliding Window:** LC 3 Longest Substring Without Repeating Characters (medium) · LC 76 Minimum Window Substring (hard) · CSES 2428 Distinct Values Subarrays II · CF 660C Hard Process (1600)
-- **BFS / DFS:** LC 200 Number of Islands (medium) · LC 994 Rotting Oranges (medium) · CSES 1192 Counting Rooms · CSES 1193 Labyrinth · CF 580C Kefa and Park (1500)
-- **Binary Search:** LC 704 Binary Search (easy) · LC 33 Search in Rotated Sorted Array (medium) · CF 706B Interesting drink (1100)
-- **Dynamic Programming:** LC 70 Climbing Stairs (easy) · LC 198 House Robber (medium) · CSES 1633 Dice Combinations · CSES 1634 Minimizing Coins · AtCoder DP A Frog 1
-- **Backtracking:** LC 78 Subsets (medium) · LC 46 Permutations (medium) · LC 51 N-Queens (hard) · CSES 1622 Creating Strings · CSES 1624 Chessboard and Queens
-- **Sorting:** LC 179 Largest Number (medium) · LC 451 Sort Characters By Frequency (medium) · CF 1360B Honest Coach (800) · CF 405A Gravity Flip (900) · CSES 1084 Apartments
-- **Linked List Manipulation:** LC 206 Reverse Linked List (easy) · LC 21 Merge Two Sorted Lists (easy) · LC 143 Reorder List (medium)
-- **Binary Tree Recursion:** LC 104 Maximum Depth of Binary Tree (easy) · LC 543 Diameter of Binary Tree (easy) · LC 98 Validate Binary Search Tree (medium) · LC 236 Lowest Common Ancestor of a Binary Tree (medium)
+A problem belongs to every pattern it trains (Course Schedule is under BFS / DFS and Topological Sort).
 
-### Tier 2
+**Difficulty.** Only LeetCode labels its problems `easy / medium / hard`, so the other judges are mapped onto
+that scale:
 
-- **Stack / Monotonic Stack:** LC 20 Valid Parentheses (easy) · LC 739 Daily Temperatures (medium) · LC 84 Largest Rectangle in Histogram (hard) · CSES 1645 Nearest Smaller Values · CF 5C Longest Regular Bracket Sequence (1900)
-- **Merge Intervals:** LC 56 Merge Intervals (medium) · LC 57 Insert Interval (medium) · LC 435 Non-overlapping Intervals (medium)
-- **Top K (Heap):** LC 215 Kth Largest Element in an Array (medium) · LC 347 Top K Frequent Elements (medium) · LC 973 K Closest Points to Origin (medium) · CSES 1164 Room Allocation
-- **Prefix Sum:** LC 303 Range Sum Query - Immutable (easy) · LC 560 Subarray Sum Equals K (medium) · CSES 1646 Static Range Sum Queries · CSES 1652 Forest Queries · CSES 1661 Subarray Sums II · CF 466C Number of Ways (1700)
-- **Greedy:** LC 55 Jump Game (medium) · LC 134 Gas Station (medium) · LC 763 Partition Labels (medium) · CSES 1090 Ferris Wheel · CSES 1629 Movie Festival · CF 545D Queue (1300)
-- **Fast & Slow Pointers:** LC 141 Linked List Cycle (easy) · LC 876 Middle of the Linked List (easy) · LC 142 Linked List Cycle II (medium) · LC 287 Find the Duplicate Number (medium)
-- **Binary Search on Answer:** LC 875 Koko Eating Bananas (medium) · CSES 1620 Factory Machines · CF 1201C Maximum Median (1400)
-- **Sweep Line / Difference Array:** LC 1094 Car Pooling (medium) · LC 1109 Corporate Flight Bookings (medium) · CSES 1619 Restaurant Customers · CF 816B Karen and Coffee (1400) · CF 276C Little Girl and Maximum Sum (1500)
-- **Knapsack DP:** LC 416 Partition Equal Subset Sum (medium) · LC 518 Coin Change II (medium) · CSES 1158 Book Shop · AtCoder DP D Knapsack 1 · AtCoder DP E Knapsack 2
-- **2D DP:** LC 1143 Longest Common Subsequence (medium) · LC 72 Edit Distance (medium) · CSES 1638 Grid Paths I · CSES 1639 Edit Distance · AtCoder DP F LCS · AtCoder DP H Grid 1
-- **Divisibility & Primes:** LC 204 Count Primes (medium) · CF 26A Almost Prime (900) · CSES 1713 Counting Divisors · CSES 1081 Common Divisors
-- **Modular Arithmetic:** LC 50 Pow(x, n) (medium) · LC 1922 Count Good Numbers (medium) · CSES 1095 Exponentiation · CSES 1712 Exponentiation II
+| Judge | Easy | Medium | Hard |
+|---|---|---|---|
+| Codeforces (rating, kept in the seeder) | ≤ 1200 | 1300–1700 | ≥ 1800 |
+| AtCoder (AtCoder Problems estimate) | < 800 | 800–1399 | ≥ 1400 |
+| CSES (lowest USACO Guide division that lists it) | Bronze, or an easy Silver problem | Other Silver, or an easy Gold problem | Other Gold, Platinum, Advanced |
 
-### Tier 3
+The Educational DP Contest and the Library Practice Contest have no estimate, and the USACO Guide does not
+list every CSES task: those are set by hand in the seeder, from their place in the contest or the section.
 
-- **Topological Sort:** LC 207 Course Schedule (medium) · LC 210 Course Schedule II (medium) · LC 2115 Find All Possible Recipes from Given Supplies (medium) · CSES 1679 Course Schedule · CF 510C Fox And Names (1600)
-- **Union-Find:** LC 547 Number of Provinces (medium) · LC 684 Redundant Connection (medium) · CSES 1676 Road Construction · CF 1167C News Distribution (1400)
-- **Trie:** LC 208 Implement Trie (Prefix Tree) (medium) · LC 212 Word Search II (hard) · CSES 1731 Word Combinations · CF 706D Vasiliy's Multiset (1800)
-- **Bit Manipulation:** LC 136 Single Number (easy) · LC 338 Counting Bits (easy) · CSES 1623 Apple Division · CSES 1146 Counting Bits · CF 1097B Petr and a Combination Lock (1200)
-- **Two Heaps:** LC 295 Find Median from Data Stream (hard) · LC 480 Sliding Window Median (hard) · CSES 1076 Sliding Window Median
-- **K-way Merge:** LC 23 Merge k Sorted Lists (hard) · LC 373 Find K Pairs with Smallest Sums (medium) · LC 632 Smallest Range Covering Elements from K Lists (hard)
-- **Monotonic Queue:** LC 239 Sliding Window Maximum (hard) · LC 862 Shortest Subarray with Sum at Least K (hard) · CSES 3221 Sliding Window Minimum
-- **Shortest Paths:** LC 743 Network Delay Time (medium) · LC 1631 Path With Minimum Effort (medium) · LC 787 Cheapest Flights Within K Stops (medium) · CSES 1671 Shortest Routes I · CSES 1672 Shortest Routes II · CF 20C Dijkstra? (1900)
-- **Minimum Spanning Tree:** LC 1584 Min Cost to Connect All Points (medium) · CSES 1675 Road Reparation
-- **Tree DP:** LC 337 House Robber III (medium) · LC 124 Binary Tree Maximum Path Sum (hard) · CSES 1130 Tree Matching · CSES 1131 Tree Diameter · AtCoder DP P Independent Set
-- **Bitmask DP:** LC 698 Partition to K Equal Sum Subsets (medium) · LC 847 Shortest Path Visiting All Nodes (hard) · CSES 1690 Hamiltonian Flights · AtCoder DP O Matching
-- **Interval DP:** LC 312 Burst Balloons (hard) · CSES 1097 Removal Game · AtCoder DP L Deque · AtCoder DP N Slimes
-- **Fenwick Tree:** LC 307 Range Sum Query - Mutable (medium) · LC 315 Count of Smaller Numbers After Self (hard) · CSES 1648 Dynamic Range Sum Queries · CF 61E Enemy is weak (1900)
-- **Segment Tree:** CSES 1649 Dynamic Range Minimum Queries · CSES 1143 Hotel Queries · CF 339D Xenia and Bit Operations (1700)
-- **Combinatorics:** CSES 1079 Binomial Coefficients · CSES 1715 Creating Strings II · CSES 1716 Distributing Apples · CF 300C Beautiful Numbers (1800) · LC 1916 Count Ways to Build Rooms in an Ant Colony (hard)
-- **String Hashing:** LC 1044 Longest Duplicate Substring (hard) · CSES 1753 String Matching · CF 271D Good Substrings (1800)
-- **KMP / Z-function:** LC 28 Find the Index of the First Occurrence in a String (easy) · LC 214 Shortest Palindrome (hard) · CSES 1732 Finding Borders · CSES 1733 Finding Periods · CSES 2107 String Functions · CF 126B Password (1700)
-
-### Tier 4
-
-- **Lazy Segment Tree:** CSES 1651 Range Update Queries · CSES 1735 Range Updates and Sums · CF 52C Circular RMQ (2200) · AtCoder Library Practice K Range Affine Range Sum
-- **Binary Lifting / LCA:** LC 1483 Kth Ancestor of a Tree Node (hard) · CSES 1687 Company Queries I · CSES 1688 Company Queries II · CSES 1135 Distance Queries · CF 1328E Tree Queries (1900)
-- **Digit DP:** LC 902 Numbers At Most N Given Digit Set (hard) · LC 2719 Count of Integers (hard) · CSES 2220 Counting Numbers · AtCoder DP S Digit Sum
-- **Game Theory:** LC 292 Nim Game (easy) · LC 877 Stone Game (medium) · CSES 1729 Stick Game · CSES 1730 Nim Game I · CSES 2207 Grundy's Game · AtCoder DP K Stones
-- **Meet in the Middle:** LC 2035 Partition Array Into Two Arrays to Minimize Sum Difference (hard) · CSES 1628 Meet in the Middle · CF 888E Maximum Subsequence (1800)
-- **Max Flow / Matching:** CSES 1694 Download Speed · CSES 1696 School Dance
-- **SCC / 2-SAT:** LC 1192 Critical Connections in a Network (hard) · CSES 1682 Flight Routes Check · CSES 1683 Planets and Kingdoms · CSES 1684 Giant Pizza · CF 427C Checkposts (1700)
-- **Computational Geometry:** LC 587 Erect the Fence (hard) · CSES 2189 Point Location Test · CSES 2190 Line Segment Intersection · CSES 2195 Convex Hull
-- **Matrix Exponentiation:** CSES 1722 Fibonacci Numbers · CSES 1096 Throwing Dice · AtCoder DP R Walk
-- **Sqrt Decomposition / Mo's:** CSES 1734 Distinct Values Queries · CF 86D Powerful array (2200) · CF 13E Holes (2700)
-- **Probability & Expected Value:** LC 688 Knight Probability in Chessboard (medium) · LC 837 New 21 Game (medium) · CSES 1725 Dice Probability · AtCoder DP I Coins · AtCoder DP J Sushi · CF 148D Bag of mice (1800)
-
-## 7. Changes to the current seed
+## 7. Changes to the original seed
 
 - **Alien Dictionary (LC 269) is LeetCode Premium**, so most students cannot open it. It is replaced under
-  Topological Sort by LC 2115 Find All Possible Recipes from Given Supplies.
+  Topological Sort by LC 2115 Find All Possible Recipes from Given Supplies. A database seeded before keeps
+  it until `migrate:fresh --seed`.
 - **Course Schedule (LC 207)** is seeded under BFS / DFS, but it is a cycle detection in a directed graph. It is
   linked to Topological Sort as well; a problem may belong to several patterns.
 - **Dynamic Programming** keeps its name and slug, but its description narrows to 1-D DP. Coin Change and
@@ -259,18 +228,22 @@ LeetCode difficulty, Codeforces rating, or the section for CSES and AtCoder.
   new variants.
 - **Binary Search** narrows to searching sorted data. "Minimum X such that…" problems go to Binary Search on
   Answer.
-- Seeded problems get their judge identity (`platform`, `external_id`) from their link: the `Problem` model
-  derives it on every save. A Codeforces rating does not fit the `easy / medium / hard` enum: those problems are seeded
-  with `difficulty = null` until a rating column exists.
+- The problem seeders upsert by judge identity (`platform`, `external_id`), not by slug, and rebuild every link
+  from it. The slug still comes from the title and is unique, so a CSES task named like a LeetCode problem
+  carries a "(CSES)" suffix: Course Schedule, Edit Distance, Counting Bits and Sliding Window Median.
+- Every problem has a difficulty, mapped as in §6. A Codeforces problem keeps its rating in the seeder, ready
+  for a rating column.
+- `ProblemCandidateSeeder` (local demo candidates) needs problems outside the catalog, so it moved from AtCoder
+  DP A, CSES 1640 and Codeforces 4C / 1360B, all seeded now, to AtCoder DP B, CSES 1641 and Codeforces
+  2A / 545C.
 
 ## 8. Open questions
 
-1. **Constructive algorithms (18.9% of Codeforces).** Proposal: no pattern; the student reports the technique
-   behind the construction (Greedy, Bit Manipulation…). Alternative: a tier 2 "Invariants & Parity" pattern,
-   the most reusable idea in that tag.
-2. **Tier 3 holds 17 patterns.** The roadmap board should be checked with that many nodes in one tier.
+Constructive algorithms is settled: Invariants & Parity takes its most reusable idea (§2).
+
+1. **Tier 3 holds 17 patterns.** The roadmap board should be checked with that many nodes in one tier.
    Monotonic Queue could move down to tier 2 if it feels crowded.
-3. **Left out on purpose:** FFT, suffix array / automaton, heavy-light and centroid decomposition, and DP
+2. **Left out on purpose:** FFT, suffix array / automaton, heavy-light and centroid decomposition, and DP
    optimizations (convex hull trick, divide and conquer). All of them have a median rating of 2500 or more.
    Chinese remainder theorem folds into Modular Arithmetic. Any of them can be added later from the
    candidate votes.
