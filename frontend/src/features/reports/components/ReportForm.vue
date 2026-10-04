@@ -1,49 +1,49 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
-import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
-import BaseButton from '@/shared/components/ui/BaseButton.vue'
-import BaseInput from '@/shared/components/ui/BaseInput.vue'
-import BaseRadioCards from '@/shared/components/ui/BaseRadioCards.vue'
-import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
-import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
-import TierChip from '@/shared/components/ui/TierChip.vue'
-import type { RadioCardOption, SelectOption } from '@/shared/components/ui/types'
-import { formatDayMonthTime } from '@/shared/utils/date'
-import { clock, plural } from '@/shared/utils/format'
-import { DIFFICULTY_LABEL, RESULT_LABEL } from '@/shared/utils/memory'
-import { useProblemLookupStore } from '@/features/problems/stores/problemLookupStore'
-import OutsideProblemFields from '@/features/reports/components/OutsideProblemFields.vue'
-import ProblemPicker from '@/features/reports/components/ProblemPicker.vue'
-import { useReportFormStore } from '@/features/reports/stores/reportFormStore'
-import { useReportsStore } from '@/features/reports/stores/reportsStore'
-import type { ProblemOption, ReportPayload } from '@/features/reports/types/reports'
-import { digitsOnly, durationError, toReviewDuration } from '@/features/reports/utils/duration'
-import type { PatternSummary, ReportResult } from 'types/memory'
+import AlertMessage from '@/shared/components/feedback/AlertMessage.vue';
+import BaseButton from '@/shared/components/ui/BaseButton.vue';
+import BaseInput from '@/shared/components/ui/BaseInput.vue';
+import BaseRadioCards from '@/shared/components/ui/BaseRadioCards.vue';
+import BaseSelect from '@/shared/components/ui/BaseSelect.vue';
+import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue';
+import TierChip from '@/shared/components/ui/TierChip.vue';
+import type { RadioCardOption, SelectOption } from '@/shared/components/ui/types';
+import { formatDayMonthTime } from '@/shared/utils/date';
+import { clock, plural } from '@/shared/utils/format';
+import { DIFFICULTY_LABEL, PLATFORM_LABEL, RESULT_LABEL } from '@/shared/utils/memory';
+import { useProblemLookupStore } from '@/features/problems/stores/problemLookupStore';
+import OutsideProblemFields from '@/features/reports/components/OutsideProblemFields.vue';
+import ProblemPicker from '@/features/reports/components/ProblemPicker.vue';
+import { useReportFormStore } from '@/features/reports/stores/reportFormStore';
+import { useReportsStore } from '@/features/reports/stores/reportsStore';
+import type { ProblemOption, ReportPayload } from '@/features/reports/types/reports';
+import { digitsOnly, durationError, toReviewDuration } from '@/features/reports/utils/duration';
+import type { PatternSummary, ReportResult } from 'types/memory';
 
 const props = withDefaults(
   defineProps<{
     /** Pre-selected problem; step 01 collapses into a summary the user can still undo. */
-    suggestedProblem?: ProblemOption | null
+    suggestedProblem?: ProblemOption | null;
     /**
      * The pattern being practised, when the caller already knows it — the roadmap's "Practicar"
      * and the guided review both do. It settles step 02 outright instead of asking again.
      */
-    lockedPattern?: PatternSummary | null
+    lockedPattern?: PatternSummary | null;
     /**
      * A judge link to report outside the catalog; the form opens in that mode with the link filled
      * in and looked up. Set by the problem catalog's link lookup.
      */
-    presetUrl?: string
+    presetUrl?: string;
   }>(),
   { suggestedProblem: null, lockedPattern: null, presetUrl: '' },
-)
+);
 
-const emit = defineEmits<{ cancel: [] }>()
+const emit = defineEmits<{ cancel: [] }>();
 
-const form = useReportFormStore()
-const lookup = useProblemLookupStore()
-const reports = useReportsStore()
+const form = useReportFormStore();
+const lookup = useProblemLookupStore();
+const reports = useReportsStore();
 
 const RESULT_OPTIONS: RadioCardOption[] = [
   {
@@ -65,31 +65,31 @@ const RESULT_OPTIONS: RadioCardOption[] = [
     icon: 'bi-lightbulb',
   },
   { value: 'failed', label: RESULT_LABEL.failed, description: 'No lo sacaste', icon: 'bi-x-lg' },
-]
+];
 
-const problem = ref<ProblemOption | null>(null)
-const patternId = ref<number | null>(null)
+const problem = ref<ProblemOption | null>(null);
+const patternId = ref<number | null>(null);
 /**
  * The settled pattern. While it holds a value the form stops asking which pattern was practised:
  * step 02 disappears, the catalogue narrows to that pattern and the later steps renumber.
  */
-const pattern = ref<PatternSummary | null>(null)
-const result = ref<ReportResult | null>(null)
-const minutes = ref('')
-const seconds = ref('')
+const pattern = ref<PatternSummary | null>(null);
+const result = ref<ReportResult | null>(null);
+const minutes = ref('');
+const seconds = ref('');
 // The attempt is stamped by the API when it arrives; this only tells the user which day it counts for.
-const now = new Date()
+const now = new Date();
 
 /**
  * A settled pattern the problem does not belong to is let go, so step 02 comes back and asks: the
  * attempt must never count under a pattern other than the one on screen.
  */
 function selectProblem(next: ProblemOption) {
-  const locked = pattern.value
-  if (locked && !next.patterns.some((option) => option.id === locked.id)) pattern.value = null
+  const locked = pattern.value;
+  if (locked && !next.patterns.some((option) => option.id === locked.id)) pattern.value = null;
 
-  problem.value = next
-  patternId.value = patternFor(next)
+  problem.value = next;
+  patternId.value = patternFor(next);
 }
 
 /**
@@ -98,111 +98,111 @@ function selectProblem(next: ProblemOption) {
  * a single pattern needs no choice either.
  */
 function patternFor(next: ProblemOption): number | null {
-  if (pattern.value) return pattern.value.id
+  if (pattern.value) return pattern.value.id;
 
-  return next.patterns.length === 1 ? next.patterns[0]!.id : null
+  return next.patterns.length === 1 ? next.patterns[0]!.id : null;
 }
 
 /** True while the suggestion given by the caller is in place; cleared by "Elegir otro problema". */
-const suggested = ref(false)
+const suggested = ref(false);
 
 /**
  * The problem is not in the catalog: step 01 asks for its judge link and/or its name instead, and
  * step 02 offers every pattern, since there are no catalog links to narrow them.
  */
-const outside = ref(false)
-const outsideUrl = ref('')
+const outside = ref(false);
+const outsideUrl = ref('');
 /** Only what the user typed; the name a recognized link gives is a placeholder, never sent. */
-const outsideTitle = ref('')
-const outsidePatternId = ref<number | null>(null)
-const LOOKUP_DELAY_MS = 400
-let lookupTimer: ReturnType<typeof setTimeout> | undefined
+const outsideTitle = ref('');
+const outsidePatternId = ref<number | null>(null);
+const LOOKUP_DELAY_MS = 400;
+let lookupTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Stops the pending lookup and forgets the last answer, which lives in the store. */
 function forgetLookup() {
-  clearTimeout(lookupTimer)
-  lookup.clear()
+  clearTimeout(lookupTimer);
+  lookup.clear();
 }
 
 // An answer left over from an earlier form must never show, or count, for this one.
 function goOutside() {
-  outside.value = true
-  suggested.value = false
-  problem.value = null
-  patternId.value = null
-  forgetLookup()
+  outside.value = true;
+  suggested.value = false;
+  problem.value = null;
+  patternId.value = null;
+  forgetLookup();
 }
 
 function backToCatalog() {
-  outside.value = false
-  outsideUrl.value = ''
-  outsideTitle.value = ''
-  forgetLookup()
+  outside.value = false;
+  outsideUrl.value = '';
+  outsideTitle.value = '';
+  forgetLookup();
 }
 
 /** The pasted link is a catalog problem: report it as one, with its catalog patterns. */
 function useCatalogProblem(next: ProblemOption) {
-  backToCatalog()
-  selectProblem(next)
-  suggested.value = true
+  backToCatalog();
+  selectProblem(next);
+  suggested.value = true;
 }
 
 // Waits for the user to stop typing before asking what the link is. The answer for the previous
 // link is dropped right away, so it never enables the button for, or gets sent as, the new one.
 watch(outsideUrl, (url) => {
-  forgetLookup()
-  if (!url.trim()) return
+  forgetLookup();
+  if (!url.trim()) return;
 
-  lookupTimer = setTimeout(() => lookup.run(url), LOOKUP_DELAY_MS)
-})
+  lookupTimer = setTimeout(() => lookup.run(url), LOOKUP_DELAY_MS);
+});
 
-onBeforeUnmount(forgetLookup)
+onBeforeUnmount(forgetLookup);
 
 // Opening with a link starts outside the catalog with that link.
 watch(
   () => props.presetUrl,
   (url) => {
-    if (!url) return
+    if (!url) return;
 
-    goOutside()
-    outsideUrl.value = url
+    goOutside();
+    outsideUrl.value = url;
   },
   { immediate: true },
-)
+);
 
 // Seeding only: the pages issue their own first search, so this must stay free of side effects.
 watch(
   () => props.lockedPattern,
   (next) => (pattern.value = next ?? null),
   { immediate: true },
-)
+);
 
 // Adopt a suggestion handed in from outside, and re-adopt it when the caller moves to another one.
 watch(
   () => props.suggestedProblem,
   (next) => {
-    if (!next) return
+    if (!next) return;
 
-    selectProblem(next)
-    suggested.value = true
+    selectProblem(next);
+    suggested.value = true;
   },
   { immediate: true },
-)
+);
 
 /**
  * Swap the problem without losing the pattern. Someone asking for another problem wants a sibling
  * of the same pattern; dropping the pattern too is what used to dump them in the whole catalogue.
  */
 function chooseAnotherProblem() {
-  suggested.value = false
-  problem.value = null
-  patternId.value = null
+  suggested.value = false;
+  problem.value = null;
+  patternId.value = null;
   form.searchProblems({
     pattern: pattern.value?.slug ?? '',
     problem_name: '',
     difficulty: '',
     page: 1,
-  })
+  });
 }
 
 /**
@@ -210,9 +210,9 @@ function chooseAnotherProblem() {
  * wrong pattern" costs one click and nothing typed into steps 03 and 04 is lost.
  */
 function unlockPattern() {
-  pattern.value = null
-  suggested.value = false
-  form.searchProblems({ pattern: '', page: 1 })
+  pattern.value = null;
+  suggested.value = false;
+  form.searchProblems({ pattern: '', page: 1 });
 }
 
 /** Step numbers close up when the pattern step is gone, so the headings never skip a number. */
@@ -220,7 +220,7 @@ const steps = computed(() =>
   pattern.value
     ? { pattern: null, result: '02', duration: '03' }
     : { pattern: '02', result: '03', duration: '04' },
-)
+);
 
 const patternOptions = computed<RadioCardOption[]>(
   () =>
@@ -229,7 +229,7 @@ const patternOptions = computed<RadioCardOption[]>(
       label: pattern.pattern_name,
       meta: `Tier ${pattern.tier}`,
     })) ?? [],
-)
+);
 
 /** Every pattern, by tier, for a problem outside the catalog. */
 const allPatternOptions = computed<SelectOption[]>(() =>
@@ -237,7 +237,7 @@ const allPatternOptions = computed<SelectOption[]>(() =>
     value: option.id,
     label: `T${option.tier} · ${option.pattern_name}`,
   })),
-)
+);
 
 const selectedPattern = computed(() => {
   if (outside.value) {
@@ -245,11 +245,11 @@ const selectedPattern = computed(() => {
       pattern.value ??
       reports.patternOptions.find((option) => option.id === outsidePatternId.value) ??
       null
-    )
+    );
   }
 
-  return problem.value?.patterns.find((option) => option.id === patternId.value) ?? null
-})
+  return problem.value?.patterns.find((option) => option.id === patternId.value) ?? null;
+});
 
 /**
  * Outside the catalog a link must be recognized before it counts; without a link, the name is
@@ -257,20 +257,24 @@ const selectedPattern = computed(() => {
  */
 const outsideProblemReady = computed(() =>
   outsideUrl.value.trim() ? lookup.status === 'ok' : outsideTitle.value.trim() !== '',
-)
+);
 
 /** The name the summary shows for the attempt, wherever the problem comes from. */
 const problemName = computed(() =>
   outside.value
     ? outsideTitle.value.trim() || lookup.result?.suggested_name || null
     : (problem.value?.problem_name ?? null),
-)
+);
 
-const durationProblem = computed(() => durationError(seconds.value))
+const problemPlatform = computed(() =>
+  outside.value ? lookup.result?.platform : problem.value?.platform,
+);
+
+const durationProblem = computed(() => durationError(seconds.value));
 
 const reviewDuration = computed(() =>
   durationProblem.value ? null : toReviewDuration(minutes.value, seconds.value),
-)
+);
 
 const canSubmit = computed(
   () =>
@@ -278,7 +282,7 @@ const canSubmit = computed(
     selectedPattern.value !== null &&
     result.value !== null &&
     !durationProblem.value,
-)
+);
 
 /** What to do about the first validation error, by the field the API attached it to. */
 const errorHint = computed<Record<string, string>>(() => ({
@@ -288,22 +292,22 @@ const errorHint = computed<Record<string, string>>(() => ({
   pattern_id: `Elige uno de los patrones del paso ${steps.value.pattern ?? '02'}.`,
   result: `Marca cómo te fue en el paso ${steps.value.result}.`,
   review_duration: `Revisa la duración del paso ${steps.value.duration}.`,
-}))
+}));
 
 const firstError = computed(() => {
-  const [field, messages] = Object.entries(form.fieldErrors)[0] ?? []
-  if (!field || !messages?.[0]) return null
+  const [field, messages] = Object.entries(form.fieldErrors)[0] ?? [];
+  if (!field || !messages?.[0]) return null;
 
-  return { message: messages[0], hint: errorHint.value[field] ?? '' }
-})
+  return { message: messages[0], hint: errorHint.value[field] ?? '' };
+});
 
 /** Blocks anything but digits as it is typed; pasted text is cleaned by `digitsOnly`. */
 function allowDigitsOnly(event: InputEvent) {
-  if (event.data && /\D/.test(event.data)) event.preventDefault()
+  if (event.data && /\D/.test(event.data)) event.preventDefault();
 }
 
 function fieldError(field: string): string {
-  return form.fieldErrors[field]?.[0] ?? ''
+  return form.fieldErrors[field]?.[0] ?? '';
 }
 
 /**
@@ -311,18 +315,18 @@ function fieldError(field: string): string {
  * and/or the name the user wrote.
  */
 function problemFields(): Pick<ReportPayload, 'problem_id' | 'problem_url' | 'problem_title'> {
-  if (!outside.value) return { problem_id: problem.value?.id }
+  if (!outside.value) return { problem_id: problem.value?.id };
 
-  const title = outsideTitle.value.trim()
+  const title = outsideTitle.value.trim();
 
   return {
     ...(lookup.result ? { problem_url: lookup.result.url } : {}),
     ...(title ? { problem_title: title } : {}),
-  }
+  };
 }
 
 function submit() {
-  if (!canSubmit.value || !selectedPattern.value || !result.value) return
+  if (!canSubmit.value || !selectedPattern.value || !result.value) return;
 
   form.submit(
     {
@@ -332,7 +336,7 @@ function submit() {
       review_duration: reviewDuration.value,
     },
     selectedPattern.value,
-  )
+  );
 }
 </script>
 
@@ -610,6 +614,12 @@ function submit() {
           {{ problemName ?? 'Sin problema elegido' }}
         </p>
         <dl class="flex flex-col gap-2 text-xs">
+          <div class="flex justify-between gap-3">
+            <dt class="text-on-surface-variant">Plataforma</dt>
+            <dd class="text-right">
+              {{ problemPlatform ? PLATFORM_LABEL[problemPlatform] : '—' }}
+            </dd>
+          </div>
           <div class="flex justify-between gap-3">
             <dt class="text-on-surface-variant">Dificultad</dt>
             <dd>

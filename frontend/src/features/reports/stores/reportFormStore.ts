@@ -1,19 +1,19 @@
-import { defineStore } from 'pinia'
+import { defineStore } from 'pinia';
 
-import { normalizeApiError } from '@/shared/utils/http'
-import * as problemService from '@/features/problems/services/problemService'
-import * as reportService from '@/features/reports/services/reportService'
+import { normalizeApiError } from '@/shared/utils/http';
+import * as problemService from '@/features/problems/services/problemService';
+import * as reportService from '@/features/reports/services/reportService';
 import type {
   ProblemOption,
   ProblemPickerFilters,
   ReportFeedback,
   ReportFeedbackMeta,
   ReportPayload,
-} from '@/features/reports/types/reports'
-import type { PaginationMeta, ValidationErrors } from 'types/api'
-import type { PatternState, PatternSummary } from 'types/memory'
+} from '@/features/reports/types/reports';
+import type { PaginationMeta, ValidationErrors } from 'types/api';
+import type { PatternState, PatternSummary } from 'types/memory';
 
-type Status = 'idle' | 'loading' | 'ok' | 'error'
+type Status = 'idle' | 'loading' | 'ok' | 'error';
 
 /** Recording an attempt: the problem search and the submission with its feedback. */
 export const useReportFormStore = defineStore('reportForm', {
@@ -24,6 +24,7 @@ export const useReportFormStore = defineStore('reportForm', {
     problemFilters: {
       problem_name: '',
       difficulty: '',
+      platform: '',
       pattern: '',
       page: 1,
     } as ProblemPickerFilters,
@@ -38,25 +39,30 @@ export const useReportFormStore = defineStore('reportForm', {
   }),
   actions: {
     async searchProblems(partial: Partial<ProblemPickerFilters> = {}) {
-      const resetPage = partial.page === undefined
+      const resetPage = partial.page === undefined;
       this.problemFilters = {
         ...this.problemFilters,
         ...partial,
         ...(resetPage ? { page: 1 } : {}),
-      }
-      this.problemsStatus = 'loading'
+      };
+      this.problemsStatus = 'loading';
+      // Each search replaces the filters; reset also invalidates pending responses.
+      const filters = this.problemFilters;
       try {
         const { data } = await problemService.list({
-          problem_name: this.problemFilters.problem_name || undefined,
-          difficulty: this.problemFilters.difficulty || undefined,
-          pattern: this.problemFilters.pattern || undefined,
-          page: this.problemFilters.page,
-        })
-        this.problems = data.data ?? []
-        this.problemsMeta = (data.meta as unknown as PaginationMeta) ?? null
-        this.problemsStatus = 'ok'
+          problem_name: filters.problem_name || undefined,
+          difficulty: filters.difficulty || undefined,
+          platform: filters.platform || undefined,
+          pattern: filters.pattern || undefined,
+          page: filters.page,
+        });
+        if (this.problemFilters !== filters) return;
+        this.problems = data.data ?? [];
+        this.problemsMeta = (data.meta as unknown as PaginationMeta) ?? null;
+        this.problemsStatus = 'ok';
       } catch {
-        this.problemsStatus = 'error'
+        if (this.problemFilters !== filters) return;
+        this.problemsStatus = 'error';
       }
     },
 
@@ -65,55 +71,55 @@ export const useReportFormStore = defineStore('reportForm', {
      * leaves the picker as usual.
      */
     async loadPresetProblem(problem: string) {
-      this.presetProblem = null
-      if (!problem) return
+      this.presetProblem = null;
+      if (!problem) return;
 
       try {
-        const { data } = await problemService.show(problem)
-        this.presetProblem = data.data ?? null
+        const { data } = await problemService.show(problem);
+        this.presetProblem = data.data ?? null;
       } catch {
-        this.presetProblem = null
+        this.presetProblem = null;
       }
     },
 
     /** Returns true once the attempt is recorded; errors are left on the store for the form. */
     async submit(payload: ReportPayload, pattern: PatternSummary): Promise<boolean> {
-      this.saving = true
-      this.fieldErrors = {}
-      this.error = ''
-      this.serviceUnavailable = false
+      this.saving = true;
+      this.fieldErrors = {};
+      this.error = '';
+      this.serviceUnavailable = false;
       try {
-        const { data } = await reportService.create(payload)
+        const { data } = await reportService.create(payload);
         this.feedback = {
           message: data.message ?? 'Intento registrado.',
           state: data.data as PatternState,
           meta: data.meta as unknown as ReportFeedbackMeta,
           pattern,
-        }
+        };
 
-        return true
+        return true;
       } catch (error) {
-        const normalized = normalizeApiError(error, 'No se pudo registrar el intento.')
+        const normalized = normalizeApiError(error, 'No se pudo registrar el intento.');
         if (normalized.status === 422) {
-          this.fieldErrors = normalized.fields
+          this.fieldErrors = normalized.fields;
         } else if (normalized.status === 503) {
-          this.serviceUnavailable = true
+          this.serviceUnavailable = true;
         } else {
-          this.error = normalized.detail
+          this.error = normalized.detail;
         }
 
-        return false
+        return false;
       } finally {
-        this.saving = false
+        this.saving = false;
       }
     },
 
     /** Back to an empty form; the problem search keeps its filters. */
     reset() {
-      this.feedback = null
-      this.fieldErrors = {}
-      this.error = ''
-      this.serviceUnavailable = false
+      this.feedback = null;
+      this.fieldErrors = {};
+      this.error = '';
+      this.serviceUnavailable = false;
     },
   },
-})
+});

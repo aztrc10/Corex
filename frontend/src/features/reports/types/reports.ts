@@ -7,112 +7,113 @@ import type {
   ProblemPlatform,
   ProblemSource,
   ReportResult,
-} from 'types/memory'
+} from 'types/memory';
 
-export type ReportOrder = 'latest' | 'oldest'
+export type ReportOrder = 'latest' | 'oldest';
 
 /** The pattern's memory as it is today, attached to every report by the API. */
 export type ReportPatternState = {
-  state: PatternStateName
-  stability: number | null
-  difficulty: number | null
+  state: PatternStateName;
+  stability: number | null;
+  difficulty: number | null;
   /** Recall probability stored at the last review. */
-  retrievability: number | null
+  retrievability: number | null;
   /** Recall probability right now; null until the state has a stability. */
-  retention: number | null
-  strength: MemoryStrength
-  last_review: string | null
-  next_review_due: string | null
-}
+  retention: number | null;
+  strength: MemoryStrength;
+  last_review: string | null;
+  next_review_due: string | null;
+};
 
 /**
  * The problem a report names. Outside the catalog it has no id or slug; its link, when there is one,
  * is the one the API rebuilt from the judge id.
  */
 export type ReportProblem = {
-  id: number | null
-  problem_name: string
-  slug: string | null
-  url: string | null
-  difficulty: ProblemDifficulty | null
-  platform: ProblemPlatform | null
-  source: ProblemSource
-}
+  id: number | null;
+  problem_name: string;
+  slug: string | null;
+  url: string | null;
+  difficulty: ProblemDifficulty | null;
+  platform: ProblemPlatform | null;
+  source: ProblemSource;
+};
 
 export type ReportItem = {
-  id: number
-  result: ReportResult
+  id: number;
+  result: ReportResult;
   /** Milliseconds. */
-  review_duration: number | null
-  created_at: string
-  problem: ReportProblem
-  pattern: PatternSummary
+  review_duration: number | null;
+  created_at: string;
+  problem: ReportProblem;
+  pattern: PatternSummary;
   /** Missing when the pattern has no memory state yet. */
-  pattern_state?: ReportPatternState
-}
+  pattern_state?: ReportPatternState;
+};
 
 /**
  * A catalog problem goes by `problem_id`; one outside the catalog by its judge link, its title, or
  * both. The API refuses a mix of the two.
  */
 export type ReportPayload = {
-  problem_id?: number
-  problem_url?: string
-  problem_title?: string
-  pattern_id: number
-  result: ReportResult
+  problem_id?: number;
+  problem_url?: string;
+  problem_title?: string;
+  pattern_id: number;
+  result: ReportResult;
   /** Milliseconds, or null when the attempt was not timed. */
-  review_duration: number | null
-}
+  review_duration: number | null;
+};
 
 export type ReportFeedbackMeta = {
-  schedule_advanced: boolean
-  strength: MemoryStrength
+  schedule_advanced: boolean;
+  strength: MemoryStrength;
   /** The pattern was already scheduled far out: the attempt is saved, the schedule is not moved. */
-  cooldown_active: boolean
-  cooldown_remaining_hours: number | null
+  cooldown_active: boolean;
+  cooldown_remaining_hours: number | null;
   /** Retention the pattern had when this attempt arrived; null on a first review or a cooldown. */
-  retention_on_arrival: number | null
-  next_review_due: string | null
-}
+  retention_on_arrival: number | null;
+  next_review_due: string | null;
+};
 
 /** A recorded attempt: the API feedback plus the pattern it was practiced under. */
 export type ReportFeedback = {
-  message: string
-  state: PatternState
-  meta: ReportFeedbackMeta
-  pattern: PatternSummary
-}
+  message: string;
+  state: PatternState;
+  meta: ReportFeedbackMeta;
+  pattern: PatternSummary;
+};
 
 /**
  * A problem of the user catalog, as the report form needs it: the problem picker, a preset problem
  * and the guided review's suggestion all fit this shape.
  */
 export type ProblemOption = {
-  id: number
-  problem_name: string
-  slug: string
-  url: string | null
-  difficulty: ProblemDifficulty | null
-  platform?: ProblemPlatform | null
+  id: number;
+  problem_name: string;
+  slug: string;
+  url: string | null;
+  difficulty: ProblemDifficulty | null;
+  platform?: ProblemPlatform | null;
   /** The patterns it can be practiced under. */
-  patterns: PatternSummary[]
-}
+  patterns: PatternSummary[];
+};
 
 export type ReportFilters = {
-  from: string
-  to: string
-  pattern_id: number | ''
-  result: ReportResult | ''
-  order: ReportOrder
-  page: number
-}
+  from: string;
+  to: string;
+  pattern_id: number | '';
+  result: ReportResult | '';
+  order: ReportOrder;
+  page: number;
+};
 
 /** The search of the report form's problem picker. */
 export type ProblemPickerFilters = {
-  problem_name: string
-  difficulty: ProblemDifficulty | ''
+  problem_name: string;
+  difficulty: ProblemDifficulty | '';
+  platform: ProblemPlatform | '';
   /** Pattern slug. */
-  pattern: string
-  page: number
-}
+  pattern: string;
+  page: number;
+};

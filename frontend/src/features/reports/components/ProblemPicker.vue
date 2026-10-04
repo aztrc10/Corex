@@ -1,73 +1,82 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from 'vue';
 
-import BasePagination from '@/shared/components/data/BasePagination.vue'
-import BaseSearchField from '@/shared/components/data/BaseSearchField.vue'
-import BaseButton from '@/shared/components/ui/BaseButton.vue'
-import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
-import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
-import type { SelectOption } from '@/shared/components/ui/types'
-import { plural } from '@/shared/utils/format'
-import { DIFFICULTY_LABEL } from '@/shared/utils/memory'
-import type { ProblemOption, ProblemPickerFilters } from '@/features/reports/types/reports'
-import type { PaginationMeta } from 'types/api'
-import type { PatternSummary, ProblemDifficulty } from 'types/memory'
+import BasePagination from '@/shared/components/data/BasePagination.vue';
+import BaseSearchField from '@/shared/components/data/BaseSearchField.vue';
+import BaseButton from '@/shared/components/ui/BaseButton.vue';
+import BaseSelect from '@/shared/components/ui/BaseSelect.vue';
+import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue';
+import type { SelectOption } from '@/shared/components/ui/types';
+import { plural } from '@/shared/utils/format';
+import { DIFFICULTY_LABEL, PLATFORM_LABEL } from '@/shared/utils/memory';
+import type { ProblemOption, ProblemPickerFilters } from '@/features/reports/types/reports';
+import type { PaginationMeta } from 'types/api';
+import type { PatternSummary, ProblemDifficulty, ProblemPlatform } from 'types/memory';
 
 const props = withDefaults(
   defineProps<{
-    problems: ProblemOption[]
-    meta: PaginationMeta | null
-    filters: ProblemPickerFilters
-    patternOptions: PatternSummary[]
+    problems: ProblemOption[];
+    meta: PaginationMeta | null;
+    filters: ProblemPickerFilters;
+    patternOptions: PatternSummary[];
     /** Set when the pattern is already settled: the list is narrowed to it upstream. */
-    lockedPattern?: PatternSummary | null
-    status: 'idle' | 'loading' | 'ok' | 'error'
-    selectedId: number | null
-    error?: string
+    lockedPattern?: PatternSummary | null;
+    status: 'idle' | 'loading' | 'ok' | 'error';
+    selectedId: number | null;
+    error?: string;
   }>(),
   { lockedPattern: null, error: '' },
-)
+);
 
 const emit = defineEmits<{
-  select: [problem: ProblemOption]
-  search: [filters: Partial<ProblemPickerFilters>]
+  select: [problem: ProblemOption];
+  search: [filters: Partial<ProblemPickerFilters>];
   /** The problem is not in the catalog: report it by its link or its name instead. */
-  outside: []
-}>()
+  outside: [];
+}>();
 
 const difficultyOptions: SelectOption[] = (
   Object.keys(DIFFICULTY_LABEL) as ProblemDifficulty[]
-).map((value) => ({ value, label: DIFFICULTY_LABEL[value] }))
+).map((value) => ({ value, label: DIFFICULTY_LABEL[value] }));
+
+const platformOptions: SelectOption[] = (Object.keys(PLATFORM_LABEL) as ProblemPlatform[]).map(
+  (value) => ({ value, label: PLATFORM_LABEL[value] }),
+);
 
 const patternSelectOptions = computed<SelectOption[]>(() =>
   props.patternOptions.map((pattern) => ({
     value: pattern.slug,
     label: `T${pattern.tier} · ${pattern.pattern_name}`,
   })),
-)
+);
 
 const isFiltered = computed(() =>
-  Boolean(props.filters.problem_name || props.filters.difficulty || props.filters.pattern),
-)
+  Boolean(
+    props.filters.problem_name ||
+    props.filters.platform ||
+    props.filters.difficulty ||
+    props.filters.pattern,
+  ),
+);
 
 /**
  * A settled pattern is already on screen above the list, so repeating its chip on every row is
  * noise. Any *other* pattern a problem belongs to is still worth saying.
  */
 function chipsFor(problem: ProblemOption): PatternSummary[] {
-  const locked = props.lockedPattern
+  const locked = props.lockedPattern;
 
-  return locked ? problem.patterns.filter((option) => option.id !== locked.id) : problem.patterns
+  return locked ? problem.patterns.filter((option) => option.id !== locked.id) : problem.patterns;
 }
 
 const countCaption = computed(() => {
-  const total = props.meta?.total ?? 0
-  const noun = plural(total, 'problema', 'problemas')
+  const total = props.meta?.total ?? 0;
+  const noun = plural(total, 'problema', 'problemas');
 
   return isFiltered.value
     ? `${noun} ${plural(total, 'coincide', 'coinciden')}`
-    : `${noun} en catálogo`
-})
+    : `${noun} en catálogo`;
+});
 </script>
 
 <template>
@@ -75,7 +84,7 @@ const countCaption = computed(() => {
     class="overflow-hidden rounded-lg border border-hairline bg-surface"
     aria-labelledby="problem-step"
   >
-    <header class="flex items-baseline justify-between gap-3 px-4 pt-4">
+    <header class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 pt-4">
       <h2 id="problem-step" class="flex items-baseline gap-2 text-sm font-semibold">
         <span class="tabular font-mono text-xs text-on-surface-variant">01</span>
         Elige el problema
@@ -85,17 +94,30 @@ const countCaption = computed(() => {
       </span>
     </header>
 
-    <div class="flex flex-wrap items-end gap-3 px-4 pt-3">
-      <div class="min-w-0 flex-1 basis-56">
+    <div
+      class="grid grid-cols-1 gap-3 px-4 pt-3"
+      :class="lockedPattern ? 'sm:grid-cols-2' : 'sm:grid-cols-3'"
+    >
+      <div class="min-w-0 sm:col-span-full">
         <BaseSearchField
           id="report-problem-search"
           label="Buscar problema"
-          placeholder="p. ej. valid"
+          placeholder="Buscar por nombre del problema"
           :model-value="filters.problem_name"
           @update:model-value="emit('search', { problem_name: $event })"
         />
       </div>
-      <div class="w-full sm:w-36">
+      <div class="min-w-0">
+        <BaseSelect
+          id="report-problem-platform"
+          label="Plataforma"
+          placeholder="Todas"
+          :options="platformOptions"
+          :model-value="filters.platform"
+          @update:model-value="emit('search', { platform: $event as ProblemPlatform | '' })"
+        />
+      </div>
+      <div class="min-w-0">
         <BaseSelect
           id="report-problem-difficulty"
           label="Dificultad"
@@ -105,7 +127,7 @@ const countCaption = computed(() => {
           @update:model-value="emit('search', { difficulty: $event as ProblemDifficulty | '' })"
         />
       </div>
-      <div v-if="!lockedPattern" class="w-full sm:w-48">
+      <div v-if="!lockedPattern" class="min-w-0">
         <BaseSelect
           id="report-problem-pattern"
           label="Patrón"
