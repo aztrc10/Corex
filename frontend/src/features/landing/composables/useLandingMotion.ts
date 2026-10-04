@@ -36,7 +36,7 @@ const unrounded = { autoRound: false } as const;
 
 // The static layout is complete on its own. Motion marks the root with `data-motion="cinematic"`,
 // which switches the CSS to the pinned layout, and removes it on revert, so reduced motion, a
-// narrow resize or leaving the page all fall back to readable content with no inline styles.
+// narrow or touch viewport, or leaving the page, all fall back to readable content with no inline styles.
 export function useLandingMotion(root: Ref<HTMLElement | null>) {
   let media: gsap.MatchMedia | undefined;
   let disposed = false;
@@ -80,7 +80,13 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
     });
     const stage = q('[data-hero-stage]');
     if (desktop && stage)
-      gsap.from(stage, { opacity: 0, duration: 1.4, ease: 'power2.out', delay: 0.6, clearProps: 'opacity' });
+      gsap.from(stage, {
+        opacity: 0,
+        duration: 1.4,
+        ease: 'power2.out',
+        delay: 0.6,
+        clearProps: 'opacity',
+      });
   }
 
   function buildHero({ desktop, q, qa }: Scene) {
@@ -111,7 +117,7 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
     };
 
     if (!desktop) {
-      // Phones: no pin; the panel straightens as it scrolls in and is complete once fully shown.
+      // Flow layout: no pin; the panel straightens as it scrolls in and is complete once fully shown.
       const timeline = gsap.timeline({
         defaults: { ease: 'none', ...unrounded },
         scrollTrigger: { trigger: card, start: 'top 98%', end: 'bottom bottom', scrub: true },
@@ -163,7 +169,7 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
     if (!section) return;
 
     if (!desktop) {
-      // Phones: each chapter draws its own chart as it scrolls in, finishing by the time the
+      // Flow layout: each chapter draws its own chart as it scrolls in, finishing by the time the
       // whole chart is on screen, so nothing is left half drawn in view.
       qa('[data-chapter-visual]').forEach((visual) => {
         const strokes = visual.querySelectorAll('[data-curve], [data-cline]');
@@ -215,12 +221,21 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
       },
     });
     const rail = (index: number) => {
-      if (rails[index]) timeline.fromTo(rails[index], { scaleX: 0 }, { scaleX: 1, duration: 1 }, index);
+      if (rails[index])
+        timeline.fromTo(rails[index], { scaleX: 0 }, { scaleX: 1, duration: 1 }, index);
     };
     const swap = (from: HTMLElement, to: HTMLElement, at: number) => {
       timeline
-        .to(from.querySelectorAll('[data-line]'), { yPercent: -110, duration: 0.2, stagger: 0.03 }, at)
-        .to(from.querySelectorAll('[data-chapter-fade]'), { opacity: 0, y: -12, duration: 0.15 }, at)
+        .to(
+          from.querySelectorAll('[data-line]'),
+          { yPercent: -110, duration: 0.2, stagger: 0.03 },
+          at,
+        )
+        .to(
+          from.querySelectorAll('[data-chapter-fade]'),
+          { opacity: 0, y: -12, duration: 0.15 },
+          at,
+        )
         .set(to, { opacity: 1 }, at + 0.1)
         .set(from, { opacity: 0 }, at + 0.24)
         .fromTo(
@@ -413,7 +428,12 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
           scale: 1,
           opacity: 0.8,
           ease: 'none',
-          scrollTrigger: { trigger: section, start: 'top bottom', end: 'center center', scrub: true },
+          scrollTrigger: {
+            trigger: section,
+            start: 'top bottom',
+            end: 'center center',
+            scrub: true,
+          },
         },
       );
   }
@@ -425,7 +445,12 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
     const place = (hide: boolean) => {
       if (hide === hidden) return;
       hidden = hide;
-      gsap.to(nav, { yPercent: hide ? -110 : 0, duration: 0.6, ease: landingEase, overwrite: true });
+      gsap.to(nav, {
+        yPercent: hide ? -110 : 0,
+        duration: 0.6,
+        ease: landingEase,
+        overwrite: true,
+      });
     };
     ScrollTrigger.create({
       start: 0,
@@ -455,8 +480,9 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
     media = gsap.matchMedia();
     media.add(
       {
-        desktop: '(min-width: 900px)',
-        mobile: '(max-width: 899px)',
+        desktop:
+          '(min-width: 900px) and (min-height: 700px) and (hover: hover) and (pointer: fine)',
+        fallback: 'all',
         reduced: '(prefers-reduced-motion: reduce)',
       },
       (context) => {
@@ -471,7 +497,7 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
           qa: (selector) => Array.from(element.querySelectorAll(selector)),
         };
         // The cinematic layout must be in place before any trigger measures it.
-        element.dataset.motion = 'cinematic';
+        element.dataset.motion = scene.desktop ? 'cinematic' : 'flow';
         buildEntrance(scene);
         entered = true;
         buildHero(scene);

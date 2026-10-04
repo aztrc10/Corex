@@ -33,10 +33,14 @@ vi.hoisted(() => {
 enableAutoUnmount(afterEach);
 let desktop = true;
 let reduced = false;
+let touch = false;
+let shortViewport = false;
 const queries = new Set<{ refresh: () => void }>();
 
 function matches(query: string) {
-  if (query.includes('hover: hover')) return desktop && !reduced;
+  if (query === 'all') return true;
+  if (query.includes('min-height: 700px') && shortViewport) return false;
+  if (query.includes('hover: hover')) return desktop && !touch && !reduced;
   if (query.includes('prefers-reduced-motion: reduce')) return reduced;
   if (query.includes('min-width: 900px')) return desktop;
   if (query.includes('max-width: 899px')) return !desktop;
@@ -46,6 +50,8 @@ function matches(query: string) {
 beforeEach(() => {
   desktop = true;
   reduced = false;
+  touch = false;
+  shortViewport = false;
   queries.clear();
   vi.stubGlobal('matchMedia', (query: string) => {
     const listeners = new Set<(event: { matches: boolean }) => void>();
@@ -116,7 +122,15 @@ const Host = defineComponent({
 function render() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['landing', 'login', 'register', 'dashboard', 'admin.dashboard', 'privacy', 'terms'].map((name) => ({
+    routes: [
+      'landing',
+      'login',
+      'register',
+      'dashboard',
+      'admin.dashboard',
+      'privacy',
+      'terms',
+    ].map((name) => ({
       path: name === 'landing' ? '/' : `/${name}`,
       name,
       component: { template: '<div />' },
@@ -171,7 +185,7 @@ describe('landing motion lifecycle', () => {
 
     desktop = false;
     await changeMedia();
-    expect(motionFlag()).toBe('cinematic');
+    expect(motionFlag()).toBe('flow');
     expect(pins()).toHaveLength(0);
     expect(second.style.opacity).toBe('');
 
@@ -182,6 +196,28 @@ describe('landing motion lifecycle', () => {
     expect(title.style.transform).toBe('');
     expect(document.querySelector('.pin-spacer')).toBeNull();
   });
+
+  it.each(['touch tablet', 'short desktop'])(
+    'uses flow layout on a wide %s and cleans up pins when resized',
+    async (viewport) => {
+      const wrapper = render();
+      await flushPromises();
+      expect(pins()).toHaveLength(3);
+      if (viewport === 'touch tablet') touch = true;
+      else shortViewport = true;
+      await changeMedia();
+      expect(motionFlag()).toBe('flow');
+      expect(pins()).toHaveLength(0);
+      expect(document.querySelector('.pin-spacer')).toBeNull();
+      expect(wrapper.findAll<HTMLElement>('[data-chapter]')[1]!.element.style.opacity).toBe('');
+      expect(steps.seek(1)).toBe(false);
+      touch = false;
+      shortViewport = false;
+      await changeMedia();
+      expect(motionFlag()).toBe('cinematic');
+      expect(pins()).toHaveLength(3);
+    },
+  );
 
   it('keeps all content static when reduced motion is enabled before mounting', async () => {
     reduced = true;

@@ -1847,11 +1847,9 @@ body {
   }
 }
 
-/* Phones, cinematic: only the hero panel needs depth for its scroll-linked straightening. */
-@media (max-width: 899px) {
-  .landing[data-motion='cinematic'] .landing-hero-card {
-    will-change: transform;
-  }
+/* Touch and short viewports keep the panel below the hero content in normal flow. */
+.landing[data-motion='flow'] .landing-hero-card {
+  will-change: transform;
 }
 
 /* Desktop, cinematic: pinned hero, method and workflow. */
