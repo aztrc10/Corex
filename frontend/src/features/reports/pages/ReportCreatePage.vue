@@ -1,34 +1,34 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 
-import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
-import BaseButton from '@/shared/components/ui/BaseButton.vue'
-import ReportFeedbackCard from '@/features/reports/components/ReportFeedbackCard.vue'
-import ReportForm from '@/features/reports/components/ReportForm.vue'
-import { useReportFormStore } from '@/features/reports/stores/reportFormStore'
-import { useReportsStore } from '@/features/reports/stores/reportsStore'
+import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue';
+import BaseButton from '@/shared/components/ui/BaseButton.vue';
+import ReportFeedbackCard from '@/features/reports/components/ReportFeedbackCard.vue';
+import ReportForm from '@/features/reports/components/ReportForm.vue';
+import { useReportFormStore } from '@/features/reports/stores/reportFormStore';
+import { useReportsStore } from '@/features/reports/stores/reportsStore';
 
-const route = useRoute()
-const router = useRouter()
-const form = useReportFormStore()
-const reports = useReportsStore()
+const route = useRoute();
+const router = useRouter();
+const form = useReportFormStore();
+const reports = useReportsStore();
 
 /** Reads a string query parameter; anything else counts as absent. */
 function queryString(name: string): string {
-  const value = route.query[name]
+  const value = route.query[name];
 
-  return typeof value === 'string' ? value : ''
+  return typeof value === 'string' ? value : '';
 }
 
 /** `?pattern=<slug>`, set by the roadmap's "Practicar". */
-const patternSlug = computed(() => queryString('pattern'))
+const patternSlug = computed(() => queryString('pattern'));
 
 /** `?problem=<slug>`, set by the problem catalog's "Registrar intento". */
-const problemSlug = computed(() => queryString('problem'))
+const problemSlug = computed(() => queryString('problem'));
 
 /** `?url=<judge link>`, set by the catalog's link lookup for a problem outside the catalog. */
-const presetUrl = computed(() => queryString('url'))
+const presetUrl = computed(() => queryString('url'));
 
 /**
  * The pattern the roadmap sent us to practise. It resolves once the options land, and settles
@@ -36,51 +36,54 @@ const presetUrl = computed(() => queryString('url'))
  */
 const lockedPattern = computed(
   () => reports.patternOptions.find((option) => option.slug === patternSlug.value) ?? null,
-)
+);
 
 onMounted(() => {
-  form.reset()
+  form.reset();
   // Landing here without a pattern clears the filter, so a stale narrowing never hides the
   // catalogue from someone who came straight to "Registrar intento".
-  form.searchProblems({ pattern: patternSlug.value })
-  form.loadPresetProblem(problemSlug.value)
-  reports.loadPatternOptions()
-})
+  form.searchProblems({ pattern: patternSlug.value });
+  form.loadPresetProblem(problemSlug.value);
+  reports.loadPatternOptions();
+});
 
 function goToHistory() {
-  router.push({ name: 'reports' })
+  router.push({ name: 'reports' });
 }
 </script>
 
 <template>
-  <ReportFeedbackCard
-    v-if="form.feedback"
-    :feedback="form.feedback"
-    @again="form.reset()"
-    @history="goToHistory"
-  />
-  <section v-else class="flex flex-col gap-4">
-    <AppPageHeader
-      title="Registrar intento"
-      subtitle="Cuenta cómo te fue y Corex recalcula la memoria del patrón."
-    >
-      <template #actions>
-        <BaseButton
-          variant="ghost"
-          size="sm"
-          icon="bi-clock-history"
-          icon-position="leading"
-          @click="goToHistory"
-        >
-          Historial
-        </BaseButton>
-      </template>
-    </AppPageHeader>
-    <ReportForm
-      :locked-pattern="lockedPattern"
-      :suggested-problem="form.presetProblem"
-      :preset-url="presetUrl"
-      @cancel="goToHistory"
+  <Transition name="page" mode="out-in">
+    <ReportFeedbackCard
+      v-if="form.feedback"
+      key="feedback"
+      :feedback="form.feedback"
+      @again="form.reset()"
+      @history="goToHistory"
     />
-  </section>
+    <section v-else key="form" class="flex flex-col gap-4">
+      <AppPageHeader
+        title="Registrar intento"
+        subtitle="Cuenta cómo te fue y Corex recalcula la memoria del patrón."
+      >
+        <template #actions>
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            icon="bi-clock-history"
+            icon-position="leading"
+            @click="goToHistory"
+          >
+            Historial
+          </BaseButton>
+        </template>
+      </AppPageHeader>
+      <ReportForm
+        :locked-pattern="lockedPattern"
+        :suggested-problem="form.presetProblem"
+        :preset-url="presetUrl"
+        @cancel="goToHistory"
+      />
+    </section>
+  </Transition>
 </template>

@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 
-import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
-import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
-import BaseButton from '@/shared/components/ui/BaseButton.vue'
-import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue'
-import AppBottomNav from '@/app/layouts/AppBottomNav.vue'
-import OnboardingTour from '@/features/onboarding/components/OnboardingTour.vue'
-import LogoutButton from '@/features/auth/components/LogoutButton.vue'
-import { useAuthStore } from '@/features/auth/stores/authStore'
-import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore'
-import { homeRouteFor } from '@/app/router/guards'
+import BaseBadge from '@/shared/components/ui/BaseBadge.vue';
+import AlertMessage from '@/shared/components/feedback/AlertMessage.vue';
+import BaseButton from '@/shared/components/ui/BaseButton.vue';
+import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue';
+import AppBottomNav from '@/app/layouts/AppBottomNav.vue';
+import OnboardingTour from '@/features/onboarding/components/OnboardingTour.vue';
+import LogoutButton from '@/features/auth/components/LogoutButton.vue';
+import { useAuthStore } from '@/features/auth/stores/authStore';
+import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore';
+import { homeRouteFor } from '@/app/router/guards';
 
-const route = useRoute()
-const auth = useAuthStore()
-const onboarding = useOnboardingStore()
+const route = useRoute();
+const auth = useAuthStore();
+const onboarding = useOnboardingStore();
 
-const isAdmin = computed(() => auth.user?.role === 'admin')
+const isAdmin = computed(() => auth.user?.role === 'admin');
 
 // Started on any /app route, not only the summary: a reload in the middle of the tour lands on
 // whichever page its step was on, and resumes there. The store decides whether this account has
@@ -26,14 +26,14 @@ watch(
   () => auth.user,
   () => onboarding.start(),
   { immediate: true },
-)
+);
 
 const adminLinks = [
   { name: 'admin.dashboard', label: 'Resumen', icon: 'bi-speedometer2' },
   { name: 'admin.patterns', label: 'Patrones', icon: 'bi-diagram-3' },
   { name: 'admin.problems', label: 'Problemas', icon: 'bi-code-square' },
   { name: 'admin.candidates', label: 'Candidatos', icon: 'bi-inboxes' },
-]
+];
 
 // Nav labels stay short even on desktop (the page's own <h1> carries the full name) — six
 // cells need it below md, and "Agenda" is reserved: it is one of the Mes/Agenda view modes
@@ -45,18 +45,18 @@ const userLinks = [
   { name: 'schedule', label: 'Repasos', icon: 'bi-calendar3' },
   { name: 'reports', label: 'Reports', icon: 'bi-journal-text' },
   { name: 'roadmap', label: 'Roadmap', icon: 'bi-diagram-2' },
-]
+];
 
-const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks))
-const homeRoute = computed(() => homeRouteFor(auth.user?.role ?? null))
-const accountRoute = computed(() => ({ name: isAdmin.value ? 'admin.account' : 'account' }))
+const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks));
+const homeRoute = computed(() => homeRouteFor(auth.user?.role ?? null));
+const accountRoute = computed(() => ({ name: isAdmin.value ? 'admin.account' : 'account' }));
 
 watch(
   () => route.name,
   (name) => {
-    if (name !== 'dashboard' && name !== 'admin.dashboard') auth.clearAccessNotice()
+    if (name !== 'dashboard' && name !== 'admin.dashboard') auth.clearAccessNotice();
   },
-)
+);
 
 // Nested views belong to the section of their parent resource.
 const NESTED_SECTION: Record<string, string> = {
@@ -69,11 +69,11 @@ const NESTED_SECTION: Record<string, string> = {
   review: 'dashboard',
   'reports.create': 'reports',
   'reports.show': 'reports',
-}
-const activeNav = computed(() => NESTED_SECTION[String(route.name)] ?? route.name)
+};
+const activeNav = computed(() => NESTED_SECTION[String(route.name)] ?? route.name);
 
-const ACTIVE = 'border-primary font-semibold text-primary'
-const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
+const ACTIVE = 'border-primary font-semibold text-primary';
+const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface';
 </script>
 
 <template>
@@ -131,7 +131,14 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface'
         class="mb-5"
         @dismiss="auth.clearAccessNotice()"
       />
-      <RouterView />
+      <RouterView v-slot="{ Component, route: viewRoute }">
+        <Transition v-if="viewRoute.meta.role === 'user'" name="page" mode="out-in">
+          <div v-if="Component" :key="viewRoute.path">
+            <component :is="Component" />
+          </div>
+        </Transition>
+        <component :is="Component" v-else />
+      </RouterView>
     </main>
 
     <AppBottomNav :links="navLinks" :active="String(activeNav)" />

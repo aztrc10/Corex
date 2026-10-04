@@ -4,6 +4,40 @@
 /* Bind Tailwind's `dark:` variant to the data-theme set by shared/services/theme.ts. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+.page-enter-active {
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  will-change: opacity, transform;
+}
+
+.page-leave-active {
+  transition: opacity 120ms ease-in, transform 120ms ease-in;
+  will-change: opacity, transform;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+    will-change: auto;
+  }
+
+  .page-enter-from,
+  .page-leave-to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Corex design tokens. @theme = light palette (default); dark palette overrides
    the same custom properties under :root[data-theme='dark']. */
 @theme {
