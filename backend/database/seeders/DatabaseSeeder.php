@@ -41,8 +41,8 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'user@corex.test'],
             [
-                'name' => 'Azael Demo',
-                'username' => 'azaeldemo',
+                'name' => 'User Demo',
+                'username' => 'userdemo',
                 'role' => 'user',
                 'is_active' => true,
                 'password' => Hash::make('password'),
