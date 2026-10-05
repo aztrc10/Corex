@@ -141,7 +141,11 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface';
       </RouterView>
     </main>
 
-    <AppBottomNav :links="navLinks" :active="String(activeNav)" />
+    <AppBottomNav
+      v-if="isAdmin || !onboarding.active || onboarding.paused"
+      :links="navLinks"
+      :active="String(activeNav)"
+    />
 
     <OnboardingTour v-if="!isAdmin" />
   </div>

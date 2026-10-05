@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import AppLayout from '@/app/layouts/AppLayout.vue';
 import { authGuard } from '@/app/router/guards';
 import { useAuthStore } from '@/features/auth/stores/authStore';
+import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore';
 import AlertMessage from '@/shared/components/feedback/AlertMessage.vue';
 
 enableAutoUnmount(afterEach);
@@ -164,4 +165,27 @@ it('keeps admin routes outside page transitions', async () => {
   await flushPromises();
   expect(wrapper.get('h1').text()).toBe('/app/schedule');
   expect(wrapper.find('.page-enter-active, .page-leave-active').exists()).toBe(false);
+});
+
+it('hides mobile navigation during the tour and restores it when paused or finished', async () => {
+  const { wrapper } = await mountRoutedLayout();
+  const onboarding = useOnboardingStore();
+  const bottomNav = () => wrapper.find('app-bottom-nav-stub');
+
+  expect(bottomNav().exists()).toBe(true);
+  onboarding.active = true;
+  await flushPromises();
+  expect(bottomNav().exists()).toBe(false);
+
+  onboarding.paused = true;
+  await flushPromises();
+  expect(bottomNav().exists()).toBe(true);
+
+  onboarding.paused = false;
+  await flushPromises();
+  expect(bottomNav().exists()).toBe(false);
+
+  onboarding.active = false;
+  await flushPromises();
+  expect(bottomNav().exists()).toBe(true);
 });
