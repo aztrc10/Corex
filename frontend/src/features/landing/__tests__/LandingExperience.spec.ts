@@ -107,7 +107,7 @@ describe('public landing', () => {
       expect(wrapper.get('.landing-hero-actions .landing-action').text()).toContain(label);
       expect(wrapper.findAll('[data-chapter]')).toHaveLength(3);
       expect(wrapper.findAll('[data-step]')).toHaveLength(3);
-      expect(wrapper.findAll('details')).toHaveLength(6);
+      expect(wrapper.findAll('details')).toHaveLength(7);
       expect(wrapper.findAll('[inert], .pin-spacer')).toHaveLength(0);
       expect(apiClient.get).not.toHaveBeenCalled();
       expect(apiClient.post).not.toHaveBeenCalled();

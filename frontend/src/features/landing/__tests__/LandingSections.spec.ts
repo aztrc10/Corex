@@ -116,12 +116,13 @@ describe('questions', () => {
   it('opens the first answer and keeps the accordion exclusive', () => {
     const wrapper = mount(LandingQuestions);
     const details = wrapper.findAll('details');
-    expect(details).toHaveLength(6);
+    expect(details).toHaveLength(7);
     expect(details.map((item) => item.attributes('name'))).toEqual(
-      Array(6).fill('landing-questions'),
+      Array(7).fill('landing-questions'),
     );
     expect(details.map((item) => item.attributes('open') !== undefined)).toEqual([
       true,
+      false,
       false,
       false,
       false,
