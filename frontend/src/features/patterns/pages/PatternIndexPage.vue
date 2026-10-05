@@ -50,8 +50,12 @@ const fieldError = computed(() => {
     : null
 })
 
+// A known empty answer stays on screen while the same query reloads; only an unknown one waits.
 const showSkeleton = computed(
-  () => store.items.length === 0 && (store.status === 'loading' || store.status === 'idle'),
+  () =>
+    store.items.length === 0 &&
+    (store.status === 'loading' || store.status === 'idle') &&
+    !store.isEmpty,
 )
 const refreshing = computed(() => store.status === 'loading' && store.items.length > 0)
 </script>
@@ -118,7 +122,12 @@ const refreshing = computed(() => store.status === 'loading' && store.items.leng
       description="Cuando el equipo publique el catálogo, aparecerá aquí."
     />
 
-    <div v-else :aria-busy="refreshing" :class="refreshing ? 'opacity-60 transition-opacity' : ''">
+    <div
+      v-else
+      class="state-in"
+      :aria-busy="refreshing"
+      :class="refreshing ? 'opacity-60 transition-opacity' : ''"
+    >
       <!-- Both carry the tour target; only the one on screen is ever spotlit. -->
       <PatternCardList data-tour="catalogue" class="md:hidden" :patterns="store.items" :now="now" />
       <PatternsTable data-tour="catalogue" class="max-md:hidden" :patterns="store.items" :now="now">

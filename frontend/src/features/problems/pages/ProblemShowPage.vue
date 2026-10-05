@@ -32,7 +32,7 @@ const ACTION =
     v-if="!store.isLoaded(problem) && store.status !== 'error'"
     role="status"
     aria-live="polite"
-    class="flex flex-col gap-4"
+    class="loading-in flex flex-col gap-4"
   >
     <BaseSkeleton width="14rem" height="1.5rem" rounded="md" />
     <BaseSkeleton height="6rem" rounded="md" />
@@ -74,7 +74,7 @@ const ACTION =
     </BaseButton>
   </BaseEmptyState>
 
-  <section v-else class="flex flex-col gap-4" :aria-busy="store.status === 'loading'">
+  <section v-else class="state-in flex flex-col gap-4" :aria-busy="store.status === 'loading'">
     <header class="flex flex-col gap-4">
       <RouterLink
         :to="{ name: 'problems' }"

@@ -26,7 +26,7 @@ watch(
     v-if="store.detailStatus === 'loading' || store.detailStatus === 'idle'"
     role="status"
     aria-live="polite"
-    class="mx-auto flex w-full max-w-[41.25rem] flex-col gap-3"
+    class="loading-in mx-auto flex w-full max-w-[41.25rem] flex-col gap-3"
   >
     <BaseSkeleton height="7rem" rounded="md" />
     <BaseSkeleton height="12rem" rounded="md" />
@@ -67,5 +67,5 @@ watch(
     </BaseButton>
   </BaseEmptyState>
 
-  <ReportDetailCard v-else :report="store.detail" />
+  <ReportDetailCard v-else class="state-in" :report="store.detail" />
 </template>

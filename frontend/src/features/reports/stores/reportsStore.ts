@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
+import { isKnownEmpty, queryKey } from '@/shared/utils/query'
 import * as problemService from '@/features/problems/services/problemService'
 import * as reportService from '@/features/reports/services/reportService'
 import type { ReportListParams } from '@/features/reports/services/reportService'
@@ -40,6 +41,7 @@ export const useReportsStore = defineStore('reports', {
     error: '',
     /** Validation errors of the filters themselves, e.g. an end date before the start date. */
     fieldErrors: {} as ValidationErrors,
+    answeredFor: null as string | null,
     filters: emptyFilters(),
     patternOptions: [] as PatternSummary[],
     detail: null as ReportItem | null,
@@ -48,7 +50,7 @@ export const useReportsStore = defineStore('reports', {
     notFound: false,
   }),
   getters: {
-    isEmpty: (state): boolean => state.status === 'ok' && state.items.length === 0,
+    isEmpty: (state): boolean => isKnownEmpty(state, queryKey(toParams(state.filters))),
     hasFilters: (state): boolean =>
       Boolean(
         state.filters.from || state.filters.to || state.filters.pattern_id || state.filters.result,
@@ -59,10 +61,12 @@ export const useReportsStore = defineStore('reports', {
       this.status = 'loading'
       this.error = ''
       this.fieldErrors = {}
+      const params = toParams(this.filters)
       try {
-        const { data } = await reportService.list(toParams(this.filters))
+        const { data } = await reportService.list(params)
         this.items = data.data ?? []
         this.meta = (data.meta as unknown as PaginationMeta) ?? null
+        this.answeredFor = queryKey(params)
         this.status = 'ok'
       } catch (error) {
         const normalized = normalizeApiError(error, 'No pudimos cargar tu historial.')

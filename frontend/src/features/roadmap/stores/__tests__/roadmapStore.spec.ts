@@ -77,6 +77,27 @@ describe('roadmapStore', () => {
     expect(store.isEmpty).toBe(true)
   })
 
+  it('stays empty while a revisit reloads an empty catalogue', async () => {
+    respondWith({ nodes: [], edges: [] })
+    const store = useRoadmapStore()
+    await store.load()
+    vi.mocked(roadmapService.get).mockReturnValueOnce(new Promise(() => {}))
+
+    void store.load()
+
+    expect(store.status).toBe('loading')
+    expect(store.isEmpty).toBe(true)
+  })
+
+  it('is not empty before the first answer', () => {
+    vi.mocked(roadmapService.get).mockReturnValueOnce(new Promise(() => {}))
+    const store = useRoadmapStore()
+
+    void store.load()
+
+    expect(store.isEmpty).toBe(false)
+  })
+
   it('toggles selection on repeated clicks', async () => {
     respondWith({ nodes: [node(1)], edges: [] })
     const store = useRoadmapStore()

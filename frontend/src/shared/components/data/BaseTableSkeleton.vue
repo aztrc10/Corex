@@ -14,7 +14,7 @@ withDefaults(
   <div
     role="status"
     aria-live="polite"
-    class="overflow-hidden rounded-lg border border-hairline bg-surface"
+    class="loading-in overflow-hidden rounded-lg border border-hairline bg-surface"
   >
     <div class="flex gap-4 border-b border-hairline bg-surface-2 px-4 py-3">
       <BaseSkeleton width="4.375rem" intensity="strong" />

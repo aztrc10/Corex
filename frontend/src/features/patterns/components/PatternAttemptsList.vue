@@ -59,7 +59,7 @@ function day(iso: string): string {
     <div
       v-if="status === 'loading' || status === 'idle'"
       role="status"
-      class="flex flex-col gap-3 px-4 pb-4"
+      class="loading-in flex flex-col gap-3 px-4 pb-4"
     >
       <span v-for="index in 3" :key="index" class="h-2.5 rounded-xs bg-on-surface/8" />
       <span class="sr-only">Cargando intentos…</span>

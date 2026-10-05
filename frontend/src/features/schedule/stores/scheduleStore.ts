@@ -19,8 +19,9 @@ export const useScheduleStore = defineStore('schedule', {
   getters: {
     today: (state): string => state.schedule?.today ?? '',
     reviews: (state): ScheduleReview[] => state.schedule?.reviews ?? [],
+    /** Read from the last answer, not the request: a reload keeps the known empty state on screen. */
     isEmpty(): boolean {
-      return this.status === 'ok' && this.reviews.length === 0
+      return this.schedule !== null && this.reviews.length === 0
     },
   },
   actions: {
