@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 
 import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
-import BaseSkeleton from '@/shared/components/feedback/BaseSkeleton.vue'
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseModal from '@/shared/components/ui/BaseModal.vue'
@@ -15,6 +14,7 @@ import RoadmapFilterTabs from '@/features/roadmap/components/RoadmapFilterTabs.v
 import RoadmapLegendBar from '@/features/roadmap/components/RoadmapLegendBar.vue'
 import RoadmapMobileList from '@/features/roadmap/components/RoadmapMobileList.vue'
 import RoadmapPracticeLink from '@/features/roadmap/components/RoadmapPracticeLink.vue'
+import RoadmapSkeleton from '@/features/roadmap/components/RoadmapSkeleton.vue'
 import { layoutBoard } from '@/features/roadmap/utils/board'
 import { BOARD_FILTERS, LIST_FILTERS } from '@/features/roadmap/utils/filters'
 import { useRoadmapStore } from '@/features/roadmap/stores/roadmapStore'
@@ -86,9 +86,9 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
       v-if="showSkeleton"
       role="status"
       aria-live="polite"
-      class="loading-in flex flex-col gap-4"
+      class="loading-in"
     >
-      <BaseSkeleton height="22rem" rounded="md" />
+      <RoadmapSkeleton :board="isBoard" />
       <span class="sr-only">Cargando el roadmap…</span>
     </div>
 

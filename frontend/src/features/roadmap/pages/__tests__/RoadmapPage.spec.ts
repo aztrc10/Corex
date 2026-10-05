@@ -70,7 +70,34 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+/** Mounts while the API has not answered yet, so the page stays on its skeleton. */
+async function mountLoading(wide: boolean) {
+  stubViewport(wide)
+  vi.mocked(roadmapService.get).mockReturnValue(new Promise(() => {}))
+
+  const wrapper = mount(RoadmapPage)
+  await flushPromises()
+
+  return wrapper.get('[role="status"]')
+}
+
 describe('RoadmapPage', () => {
+  it('draws the board shape while it loads: the filter chips, one column per tier, the legend', async () => {
+    const skeleton = await mountLoading(true)
+
+    expect(skeleton.findAll('.rounded-full.border.px-3').length).toBe(6)
+    expect(skeleton.findAll('.grid > div').length).toBe(3)
+    expect(skeleton.text()).toContain('Sin practicar')
+  })
+
+  it('draws the phone list shape while it loads: tier tabs and pattern rows', async () => {
+    const skeleton = await mountLoading(false)
+
+    expect(skeleton.findAll('.min-w-21').length).toBe(3)
+    expect(skeleton.findAll('.min-h-17').length).toBe(5)
+    expect(skeleton.find('.grid').exists()).toBe(false)
+  })
+
   it('summarises the catalogue in the subtitle', async () => {
     const wrapper = await mountPage(true)
 
