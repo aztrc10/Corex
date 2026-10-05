@@ -86,15 +86,15 @@ describe('RoadmapPage', () => {
     const skeleton = await mountLoading(true)
 
     expect(skeleton.findAll('.rounded-full.border.px-3').length).toBe(6)
-    expect(skeleton.findAll('.grid > div').length).toBe(3)
+    expect(skeleton.findAll('.grid > div').length).toBe(4)
     expect(skeleton.text()).toContain('Sin practicar')
   })
 
   it('draws the phone list shape while it loads: tier tabs and pattern rows', async () => {
     const skeleton = await mountLoading(false)
 
-    expect(skeleton.findAll('.min-w-21').length).toBe(3)
-    expect(skeleton.findAll('.min-h-17').length).toBe(5)
+    expect(skeleton.findAll('.min-w-21').length).toBe(4)
+    expect(skeleton.findAll('.min-h-17').length).toBe(8)
     expect(skeleton.find('.grid').exists()).toBe(false)
   })
 

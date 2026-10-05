@@ -2,18 +2,21 @@
 import BaseSkeleton from '@/shared/components/feedback/BaseSkeleton.vue'
 import RoadmapLegendBar from '@/features/roadmap/components/RoadmapLegendBar.vue'
 import RoadmapMeter from '@/features/roadmap/components/RoadmapMeter.vue'
-import { COL_GAP, HEAD_H, ROW_GAP, ROW_H } from '@/features/roadmap/utils/board'
+import { COL_GAP, COL_W_MAX, COL_W_MIN, HEAD_H, ROW_GAP, ROW_H } from '@/features/roadmap/utils/board'
 import { BOARD_FILTERS, LIST_FILTERS } from '@/features/roadmap/utils/filters'
 
 // The shape of the map while it loads: the same filter strip, tier columns, pills, rows and legend
 // the page draws, on the board's own geometry, so the answer lands in place instead of reflowing.
 defineProps<{ board: boolean }>()
 
-/** Rows per tier column: uneven, the way a real catalogue thins out towards the advanced tiers. */
-const COLUMNS = [6, 5, 4]
+/** Patterns per tier, as docs/pattern-catalog.md sizes the four tiers of the catalogue. */
+const COLUMNS = [10, 12, 17, 11]
 const BOARD_HEIGHT = HEAD_H + Math.max(...COLUMNS) * (ROW_H + ROW_GAP)
+/** Columns negotiate their width like the board's: between its bounds, scrolling (here, clipping) below. */
+const BOARD_COLUMNS = `repeat(${COLUMNS.length}, minmax(${COL_W_MIN}px, ${COL_W_MAX}px))`
 const NAME_WIDTHS = ['64%', '48%', '72%', '40%', '58%', '52%']
-const PHONE_ROWS = 5
+/** Enough rows to fill a phone screen below the tier tabs. */
+const PHONE_ROWS = 8
 
 /** A chip or tab is as wide as its label: the strip keeps its rhythm before the counts arrive. */
 const labelWidth = (label: string) => `${(label.length * 0.4).toFixed(2)}rem`
@@ -36,10 +39,15 @@ const labelWidth = (label: string) => `${(label.length * 0.4).toFixed(2)}rem`
       </div>
 
       <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
-        <div class="p-4">
+        <!-- The board's own scroller caps it at 36rem; the skeleton clips where the board scrolls. -->
+        <div class="max-h-[36rem] overflow-hidden p-4">
           <div
-            class="grid grid-cols-3"
-            :style="{ columnGap: `${COL_GAP}px`, height: `${BOARD_HEIGHT}px` }"
+            class="grid justify-center"
+            :style="{
+              gridTemplateColumns: BOARD_COLUMNS,
+              columnGap: `${COL_GAP}px`,
+              height: `${BOARD_HEIGHT}px`,
+            }"
           >
             <div v-for="(rows, column) in COLUMNS" :key="column" class="min-w-0">
               <div class="flex flex-col gap-2" :style="{ height: `${HEAD_H}px` }">
@@ -87,11 +95,11 @@ const labelWidth = (label: string) => `${(label.length * 0.4).toFixed(2)}rem`
       </div>
 
       <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
-        <div class="flex gap-2 border-b border-hairline px-5 py-3">
+        <div class="flex gap-2 overflow-hidden border-b border-hairline px-5 py-3">
           <span
             v-for="column in COLUMNS.length"
             :key="column"
-            class="flex min-h-12 min-w-21 flex-col justify-center gap-2 rounded-lg border border-hairline px-3 py-2"
+            class="flex min-h-12 min-w-21 shrink-0 flex-col justify-center gap-2 rounded-lg border border-hairline px-3 py-2"
           >
             <span class="flex h-4 items-center gap-2">
               <BaseSkeleton width="1rem" height="0.5rem" intensity="strong" />
