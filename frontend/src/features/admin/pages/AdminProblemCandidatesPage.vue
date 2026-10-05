@@ -104,7 +104,7 @@ async function confirmReject() {
 
     <BaseTableSkeleton v-if="showSkeleton" :rows="4" message="Cargando candidatos…" />
 
-    <div v-else-if="store.status === 'error'" class="flex flex-col gap-3">
+    <div v-else-if="store.status === 'error'" class="state-in flex flex-col gap-3">
       <AlertMessage
         :title="store.errorTitle"
         :message="store.error"
@@ -135,7 +135,7 @@ async function confirmReject() {
 
     <div
       v-else
-      class="flex flex-col gap-3"
+      class="state-in flex flex-col gap-3"
       :aria-busy="refreshing"
       :class="refreshing ? 'opacity-60 transition-opacity' : ''"
     >

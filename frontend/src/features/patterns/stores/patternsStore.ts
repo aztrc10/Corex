@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
+import { isKnownEmpty, queryKey } from '@/shared/utils/query'
 import * as patternService from '@/features/patterns/services/patternService'
 import type { PatternListParams } from '@/features/patterns/services/patternService'
 import type {
@@ -43,11 +44,12 @@ export const usePatternsStore = defineStore('patterns', {
     meta: null as PatternListMeta | null,
     error: '',
     fieldErrors: {} as ValidationErrors,
+    answeredFor: null as string | null,
     filters: emptyFilters(),
   }),
   getters: {
     summary: (state): CatalogSummary | null => state.meta?.summary ?? null,
-    isEmpty: (state): boolean => state.status === 'ok' && state.items.length === 0,
+    isEmpty: (state): boolean => isKnownEmpty(state, queryKey(toParams(state.filters))),
     hasFilters: (state): boolean =>
       Boolean(state.filters.pattern_name || state.filters.tier || state.filters.review),
   },
@@ -57,11 +59,13 @@ export const usePatternsStore = defineStore('patterns', {
       this.status = 'loading'
       this.error = ''
       this.fieldErrors = {}
+      const params = toParams(this.filters)
       try {
-        const { data } = await patternService.list(toParams(this.filters))
+        const { data } = await patternService.list(params)
         if (request !== latestRequest) return
         this.items = data.data ?? []
         this.meta = (data.meta as unknown as PatternListMeta) ?? null
+        this.answeredFor = queryKey(params)
         this.status = 'ok'
       } catch (error) {
         if (request !== latestRequest) return

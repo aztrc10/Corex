@@ -28,6 +28,31 @@ describe('problemsStore', () => {
     list.mockResolvedValue(emptyPage)
   })
 
+  // The store outlives the page: a revisit reloads the same query, and the empty answer it holds
+  // stays on screen meanwhile instead of turning back into a skeleton.
+  it('stays empty while the same query reloads', async () => {
+    list.mockResolvedValueOnce(emptyPage)
+    list.mockReturnValueOnce(new Promise(() => {}))
+    const store = useProblemsStore()
+
+    await store.load()
+    void store.load()
+
+    expect(store.status).toBe('loading')
+    expect(store.isEmpty).toBe(true)
+  })
+
+  it('does not call a different query empty before it answers', async () => {
+    list.mockResolvedValueOnce(emptyPage)
+    list.mockReturnValueOnce(new Promise(() => {}))
+    const store = useProblemsStore()
+
+    await store.load()
+    void store.setFilters({ problem_name: 'sum' })
+
+    expect(store.isEmpty).toBe(false)
+  })
+
   it('sends only the filters that are set, platform included', async () => {
     const store = useProblemsStore()
 

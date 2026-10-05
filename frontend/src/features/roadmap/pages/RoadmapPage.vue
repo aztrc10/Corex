@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 
 import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
-import BaseSkeleton from '@/shared/components/feedback/BaseSkeleton.vue'
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseModal from '@/shared/components/ui/BaseModal.vue'
@@ -15,6 +14,7 @@ import RoadmapFilterTabs from '@/features/roadmap/components/RoadmapFilterTabs.v
 import RoadmapLegendBar from '@/features/roadmap/components/RoadmapLegendBar.vue'
 import RoadmapMobileList from '@/features/roadmap/components/RoadmapMobileList.vue'
 import RoadmapPracticeLink from '@/features/roadmap/components/RoadmapPracticeLink.vue'
+import RoadmapSkeleton from '@/features/roadmap/components/RoadmapSkeleton.vue'
 import { layoutBoard } from '@/features/roadmap/utils/board'
 import { BOARD_FILTERS, LIST_FILTERS } from '@/features/roadmap/utils/filters'
 import { useRoadmapStore } from '@/features/roadmap/stores/roadmapStore'
@@ -59,7 +59,10 @@ const subtitle = computed(() => {
   return parts.join(' · ')
 })
 
-const showSkeleton = computed(() => store.status === 'loading' && store.nodes.length === 0)
+// A known empty roadmap stays on screen while a revisit reloads it.
+const showSkeleton = computed(
+  () => store.status === 'loading' && store.nodes.length === 0 && !store.isEmpty,
+)
 const showContent = computed(() => store.nodes.length > 0 && store.status !== 'error')
 
 /** Tier columns for the phone's tab strip: the same counters and meters the board draws. */
@@ -79,8 +82,13 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
   <section class="flex flex-col gap-4">
     <AppPageHeader title="Roadmap" :subtitle="subtitle" />
 
-    <div v-if="showSkeleton" role="status" aria-live="polite" class="flex flex-col gap-4">
-      <BaseSkeleton height="22rem" rounded="md" />
+    <div
+      v-if="showSkeleton"
+      role="status"
+      aria-live="polite"
+      class="loading-in"
+    >
+      <RoadmapSkeleton :board="isBoard" />
       <span class="sr-only">Cargando el roadmap…</span>
     </div>
 
@@ -109,7 +117,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
       description="Cuando el equipo publique el catálogo, el mapa aparecerá aquí."
     />
 
-    <template v-else-if="showContent">
+    <div v-else-if="showContent" class="state-in flex flex-col gap-4">
       <RoadmapFilterTabs
         :filters="isBoard ? BOARD_FILTERS : LIST_FILTERS"
         :appearance="isBoard ? 'chips' : 'tabs'"
@@ -173,7 +181,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
         @update:tier="store.setTier($event)"
         @reset="store.resetFilters()"
       />
-    </template>
+    </div>
 
     <BaseModal
       v-if="!isBoard"

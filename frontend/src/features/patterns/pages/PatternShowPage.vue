@@ -66,7 +66,7 @@ const historyTo = computed(() => ({
     v-if="!store.isLoaded(pattern) && store.status !== 'error'"
     role="status"
     aria-live="polite"
-    class="flex flex-col gap-4"
+    class="loading-in flex flex-col gap-4"
   >
     <BaseSkeleton width="14rem" height="1.5rem" rounded="md" />
     <BaseSkeleton height="5rem" rounded="md" />
@@ -82,7 +82,7 @@ const historyTo = computed(() => ({
     @retry="store.load(pattern)"
   />
 
-  <section v-else class="flex flex-col gap-4" :aria-busy="store.status === 'loading'">
+  <section v-else class="state-in flex flex-col gap-4" :aria-busy="store.status === 'loading'">
     <PatternHeader
       :name="store.detail.pattern_name"
       :tier="store.detail.tier"

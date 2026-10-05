@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
+import { isKnownEmpty, queryKey } from '@/shared/utils/query'
 import { buildGraph, isBlocked, type RoadmapGraph } from '@/features/roadmap/utils/graph'
 import {
   filterCounts,
@@ -13,6 +14,9 @@ import type { RoadmapEdge, RoadmapNode } from '@/features/roadmap/types/roadmap'
 
 type Status = 'idle' | 'loading' | 'ok' | 'error'
 
+/** The roadmap takes no params: every load is the same query. */
+const ROADMAP_QUERY = queryKey({})
+
 /** The catalogue map: every pattern, its prerequisites, and the caller's memory state on each. */
 export const useRoadmapStore = defineStore('roadmap', {
   state: () => ({
@@ -20,6 +24,7 @@ export const useRoadmapStore = defineStore('roadmap', {
     nodes: [] as RoadmapNode[],
     edges: [] as RoadmapEdge[],
     error: '',
+    answeredFor: null as string | null,
     /** Clicked pattern; stays focused until cleared. */
     selectedId: null as number | null,
     filter: 'all' as RoadmapFilterKey,
@@ -104,7 +109,10 @@ export const useRoadmapStore = defineStore('roadmap', {
       }
     },
     isEmpty(): boolean {
-      return this.status === 'ok' && this.nodes.length === 0
+      return isKnownEmpty(
+        { status: this.status, items: this.nodes, answeredFor: this.answeredFor },
+        ROADMAP_QUERY,
+      )
     },
     practicedCount(): number {
       return this.nodes.filter((node) => node.state !== null).length
@@ -121,6 +129,7 @@ export const useRoadmapStore = defineStore('roadmap', {
         const { data } = await roadmapService.get()
         this.nodes = data.data?.nodes ?? []
         this.edges = data.data?.edges ?? []
+        this.answeredFor = ROADMAP_QUERY
         // Keep the selection only if it still resolves to a node in the fresh graph.
         if (this.selectedId !== null && !this.nodes.some((node) => node.id === this.selectedId)) {
           this.selectedId = null

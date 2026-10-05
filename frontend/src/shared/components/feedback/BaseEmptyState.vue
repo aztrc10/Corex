@@ -13,7 +13,7 @@ withDefaults(
 
 <template>
   <div
-    class="flex flex-col items-center gap-4 rounded-lg border border-hairline bg-surface px-6 py-13 text-center"
+    class="state-in flex flex-col items-center gap-4 rounded-lg border border-hairline bg-surface px-6 py-13 text-center"
   >
     <span
       class="inline-flex h-12 w-12 items-center justify-center rounded-lg border"

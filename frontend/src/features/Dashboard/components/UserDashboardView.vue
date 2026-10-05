@@ -79,10 +79,10 @@ const TITLE = 'text-sm font-semibold'
     <AppPageHeader data-tour="summary" title="Tu resumen" :subtitle="subtitle" />
 
     <div
-      v-if="store.loadingOverview || (!overview && !store.error)"
+      v-if="!overview && !store.error"
       role="status"
       aria-live="polite"
-      class="flex flex-col gap-4"
+      class="loading-in flex flex-col gap-4"
     >
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <BaseCard v-for="slot in 4" :key="slot">
@@ -96,7 +96,7 @@ const TITLE = 'text-sm font-semibold'
       <span class="sr-only">Cargando tu resumen…</span>
     </div>
 
-    <div v-else-if="store.error" class="flex flex-col items-start gap-3">
+    <div v-else-if="store.error" class="state-in flex flex-col items-start gap-3">
       <AlertMessage :message="store.error" icon="bi-exclamation-octagon" />
       <BaseButton
         variant="ghost"
@@ -109,7 +109,7 @@ const TITLE = 'text-sm font-semibold'
       </BaseButton>
     </div>
 
-    <template v-else-if="overview">
+    <div v-else-if="overview" class="state-in flex flex-col gap-4">
       <!-- Headline metrics -->
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <BaseStatCard
@@ -493,6 +493,6 @@ const TITLE = 'text-sm font-semibold'
           </div>
         </div>
       </BaseCard>
-    </template>
+    </div>
   </section>
 </template>

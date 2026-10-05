@@ -93,6 +93,20 @@ describe('SchedulePage — the tour example', () => {
     expect(wrapper.find('[data-month]').exists()).toBe(false)
   })
 
+  // The store outlives the page: coming back reloads it, and the empty answer it already holds must
+  // stay on screen meanwhile — never an empty calendar that then turns into the empty state.
+  it('keeps the known empty state while a revisit reloads', async () => {
+    useScheduleStore().$patch({ status: 'ok', schedule: { today: '2026-09-24', reviews: [] } })
+    vi.mocked(scheduleService.get).mockReturnValue(new Promise(() => {}))
+
+    const wrapper = mountPage()
+    await flushPromises()
+
+    expect(useScheduleStore().status).toBe('loading')
+    expect(wrapper.find('[data-month]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Aún no tienes repasos programados')
+  })
+
   it('does not wait for the API to show the example', () => {
     vi.mocked(scheduleService.get).mockReturnValue(new Promise(() => {}))
     tourOn('schedule')
