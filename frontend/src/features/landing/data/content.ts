@@ -91,6 +91,11 @@ export const questionsTitle = 'Antes de\nempezar.';
 
 export const questions: readonly { id?: string; question: string; answer: string }[] = [
   {
+    question: '¿Qué es Corex?',
+    answer:
+      'La guía de tu conocimiento en algoritmos. Registras cómo te fue en cada problema y Corex te muestra qué patrones dominas, cuáles se te están olvidando y cuándo repasarlos.',
+  },
+  {
     question: '¿Dónde resuelvo los problemas?',
     answer:
       'En LeetCode o en el entorno que prefieras. Corex no ejecuta soluciones ni incluye un editor: aquí eliges qué practicar, registras el resultado y organizas tus repasos.',
