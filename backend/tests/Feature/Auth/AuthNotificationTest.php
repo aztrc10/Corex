@@ -61,3 +61,23 @@ it('delivers the auth email with its subject, recipient, inline logo and Spanish
         '/auth/login',
     ],
 ]);
+
+it('renders dark backgrounds on the email structure used by mobile clients', function (): void {
+    config(['mail.default' => 'array']);
+    $user = User::factory()->make(['id' => 101, 'email' => 'alvaro@example.com']);
+
+    $user->notifyNow(new VerifyEmailNotification);
+
+    $html = Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getHtmlBody();
+    $document = new DOMDocument;
+    $document->loadHTML($html);
+    $xpath = new DOMXPath($document);
+
+    expect($xpath->query('//meta[@name="color-scheme" and @content="dark"]'))->toHaveCount(1)
+        ->and($xpath->query('//table[contains(@class, "wrapper") and @bgcolor="#090a0c"]'))->toHaveCount(1)
+        ->and($xpath->query('//table[contains(@class, "content") and @bgcolor="#090a0c"]'))->toHaveCount(1)
+        ->and($xpath->query('//table[contains(@class, "inner-body") and @bgcolor="#111318"]'))->toHaveCount(1)
+        ->and($xpath->query('//table[contains(@class, "inner-body")]/tr/td[@bgcolor="#111318"]'))->toHaveCount(1)
+        ->and($xpath->query('//table[contains(@class, "inner-body")]/tr/td[contains(@class, "header") and @bgcolor="#151820"]'))->toHaveCount(1)
+        ->and($xpath->query('//table[contains(@class, "footer") and contains(@style, "background-color: #090a0c")]'))->toHaveCount(1);
+});
