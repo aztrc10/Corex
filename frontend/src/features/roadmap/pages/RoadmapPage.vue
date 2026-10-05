@@ -59,7 +59,10 @@ const subtitle = computed(() => {
   return parts.join(' · ')
 })
 
-const showSkeleton = computed(() => store.status === 'loading' && store.nodes.length === 0)
+// A known empty roadmap stays on screen while a revisit reloads it.
+const showSkeleton = computed(
+  () => store.status === 'loading' && store.nodes.length === 0 && !store.isEmpty,
+)
 const showContent = computed(() => store.nodes.length > 0 && store.status !== 'error')
 
 /** Tier columns for the phone's tab strip: the same counters and meters the board draws. */

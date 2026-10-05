@@ -48,6 +48,31 @@ describe('patternsStore', () => {
     vi.clearAllMocks()
   })
 
+  // The store outlives the page: a revisit reloads the same query, and the empty answer it holds
+  // stays on screen meanwhile instead of turning back into a skeleton.
+  it('stays empty while the same query reloads', async () => {
+    list.mockResolvedValueOnce(page())
+    list.mockReturnValueOnce(new Promise(() => {}))
+    const store = usePatternsStore()
+
+    await store.load()
+    void store.load()
+
+    expect(store.status).toBe('loading')
+    expect(store.isEmpty).toBe(true)
+  })
+
+  it('does not call a different query empty before it answers', async () => {
+    list.mockResolvedValueOnce(page())
+    list.mockReturnValueOnce(new Promise(() => {}))
+    const store = usePatternsStore()
+
+    await store.load()
+    void store.setFilters({ pattern_name: 'two' })
+
+    expect(store.isEmpty).toBe(false)
+  })
+
   it('sends only the filters the user set, without the default order, and goes back to page 1', async () => {
     list.mockResolvedValue(page())
     const store = usePatternsStore()

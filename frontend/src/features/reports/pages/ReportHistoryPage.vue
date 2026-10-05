@@ -57,8 +57,12 @@ const summary = computed(() => {
   return `${meta.total} ${plural(meta.total, 'report', 'reports')} en total · mostrando ${meta.from}–${meta.to}`
 })
 
+// A known empty answer stays on screen while the same query reloads; only an unknown one waits.
 const showSkeleton = computed(
-  () => store.items.length === 0 && (store.status === 'loading' || store.status === 'idle'),
+  () =>
+    store.items.length === 0 &&
+    (store.status === 'loading' || store.status === 'idle') &&
+    !store.isEmpty,
 )
 const refreshing = computed(() => store.status === 'loading' && store.items.length > 0)
 
