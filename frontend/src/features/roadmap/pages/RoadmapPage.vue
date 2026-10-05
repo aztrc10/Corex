@@ -79,7 +79,12 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
   <section class="flex flex-col gap-4">
     <AppPageHeader title="Roadmap" :subtitle="subtitle" />
 
-    <div v-if="showSkeleton" role="status" aria-live="polite" class="flex flex-col gap-4">
+    <div
+      v-if="showSkeleton"
+      role="status"
+      aria-live="polite"
+      class="loading-in flex flex-col gap-4"
+    >
       <BaseSkeleton height="22rem" rounded="md" />
       <span class="sr-only">Cargando el roadmap…</span>
     </div>
@@ -109,7 +114,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
       description="Cuando el equipo publique el catálogo, el mapa aparecerá aquí."
     />
 
-    <template v-else-if="showContent">
+    <div v-else-if="showContent" class="state-in flex flex-col gap-4">
       <RoadmapFilterTabs
         :filters="isBoard ? BOARD_FILTERS : LIST_FILTERS"
         :appearance="isBoard ? 'chips' : 'tabs'"
@@ -173,7 +178,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
         @update:tier="store.setTier($event)"
         @reset="store.resetFilters()"
       />
-    </template>
+    </div>
 
     <BaseModal
       v-if="!isBoard"

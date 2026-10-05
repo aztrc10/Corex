@@ -122,7 +122,7 @@ const countCaption = computed(() => {
       <p
         v-if="status === 'loading' && problems.length === 0"
         role="status"
-        class="px-4 py-6 text-center text-xs text-on-surface-variant"
+        class="loading-in px-4 py-6 text-center text-xs text-on-surface-variant"
       >
         Buscando problemas…
       </p>

@@ -207,7 +207,7 @@ function goToCreate() {
     <div
       v-else
       data-tour="report-history"
-      class="rounded-lg"
+      class="state-in rounded-lg"
       :aria-busy="refreshing"
       :class="refreshing ? 'opacity-60 transition-opacity' : ''"
     >

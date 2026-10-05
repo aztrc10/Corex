@@ -265,6 +265,33 @@ body {
   }
 }
 
+/* Async states. A result (content, empty or error) fades in; a loader waits before it shows, so a
+   fast answer replaces it before it was ever visible. Opacity only: the tour measures these boxes,
+   and `backwards` leaves nothing behind once the animation ends. The loader goes on the skeleton's
+   container, since BaseSkeleton already pulses its own opacity. */
+@keyframes state-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.state-in {
+  animation: state-in 0.2s ease-out backwards;
+}
+.loading-in {
+  animation: state-in 0.3s ease-out 0.2s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-in {
+    animation: none;
+  }
+  /* Keeps the wait, drops the fade. */
+  .loading-in {
+    animation-duration: 1ms;
+  }
+}
+
 /* ------------------------------ Unovis charts ------------------------------ */
 /* Unovis injects its --vis-* defaults on :root at runtime, after this stylesheet, so overrides on
    :root lose. Declaring them on the chart wrapper wins through inheritance. The role tokens already

@@ -50,6 +50,27 @@ describe('scheduleStore', () => {
     expect(store.isEmpty).toBe(true)
   })
 
+  it('stays empty while a reload of an empty schedule is in flight', async () => {
+    get.mockResolvedValueOnce(response([]))
+    get.mockReturnValueOnce(new Promise(() => {}))
+    const store = useScheduleStore()
+
+    await store.load()
+    void store.load()
+
+    expect(store.status).toBe('loading')
+    expect(store.isEmpty).toBe(true)
+  })
+
+  it('is not empty before the first answer', () => {
+    get.mockReturnValue(new Promise(() => {}))
+    const store = useScheduleStore()
+
+    void store.load()
+
+    expect(store.isEmpty).toBe(false)
+  })
+
   it('keeps the error of a failed load', async () => {
     get.mockRejectedValue({ response: { status: 500, data: { detail: 'Falló.' } } })
     const store = useScheduleStore()

@@ -79,7 +79,12 @@ function goToday() {
   <section class="flex flex-col gap-4">
     <AppPageHeader title="Calendario" :subtitle="subtitle" />
 
-    <div v-if="showSkeleton" role="status" aria-live="polite" class="flex flex-col gap-4">
+    <div
+      v-if="showSkeleton"
+      role="status"
+      aria-live="polite"
+      class="loading-in flex flex-col gap-4"
+    >
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <BaseSkeleton v-for="card in 4" :key="card" height="5.5rem" rounded="md" />
       </div>
@@ -112,7 +117,7 @@ function goToday() {
       description="Cuando practiques un patrón, aquí verás cuándo repasarlo."
     />
 
-    <template v-else>
+    <div v-else class="state-in flex flex-col gap-4">
       <ScheduleSummary
         :overdue="split.overdue"
         :due-today="split.dueToday"
@@ -155,6 +160,6 @@ function goToday() {
       </div>
 
       <AgendaList v-else :reviews="reviews" :today="today" />
-    </template>
+    </div>
   </section>
 </template>

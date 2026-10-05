@@ -75,7 +75,7 @@ function skip() {
       v-if="review.status === 'loading' || review.status === 'idle'"
       role="status"
       aria-live="polite"
-      class="flex flex-col gap-4"
+      class="loading-in flex flex-col gap-4"
     >
       <BaseSkeleton height="3rem" rounded="md" />
       <BaseSkeleton height="9rem" rounded="md" />
@@ -118,9 +118,11 @@ function skip() {
       </BaseButton>
     </BaseEmptyState>
 
-    <ReviewQueueDone v-else-if="review.isFinished" :reviewed="reviewed" :skipped="skipped" />
+    <ReviewQueueDone
+      v-else-if="review.isFinished"
+      class="state-in" :reviewed="reviewed" :skipped="skipped" />
 
-    <template v-else-if="review.current">
+    <div v-else-if="review.current" class="state-in flex flex-col gap-4">
       <ReviewQueueProgress :step="review.index + 1" :total="review.total" />
 
       <ReportFeedbackCard
@@ -141,6 +143,6 @@ function skip() {
           @cancel="router.push({ name: 'dashboard' })"
         />
       </template>
-    </template>
+    </div>
   </section>
 </template>

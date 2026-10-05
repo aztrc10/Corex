@@ -112,7 +112,12 @@ const refreshing = computed(() => store.status === 'loading' && store.items.leng
       description="Cuando el equipo publique el catálogo, aparecerá aquí."
     />
 
-    <div v-else :aria-busy="refreshing" :class="refreshing ? 'opacity-60 transition-opacity' : ''">
+    <div
+      v-else
+      class="state-in"
+      :aria-busy="refreshing"
+      :class="refreshing ? 'opacity-60 transition-opacity' : ''"
+    >
       <ProblemCardList class="md:hidden" :problems="store.items" />
       <ProblemsTable class="max-md:hidden" :problems="store.items">
         <template #footer>

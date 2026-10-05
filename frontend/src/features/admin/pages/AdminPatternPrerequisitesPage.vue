@@ -146,7 +146,7 @@ async function confirmRemove() {
       </BaseButton>
     </BaseEmptyState>
 
-    <div v-else-if="store.status === 'error'" class="flex flex-col gap-3">
+    <div v-else-if="store.status === 'error'" class="state-in flex flex-col gap-3">
       <AlertMessage
         title="No se pudieron cargar los prerrequisitos."
         :message="store.error"
@@ -179,7 +179,12 @@ async function confirmRemove() {
       </BaseButton>
     </BaseEmptyState>
 
-    <div v-else :aria-busy="refreshing" :class="refreshing ? 'opacity-60 transition-opacity' : ''">
+    <div
+      v-else
+      class="state-in"
+      :aria-busy="refreshing"
+      :class="refreshing ? 'opacity-60 transition-opacity' : ''"
+    >
       <BaseTable
         :columns="columns"
         :rows="store.items"

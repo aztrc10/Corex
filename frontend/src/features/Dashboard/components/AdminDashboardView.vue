@@ -19,10 +19,10 @@ onMounted(() => store.fetchAdminOverview())
     <AppPageHeader title="Resumen del administrador" />
 
     <div
-      v-if="store.loadingOverview || (!store.adminOverview && !store.error)"
+      v-if="!store.adminOverview && !store.error"
       role="status"
       aria-live="polite"
-      class="grid gap-4 sm:grid-cols-3"
+      class="loading-in grid gap-4 sm:grid-cols-3"
     >
       <BaseCard v-for="slot in 3" :key="slot">
         <div class="flex flex-col gap-4">
@@ -33,7 +33,7 @@ onMounted(() => store.fetchAdminOverview())
       <span class="sr-only">Cargando el resumen del administrador…</span>
     </div>
 
-    <div v-else-if="store.error" class="flex flex-col items-start gap-3">
+    <div v-else-if="store.error" class="state-in flex flex-col items-start gap-3">
       <AlertMessage :message="store.error" icon="bi-exclamation-octagon" />
       <BaseButton
         variant="ghost"
@@ -46,7 +46,7 @@ onMounted(() => store.fetchAdminOverview())
       </BaseButton>
     </div>
 
-    <div v-else-if="store.adminOverview" class="grid gap-4 sm:grid-cols-3">
+    <div v-else-if="store.adminOverview" class="state-in grid gap-4 sm:grid-cols-3">
       <BaseStatCard
         label="Usuarios activos"
         icon="bi-people"

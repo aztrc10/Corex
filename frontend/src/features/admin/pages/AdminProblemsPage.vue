@@ -163,7 +163,7 @@ async function confirmRemove() {
 
     <BaseTableSkeleton v-if="showSkeleton" :rows="6" message="Cargando el catálogo…" />
 
-    <div v-else-if="store.status === 'error'" class="flex flex-col gap-3">
+    <div v-else-if="store.status === 'error'" class="state-in flex flex-col gap-3">
       <AlertMessage :title="store.errorTitle" :message="store.error" :icon="errorIcon" />
       <div
         class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface px-6 py-8 text-center"
@@ -209,7 +209,12 @@ async function confirmRemove() {
       </BaseButton>
     </BaseEmptyState>
 
-    <div v-else :aria-busy="refreshing" :class="refreshing ? 'opacity-60 transition-opacity' : ''">
+    <div
+      v-else
+      class="state-in"
+      :aria-busy="refreshing"
+      :class="refreshing ? 'opacity-60 transition-opacity' : ''"
+    >
       <ProblemsTable
         show-patterns
         :problems="store.items"
