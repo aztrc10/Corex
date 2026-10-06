@@ -54,7 +54,7 @@ const summary = computed(() => {
   const meta = store.meta
   if (!meta || meta.total === 0) return ''
 
-  return `${meta.total} ${plural(meta.total, 'report', 'reports')} en total · mostrando ${meta.from}–${meta.to}`
+  return `${meta.total} ${plural(meta.total, 'intento', 'intentos')} en total · mostrando ${meta.from}–${meta.to}`
 })
 
 // A known empty answer stays on screen while the same query reloads; only an unknown one waits.

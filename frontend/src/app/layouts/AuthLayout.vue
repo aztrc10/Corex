@@ -19,9 +19,15 @@ const swap =
 
 <template>
   <div
-    class="min-h-dvh overflow-x-clip bg-canvas text-on-surface"
+    class="relative min-h-dvh overflow-x-clip bg-canvas text-on-surface"
     :class="{ 'split:grid split:grid-cols-2': panel }"
   >
+    <!-- Beside the panel the columns swap places, so a toggle inside the form column would land
+         mid-screen on the register side. Out here it keeps the page's top-right corner, on the
+         same line the column header puts it. -->
+    <div v-if="panel" class="absolute top-6 right-10 z-20 hidden split:block">
+      <ThemeToggle size="lg" />
+    </div>
     <AuthBrandPanel
       v-if="panel"
       :mode="panel"
@@ -43,13 +49,22 @@ const swap =
           <img src="/media/logo.png" alt="" class="size-8 rounded-lg" />
           Corex
         </RouterLink>
-        <ThemeToggle size="lg" />
+        <ThemeToggle size="lg" :class="{ 'split:hidden': panel }" />
       </header>
 
+      <!-- Login and register start on one fixed line (see --spacing-auth-anchor), so the swap
+           between them only slides sideways. Recovery stays top-aligned: its panel lines its steps
+           up with the top of the form. -->
       <main
         id="main-content"
         class="mx-auto flex w-full max-w-[400px] flex-1 flex-col pb-8"
-        :class="panel ? 'pt-8 split:pt-auth-top' : 'pt-[max(64px,18vh)]'"
+        :class="
+          showTabs
+            ? 'pt-8 split:pt-auth-anchor'
+            : panel
+              ? 'pt-8 split:pt-auth-top'
+              : 'pt-[max(64px,18vh)]'
+        "
       >
         <AuthCrossfade>
           <AuthModeNav v-if="showTabs" key="tabs" class="mb-7" />

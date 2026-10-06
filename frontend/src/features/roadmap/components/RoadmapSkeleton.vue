@@ -38,7 +38,7 @@ const labelWidth = (label: string) => `${(label.length * 0.4).toFixed(2)}rem`
         </span>
       </div>
 
-      <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
+      <div class="overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
         <!-- The board's own scroller caps it at 36rem; the skeleton clips where the board scrolls. -->
         <div class="max-h-[36rem] overflow-hidden p-4">
           <div
@@ -94,7 +94,7 @@ const labelWidth = (label: string) => `${(label.length * 0.4).toFixed(2)}rem`
         </span>
       </div>
 
-      <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
+      <div class="overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
         <div class="flex gap-2 overflow-hidden border-b border-hairline px-5 py-3">
           <span
             v-for="column in COLUMNS.length"

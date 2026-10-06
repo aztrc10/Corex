@@ -47,10 +47,10 @@ const curveSummary = computed(() => {
   const atDue = valueAt(points, due.getTime())
   const verdict =
     Math.round(atDue * 100) === Math.round(store.target * 100)
-      ? 'justo en el objetivo'
+      ? 'justo en la meta'
       : atDue > store.target
-        ? 'por encima del objetivo'
-        : 'por debajo del objetivo'
+        ? 'por encima de la meta'
+        : 'por debajo de la meta'
 
   return `${today} Llegarás al repaso del ${formatDayMonth(due)} con ${percent(atDue)}, ${verdict}.`
 })
@@ -107,7 +107,7 @@ const historyTo = computed(() => ({
 
     <div class="grid items-start gap-5 lg:grid-cols-[1fr_20.625rem]">
       <div class="flex min-w-0 flex-col gap-4">
-        <div class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4">
+        <div class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-4">
           <p class="text-ui leading-relaxed text-pretty text-on-surface-variant">
             {{ store.detail.description || 'Sin descripción.' }}
           </p>
@@ -117,7 +117,7 @@ const historyTo = computed(() => ({
               v-for="prerequisite in store.detail.prerequisites"
               :key="prerequisite.id"
               :to="{ name: 'patterns.show', params: { pattern: prerequisite.slug } }"
-              class="inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline py-1 pr-3 pl-1 text-xs text-primary-accent transition hover:border-hairline-hover sm:min-h-0"
+              class="touch-target focus-ring inline-flex items-center gap-2 rounded-lg border border-hairline py-1 pr-3 pl-1 text-xs text-primary-accent transition-[border-color,background-color] duration-150 hover:border-hairline-hover hover:bg-on-surface/5"
             >
               <TierChip :tier="prerequisite.tier" />
               {{ prerequisite.pattern_name }}
@@ -141,7 +141,7 @@ const historyTo = computed(() => ({
 
         <RetentionCurveCard
           title="Curva de retención"
-          :caption="`Desde el último repaso · objetivo ${percent(store.target)}`"
+          :caption="`Desde el último repaso · meta ${percent(store.target)}`"
           :curve="store.progress.curve"
           :state="store.memory"
           :pattern-name="store.detail.pattern_name"

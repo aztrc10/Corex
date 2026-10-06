@@ -166,7 +166,7 @@ async function confirmRemove() {
     <div v-else-if="store.status === 'error'" class="state-in flex flex-col gap-3">
       <AlertMessage :title="store.errorTitle" :message="store.error" :icon="errorIcon" />
       <div
-        class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface px-6 py-8 text-center"
+        class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface card-depth px-6 py-8 text-center"
       >
         <p class="text-ui text-on-surface-variant">La tabla no se ha podido mostrar.</p>
         <BaseButton

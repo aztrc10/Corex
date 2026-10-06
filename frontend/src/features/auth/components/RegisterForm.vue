@@ -50,11 +50,8 @@ async function submit() {
 <template>
   <div class="flex flex-col gap-6">
     <AuthScreenHeader title="Crea tu cuenta">
-      Vence la <strong class="font-semibold text-on-surface">curva del olvido</strong> y monitorea
-      tu retención algorítmica real con FSRS.
+      Registra tus intentos y Corex te dice qué patrón repasar y cuándo.
     </AuthScreenHeader>
-
-    <SocialAuthButtons :disabled="store.loading" @notice="socialNotice = $event" />
 
     <div v-if="socialNotice || store.error" aria-live="polite" class="flex flex-col gap-3">
       <AlertMessage v-if="socialNotice" :message="socialNotice" variant="info" />
@@ -70,7 +67,6 @@ async function submit() {
             size="lg"
             name="name"
             label="Nombre completo"
-            placeholder="Linus Torvalds"
             autocomplete="name"
             :disabled="store.loading"
             :error="fieldErrors.name?.[0]"
@@ -85,7 +81,7 @@ async function submit() {
             name="username"
             label="Nombre de usuario"
             prefix="@"
-            placeholder="dev_handle"
+            placeholder="tu_usuario"
             autocomplete="username"
             :disabled="store.loading"
             :error="fieldErrors.username?.[0]"
@@ -101,7 +97,7 @@ async function submit() {
           name="email"
           type="email"
           label="Correo electrónico"
-          placeholder="nombre@empresa.io"
+          placeholder="tu@correo.com"
           autocomplete="email"
           :disabled="store.loading"
           :error="fieldErrors.email?.[0]"
@@ -117,7 +113,7 @@ async function submit() {
           name="password"
           type="password"
           label="Contraseña"
-          placeholder="Mínimo 8 caracteres"
+          hint="Mínimo 8 caracteres."
           autocomplete="new-password"
           revealable
           :disabled="store.loading"
@@ -136,7 +132,6 @@ async function submit() {
           name="password_confirmation"
           type="password"
           label="Confirmar contraseña"
-          placeholder="Repite tu contraseña"
           autocomplete="new-password"
           revealable
           :disabled="store.loading"
@@ -168,5 +163,6 @@ async function submit() {
         </p>
       </div>
     </form>
+    <SocialAuthButtons :disabled="store.loading" @notice="socialNotice = $event" />
   </div>
 </template>

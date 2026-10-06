@@ -29,29 +29,29 @@ export const memoryChapters: readonly MemoryChapter[] = [
   {
     id: 'forgetting',
     number: '01',
-    eyebrow: 'El problema no es aprender',
+    eyebrow: 'La curva del olvido',
     title: 'Resolver\nno basta.',
-    description: 'Hoy entiendes la solución. En unas semanas, la idea se escapa.',
-    footnote: 'Tu memoria cambia. Tu práctica también debería.',
+    description: 'Hoy entiendes la solución. En unas semanas, se te escapa.',
+    footnote: 'Sin repaso, el recuerdo cae.',
     chartLabel: 'Sin repaso',
     chartBadge: 'Curva ilustrativa',
   },
   {
     id: 'review',
     number: '02',
-    eyebrow: 'Es volver a tiempo',
-    title: 'Un repaso.\nOtra trayectoria.',
-    description: 'Corex estima cómo cae tu recuerdo de cada patrón y te avisa cuándo repasarlo.',
-    footnote: 'Un calendario que se adapta a lo que recuerdas.',
+    eyebrow: 'Repaso espaciado',
+    title: 'Repasa justo\nantes de olvidar.',
+    description: 'Corex estima cómo decae tu recuerdo de cada patrón y te indica cuándo repasarlo.',
+    footnote: 'Cada repaso a tiempo hace que el recuerdo dure más.',
     chartLabel: 'Con un repaso',
     chartBadge: 'Curva ilustrativa',
   },
   {
     id: 'retained',
     number: '03',
-    eyebrow: 'Y saber dónde estás',
+    eyebrow: 'Progreso por patrón',
     title: 'Menos empezar\ndesde cero.',
-    description: 'Ves qué patrones dominas y cuáles se debilitan. Cada sesión parte de ahí.',
+    description: 'Ves qué patrones dominas y cuáles se debilitan. Cada sesión empieza por ahí.',
     footnote: 'El problema cambia. El patrón permanece.',
     chartLabel: 'Patrones conectados',
     chartBadge: 'Ejemplo ilustrativo',
@@ -76,8 +76,8 @@ export const workflowSteps = [
   {
     number: '03',
     view: 'roadmap',
-    title: 'Consulta qué repasar.',
-    description: 'Corex calcula la próxima fecha de repaso de cada patrón según tus resultados.',
+    title: 'Repasa cuando toque.',
+    description: 'Cada patrón tiene su propia fecha de repaso, calculada con tus resultados.',
   },
 ] as const;
 
@@ -114,7 +114,7 @@ export const questions: readonly { id?: string; question: string; answer: string
   {
     question: '¿Qué pasa si fallo o necesito una pista?',
     answer:
-      'También cuenta como práctica. Registra «Fallido» o «Con pista» para que Corex pueda ajustar el próximo repaso cuando corresponda actualizar tu memoria.',
+      'También cuenta como práctica. Regístralo como «Fallido» o «Con pista» y Corex lo tendrá en cuenta al programar tu próximo repaso.',
   },
   {
     question: '¿Me sirve si estoy empezando?',
@@ -128,8 +128,8 @@ export const questions: readonly { id?: string; question: string; answer: string
   },
 ] as const;
 
-const closingLead = 'Mantén vivo';
-const closingAccent = 'lo que ya sabes.';
+const closingLead = 'No practiques solo para hoy.';
+const closingAccent = 'Haz que perdure.';
 
 export const closingWords = [
   ...closingLead.split(' ').map((text) => ({ text, accent: false })),

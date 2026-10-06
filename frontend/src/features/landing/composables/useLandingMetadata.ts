@@ -7,7 +7,7 @@ export function useLandingMetadata() {
   let created = false;
   onMounted(() => {
     previousTitle = document.title;
-    document.title = 'Corex — La guía de tu conocimiento en algoritmos';
+    document.title = 'Corex';
     description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     previousDescription = description?.getAttribute('content') ?? null;
     if (!description) {
@@ -17,7 +17,7 @@ export function useLandingMetadata() {
       created = true;
     }
     description.content =
-      'Registra cómo te fue en cada problema y consulta qué patrones dominas, cuáles se te olvidan y cuándo repasarlos.';
+      'Resuelve problemas, registra cómo te fue y Corex te dice qué patrón repasar y cuándo.';
   });
   onBeforeUnmount(() => {
     document.title = previousTitle;

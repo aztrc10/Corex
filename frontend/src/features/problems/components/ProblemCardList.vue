@@ -13,7 +13,7 @@ defineProps<{ problems: CatalogProblem[] }>()
     <li
       v-for="problem in problems"
       :key="problem.id"
-      class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-3 py-3"
+      class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth px-3 py-3"
     >
       <RouterLink
         :to="{ name: 'problems.show', params: { problem: problem.slug } }"

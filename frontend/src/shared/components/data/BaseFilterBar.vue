@@ -34,7 +34,7 @@ const open = ref(false)
 
     <div :id="id" :class="collapsible && !open ? 'max-md:hidden' : ''">
       <div
-        class="flex flex-wrap items-end gap-3 rounded-lg border border-hairline bg-surface px-4 py-4"
+        class="flex flex-wrap items-end gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
       >
         <slot />
         <p

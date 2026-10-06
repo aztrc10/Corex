@@ -111,7 +111,7 @@ async function confirmReject() {
         icon="bi-exclamation-octagon"
       />
       <div
-        class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface px-6 py-8 text-center"
+        class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface card-depth px-6 py-8 text-center"
       >
         <p class="text-ui text-on-surface-variant">La bandeja no se ha podido mostrar.</p>
         <BaseButton
@@ -143,7 +143,7 @@ async function confirmReject() {
         <li
           v-for="candidate in store.items"
           :key="candidate.id"
-          class="flex flex-col gap-4 rounded-lg border border-hairline bg-surface px-4 py-4"
+          class="flex flex-col gap-4 rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
@@ -221,7 +221,7 @@ async function confirmReject() {
 
       <BasePagination
         v-if="store.meta && store.meta.last_page > 1"
-        class="rounded-lg border border-hairline bg-surface"
+        class="rounded-lg border border-hairline bg-surface card-depth"
         :current-page="store.meta.current_page"
         :last-page="store.meta.last_page"
         :from="store.meta.from"

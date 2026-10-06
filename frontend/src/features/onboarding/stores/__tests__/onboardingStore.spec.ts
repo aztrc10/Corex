@@ -80,7 +80,7 @@ describe('onboardingStore — surviving a reload', () => {
     store.next()
     store.next()
 
-    expect(onboardingSessionStorage.get()).toEqual({ stepId: 'strength', patternSlug: null })
+    expect(onboardingSessionStorage.get()).toEqual({ stepId: 'catalogue', patternSlug: null })
   })
 
   it('resumes on the saved step, with the pattern it had learned', () => {

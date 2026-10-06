@@ -9,6 +9,14 @@
  */
 export type Tone = 'default' | 'telemetry' | 'success' | 'warning' | 'danger'
 
+/** The tones that state how something is going. A figure is colored only by one of these. */
+export type StateTone = Exclude<Tone, 'telemetry'>
+
+/** A tone fit for a figure: activity is not a state, so it reads neutral there. */
+export function asStateTone(tone: Tone): StateTone {
+  return tone === 'telemetry' ? 'default' : tone
+}
+
 /** Text color of each tone; `default` is the neutral secondary text. */
 export const TONE_TEXT: Record<Tone, string> = {
   default: 'text-on-surface-variant',

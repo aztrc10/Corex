@@ -129,7 +129,7 @@ const HIDDEN = 'opacity-0 motion-safe:[&>[role=dialog]]:scale-[0.96]'
           aria-modal="true"
           :aria-labelledby="labelledBy || (title ? titleId : undefined)"
           tabindex="-1"
-          class="flex max-h-[90dvh] w-full flex-col overflow-hidden origin-bottom rounded-t-xl transition-[scale] duration-200 ease-out sm:origin-center border border-hairline bg-surface text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.25)] outline-none sm:rounded-lg"
+          class="flex max-h-[90dvh] w-full flex-col overflow-hidden origin-bottom rounded-t-xl transition-[scale] duration-200 ease-out sm:origin-center border border-hairline bg-surface surface-sheen text-on-surface shadow-[inset_0_1px_0_var(--card-edge),0_18px_50px_rgba(0,0,0,0.25)] outline-none sm:rounded-lg"
           :class="width === 'sm' ? 'max-w-[26.875rem]' : 'max-w-[29.375rem]'"
         >
           <div

@@ -25,7 +25,7 @@ function cellValue(row: Row, key: string): string {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
+  <div class="overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
     <div class="overflow-x-auto">
       <table class="w-full border-collapse text-ui" :style="{ minWidth }">
         <caption v-if="caption" class="sr-only">

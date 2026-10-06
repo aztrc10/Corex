@@ -43,7 +43,7 @@ function day(iso: string): string {
 </script>
 
 <template>
-  <section class="flex flex-col overflow-hidden rounded-lg border border-hairline bg-surface">
+  <section class="flex flex-col overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
     <header class="flex items-baseline justify-between gap-3 px-4 pt-4 pb-3">
       <h2 v-if="variant === 'recent'" class="field-label">Intentos recientes</h2>
       <h2 v-else class="text-sm font-semibold">Evolución por intentos</h2>

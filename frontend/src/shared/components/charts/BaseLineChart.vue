@@ -3,13 +3,14 @@ import { computed } from 'vue'
 import { VisArea, VisAxis, VisLine, VisPlotline, VisScatter, VisXYContainer } from '@unovis/vue'
 
 import { chartColors } from '@/shared/components/charts/palette'
-import { valueAt } from '@/shared/components/charts/series'
+import { percentTicks, valueAt } from '@/shared/components/charts/series'
 import type {
   ChartMarker,
   ChartPoint,
   ChartThreshold,
   ChartTick,
 } from '@/shared/components/charts/types'
+import { uid } from '@/shared/utils/uid'
 
 const props = withDefaults(
   defineProps<{
@@ -62,6 +63,14 @@ const MARKER_STYLE: Record<
     strokeWidth: 2.5,
   },
 }
+
+// The area under the curve is light falling off the line, not a solid block: a wash of the series
+// color that fades out toward the bottom. Unovis paints a plain fill, so the gradient lives in a
+// tiny SVG of our own and the area points at it by id.
+const fadeId = uid('curve-fade')
+
+/** Round ticks that match the zoomed range; without a domain Unovis picks its own. */
+const yTicks = computed(() => (props.yDomain ? percentTicks(props.yDomain) : undefined))
 
 const duration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 600
 
@@ -173,7 +182,15 @@ const markerLabelColor = (marker: ChartMarker) =>
 </script>
 
 <template>
-  <div role="img" :aria-label="label" class="vis-chart chart-reveal">
+  <div role="img" :aria-label="label" class="vis-chart vis-chart-curve chart-reveal">
+    <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient :id="fadeId" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" :style="{ stopColor: chartColors.series, stopOpacity: 0.24 }" />
+          <stop offset="100%" :style="{ stopColor: chartColors.series, stopOpacity: 0 }" />
+        </linearGradient>
+      </defs>
+    </svg>
     <!-- No container data: Unovis would copy it into every component, markers included. -->
     <VisXYContainer
       :height="height"
@@ -191,13 +208,13 @@ const markerLabelColor = (marker: ChartMarker) =>
         :color="chartColors.overdue"
         :opacity="1"
       />
-      <VisArea :data="data" :x="x" :y="y" :color="chartColors.series" />
+      <VisArea :data="data" :x="x" :y="y" :color="`url(#${fadeId})`" />
       <VisLine
         :data="data"
         :x="x"
         :y="lineY"
         :color="lineColor"
-        :line-width="2.5"
+        :line-width="2"
         :line-dash-array="lineDash"
         :interpolate-missing-data="false"
       />
@@ -205,11 +222,11 @@ const markerLabelColor = (marker: ChartMarker) =>
         v-if="threshold"
         axis="y"
         :value="threshold.value"
-        :line-style="[4, 4]"
+        line-style="solid"
         :line-width="1"
         :color="chartColors.threshold"
         :label-text="threshold.label"
-        label-position="top-left"
+        label-position="top-right"
         :label-color="chartColors.muted"
         :label-size="10"
       />
@@ -248,6 +265,7 @@ const markerLabelColor = (marker: ChartMarker) =>
       />
       <VisAxis
         type="y"
+        :tick-values="yTicks"
         :num-ticks="4"
         :tick-format="yTickFormatter"
         :domain-line="false"

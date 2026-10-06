@@ -64,7 +64,7 @@ function goToHistory() {
     <section v-else key="form" class="flex flex-col gap-4">
       <AppPageHeader
         title="Registrar intento"
-        subtitle="Cuenta cómo te fue y Corex recalcula la memoria del patrón."
+        subtitle="Elige el patrón y tu resultado. Corex ajusta tu próximo repaso."
       >
         <template #actions>
           <BaseButton

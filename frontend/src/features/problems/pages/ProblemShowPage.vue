@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { watch } from 'vue'
-import { useRouter } from 'vue-router'
 
 import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
 import BaseSkeleton from '@/shared/components/feedback/BaseSkeleton.vue'
@@ -14,8 +13,6 @@ import { reportProblemRoute } from '@/features/problems/utils/routes'
 const props = defineProps<{ problem: string }>()
 
 const store = useProblemDetailStore()
-const router = useRouter()
-
 // Immediate: the previous problem never flashes before the new one starts loading.
 watch(
   () => props.problem,
@@ -50,7 +47,7 @@ const ACTION =
       variant="ghost"
       icon="bi-arrow-left"
       icon-position="leading"
-      @click="router.push({ name: 'problems' })"
+      :to="{ name: 'problems' }"
     >
       Volver a Problemas
     </BaseButton>
@@ -125,21 +122,21 @@ const ACTION =
       </div>
     </header>
 
-    <div class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4">
+    <div class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-4">
       <h2 class="field-label">Descripción</h2>
       <p class="text-ui leading-relaxed text-pretty text-on-surface-variant">
         {{ store.problem.description || 'Sin descripción.' }}
       </p>
     </div>
 
-    <div class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4">
+    <div class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-4">
       <h2 class="field-label">Patrones con los que se practica</h2>
       <div class="flex flex-wrap items-center gap-3">
         <RouterLink
           v-for="pattern in store.problem.patterns"
           :key="pattern.id"
           :to="{ name: 'patterns.show', params: { pattern: pattern.slug } }"
-          class="inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline py-1 pr-3 pl-1 text-xs text-primary-accent transition hover:border-hairline-hover sm:min-h-0"
+          class="touch-target focus-ring inline-flex items-center gap-2 rounded-lg border border-hairline py-1 pr-3 pl-1 text-xs text-primary-accent transition-[border-color,background-color] duration-150 hover:border-hairline-hover hover:bg-on-surface/5"
         >
           <TierChip :tier="pattern.tier" />
           {{ pattern.pattern_name }}

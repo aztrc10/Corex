@@ -133,7 +133,7 @@ async function resendVerification() {
             name="email"
             type="email"
             label="Correo"
-            placeholder="nombre@empresa.io"
+            placeholder="tu@correo.com"
             autocomplete="username"
             :disabled="store.loading"
             :error="fieldErrors.email?.[0]"

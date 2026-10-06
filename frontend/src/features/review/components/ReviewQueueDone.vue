@@ -29,7 +29,7 @@ defineProps<{ reviewed: number; skipped: number }>()
       <BaseButton
         icon="bi-speedometer2"
         icon-position="leading"
-        @click="$router.push({ name: 'dashboard' })"
+        :to="{ name: 'dashboard' }"
       >
         Volver al resumen
       </BaseButton>
@@ -37,7 +37,7 @@ defineProps<{ reviewed: number; skipped: number }>()
         variant="ghost"
         icon="bi-clock-history"
         icon-position="leading"
-        @click="$router.push({ name: 'reports' })"
+        :to="{ name: 'reports' }"
       >
         Ver historial
       </BaseButton>

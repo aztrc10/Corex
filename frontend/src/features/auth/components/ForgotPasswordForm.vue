@@ -46,7 +46,7 @@ async function requestLink() {
         name="email"
         type="email"
         label="Correo electrónico"
-        placeholder="nombre@empresa.io"
+        placeholder="tu@correo.com"
         autocomplete="email"
         maxlength="150"
         :disabled="store.mailLoading"

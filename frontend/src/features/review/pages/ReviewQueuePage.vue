@@ -64,7 +64,7 @@ function skip() {
           size="sm"
           icon="bi-x-lg"
           icon-position="leading"
-          @click="router.push({ name: 'dashboard' })"
+          :to="{ name: 'dashboard' }"
         >
           Salir
         </BaseButton>
@@ -105,14 +105,14 @@ function skip() {
       v-else-if="review.isEmpty"
       icon="bi-check-circle"
       title="Estás al día"
-      description="No tienes repasos pendientes ahora mismo. Te avisaremos en el calendario cuando toque el próximo."
+      description="No tienes repasos pendientes. Consulta el próximo en tu calendario."
     >
       <BaseButton
         variant="ghost"
         size="sm"
         icon="bi-calendar3"
         icon-position="leading"
-        @click="router.push({ name: 'schedule' })"
+        :to="{ name: 'schedule' }"
       >
         Ver calendario
       </BaseButton>
@@ -123,7 +123,8 @@ function skip() {
       class="state-in" :reviewed="reviewed" :skipped="skipped" />
 
     <div v-else-if="review.current" class="state-in flex flex-col gap-4">
-      <ReviewQueueProgress :step="review.index + 1" :total="review.total" />
+      <!-- A single-pattern review has no "how far along" to show. -->
+      <ReviewQueueProgress v-if="review.total > 1" :done="review.index" :total="review.total" />
 
       <Transition name="page" mode="out-in">
         <ReportFeedbackCard
@@ -137,12 +138,13 @@ function skip() {
         />
 
         <div v-else :key="review.current.pattern.id" class="flex flex-col gap-4">
-          <ReviewQueueCard :item="review.current" @skip="skip" />
+          <ReviewQueueCard :item="review.current" />
           <ReportForm
             :key="review.current.pattern.id"
+            mode="review"
             :suggested-problem="review.current.suggested_problem"
             :locked-pattern="review.current.pattern"
-            @cancel="router.push({ name: 'dashboard' })"
+            @skip="skip"
           />
         </div>
       </Transition>

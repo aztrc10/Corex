@@ -3,6 +3,7 @@ import BaseFilterBar from '@/shared/components/data/BaseFilterBar.vue'
 import BaseSearchField from '@/shared/components/data/BaseSearchField.vue'
 import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
 import type { SelectOption } from '@/shared/components/ui/types'
+import { tierLabel } from '@/shared/utils/tier'
 import type { PatternFilters, PatternReviewFilter } from '@/features/patterns/types/patterns'
 
 defineProps<{ filters: PatternFilters; hasFilters: boolean }>()
@@ -11,7 +12,7 @@ const emit = defineEmits<{ update: [partial: Partial<PatternFilters>]; clear: []
 
 const TIER_OPTIONS: SelectOption[] = [1, 2, 3, 4].map((tier) => ({
   value: tier,
-  label: `Tier ${tier}`,
+  label: tierLabel(tier),
 }))
 
 const REVIEW_OPTIONS: SelectOption[] = [

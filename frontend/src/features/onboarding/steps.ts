@@ -38,9 +38,9 @@ const SECTIONS: Record<string, TourSection> = {
   patterns: { label: 'Patrones', icon: 'bi-diagram-3' },
   'patterns.show': { label: 'Patrones · Detalle', icon: 'bi-diagram-3' },
   'patterns.progress': { label: 'Patrones · Progreso', icon: 'bi-diagram-3' },
-  schedule: { label: 'Repasos', icon: 'bi-calendar3' },
-  reports: { label: 'Reports', icon: 'bi-journal-text' },
-  'reports.create': { label: 'Reports · Registrar intento', icon: 'bi-journal-text' },
+  schedule: { label: 'Calendario', icon: 'bi-calendar3' },
+  reports: { label: 'Intentos', icon: 'bi-journal-text' },
+  'reports.create': { label: 'Intentos · Registrar intento', icon: 'bi-journal-text' },
   roadmap: { label: 'Roadmap', icon: 'bi-diagram-2' },
 }
 
@@ -66,7 +66,7 @@ export const ONBOARDING_STEPS: TourStep[] = [
     target: 'summary',
     demo: 'curve',
     title: 'El resumen te dice qué repasar hoy.',
-    body: 'El algoritmo fija cada fecha según tus intentos.',
+    body: 'Corex fija cada fecha según tus intentos.',
   },
   {
     id: 'curve',
@@ -75,14 +75,6 @@ export const ONBOARDING_STEPS: TourStep[] = [
     demo: 'curve',
     title: 'Aquí ves tu retención del último patrón.',
     body: `Cae con los días; bajo el ${TARGET} toca repasar.`,
-  },
-  {
-    id: 'strength',
-    routeName: 'dashboard',
-    target: 'strength',
-    demo: 'curve',
-    title: 'La fuerza dice cuánto dura cada recuerdo.',
-    body: 'Frágil se olvida en días; sólido, en semanas.',
   },
   {
     id: 'catalogue',
@@ -105,8 +97,8 @@ export const ONBOARDING_STEPS: TourStep[] = [
     params: withPattern,
     target: 'pattern-progress',
     demo: 'progress',
-    title: 'Progreso predice cuándo lo olvidarás.',
-    body: 'Cada intento que registras afina la predicción.',
+    title: 'Progreso muestra cuándo toca repasarlo.',
+    body: 'Cada intento registrado afina esa fecha.',
   },
   {
     id: 'schedule',
@@ -144,13 +136,13 @@ export const ONBOARDING_STEPS: TourStep[] = [
     routeName: 'reports.create',
     target: 'report-form',
     title: 'Elige problema, patrón y cómo te fue.',
-    body: 'Al guardar, se recalcula la memoria del patrón.',
+    body: 'Al guardar, Corex ajusta tu próximo repaso.',
   },
   {
     id: 'roadmap',
     routeName: 'roadmap',
     target: 'roadmap-board',
     title: 'Opcional: el roadmap sugiere qué sigue.',
-    body: 'Cada patrón se abre con sus prerrequisitos.',
+    body: 'Tiers: de T1, fundamentos, a T4, competitivo.',
   },
 ]

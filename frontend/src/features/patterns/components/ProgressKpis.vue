@@ -22,7 +22,7 @@ const props = defineProps<{
   now: Date
 }>()
 
-const CARD = 'flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4'
+const CARD = 'flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-4'
 const LABEL = 'text-xs font-medium text-on-surface-variant'
 const VALUE = 'tabular text-xl leading-none font-semibold tracking-tight'
 const HINT = 'text-xs text-on-surface-variant'

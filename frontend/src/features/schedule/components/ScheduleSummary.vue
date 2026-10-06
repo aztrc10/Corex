@@ -48,7 +48,6 @@ const reviewsUnit = (count: number) => plural(count, 'repaso', 'repasos')
       compact
       subtle
       label="Vencidos"
-      icon="bi-exclamation-circle"
       :tone="overdue.length > 0 ? 'danger' : 'success'"
       :value="overdue.length"
       :unit="reviewsUnit(overdue.length)"
@@ -59,7 +58,6 @@ const reviewsUnit = (count: number) => plural(count, 'repaso', 'repasos')
       compact
       subtle
       label="Hoy"
-      icon="bi-calendar-event"
       :tone="dueToday.length > 0 ? 'warning' : 'default'"
       :value="dueToday.length"
       :unit="reviewsUnit(dueToday.length)"
@@ -70,8 +68,6 @@ const reviewsUnit = (count: number) => plural(count, 'repaso', 'repasos')
       compact
       subtle
       label="Próximos 7 días"
-      icon="bi-calendar-week"
-      tone="telemetry"
       :value="nextWeek.length"
       :unit="reviewsUnit(nextWeek.length)"
     >
@@ -81,7 +77,6 @@ const reviewsUnit = (count: number) => plural(count, 'repaso', 'repasos')
       compact
       subtle
       label="Programados"
-      icon="bi-calendar3"
       :value="total"
       :unit="plural(total, 'patrón', 'patrones')"
     >

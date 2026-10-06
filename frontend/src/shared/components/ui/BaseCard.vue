@@ -1,9 +1,19 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ padded?: boolean }>(), { padded: true })
+withDefaults(
+  defineProps<{
+    padded?: boolean
+    /** The screen's featured card: a soft brand-blue light at its top. One per screen at most. */
+    spotlight?: boolean
+  }>(),
+  { padded: true, spotlight: false },
+)
 </script>
 
 <template>
-  <div class="flex flex-col overflow-hidden rounded-lg border border-hairline bg-surface">
+  <div
+    class="flex flex-col overflow-hidden rounded-lg border border-hairline bg-surface"
+    :class="spotlight ? 'card-spotlight' : 'card-depth'"
+  >
     <div v-if="$slots.header" class="border-b border-hairline px-5 py-4">
       <slot name="header" />
     </div>

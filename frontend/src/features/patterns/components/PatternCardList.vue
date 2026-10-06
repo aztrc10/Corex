@@ -19,7 +19,7 @@ const due = (pattern: PatternCatalogItem) => dueInfo(pattern.state, props.now)
     <li v-for="pattern in patterns" :key="pattern.id">
       <RouterLink
         :to="{ name: 'patterns.show', params: { pattern: pattern.slug } }"
-        class="flex flex-col gap-2 rounded-lg border border-hairline bg-surface px-3 py-3 transition hover:border-hairline-hover active:bg-surface-2"
+        class="flex flex-col gap-2 rounded-lg border border-hairline bg-surface card-depth px-3 py-3 transition hover:border-hairline-hover active:bg-surface-2"
       >
         <span class="flex items-center gap-2">
           <TierChip :tier="pattern.tier" />

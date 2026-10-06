@@ -18,7 +18,7 @@ withDefaults(
     class="focus-ring flex h-11 items-center justify-center gap-2 rounded-lg text-sm transition-[background-color,scale] duration-150 ease-out active:scale-[0.96] motion-reduce:active:scale-100"
     :class="
       variant === 'primary'
-        ? 'bg-primary font-semibold text-on-primary shadow-[0_8px_24px_-8px_rgba(0,102,254,0.6)] hover:bg-primary-hover'
+        ? 'bg-primary font-semibold text-on-primary hover:bg-primary-hover'
         : 'border border-hairline-hover bg-field font-medium text-on-surface hover:bg-field-hover'
     "
   >

@@ -23,7 +23,7 @@ const segments = computed<DistributionSegment[]>(() =>
 </script>
 
 <template>
-  <section class="flex flex-col gap-4 rounded-lg border border-hairline bg-surface px-4 py-4">
+  <section class="flex flex-col gap-4 rounded-lg border border-hairline bg-surface card-depth px-4 py-4">
     <header class="flex items-baseline justify-between gap-3">
       <h2 class="text-sm font-semibold">Distribución de resultados</h2>
       <span class="text-xs text-on-surface-variant">

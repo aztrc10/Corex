@@ -7,8 +7,8 @@ const TITLE_BUDGET = 42
 const BODY_BUDGET = 49
 
 describe('ONBOARDING_STEPS', () => {
-  it('walks twelve steps', () => {
-    expect(ONBOARDING_STEPS).toHaveLength(12)
+  it('walks eleven steps', () => {
+    expect(ONBOARDING_STEPS).toHaveLength(11)
   })
 
   // Listing the offenders makes a failure say which line to shorten.

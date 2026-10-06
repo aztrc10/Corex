@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { activeTheme, toggleTheme } from '@/shared/services/theme'
 
-/** `lg` is the 36px bordered square used on the auth screens. */
+/** `lg` is the 36px bordered square used on the auth screens; `md` sits bare on the app header. */
 withDefaults(defineProps<{ size?: 'md' | 'lg' }>(), { size: 'md' })
 </script>
 
 <template>
   <button
     type="button"
-    class="focus-ring inline-flex items-center justify-center border border-hairline text-on-surface-variant transition-colors duration-150 hover:border-hairline-hover hover:text-on-surface"
+    class="focus-ring inline-flex items-center justify-center text-on-surface-variant transition-colors duration-150 hover:text-on-surface"
     :class="
       size === 'lg'
-        ? 'touch-target size-9 rounded-lg bg-canvas'
-        : 'h-11 w-11 rounded-md bg-surface sm:h-8 sm:w-8'
+        ? 'touch-target size-9 rounded-lg border border-hairline bg-canvas hover:border-hairline-hover'
+        : 'h-11 w-11 rounded-md hover:bg-on-surface/5 sm:h-8 sm:w-8'
     "
     :aria-label="activeTheme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
     @click="toggleTheme"

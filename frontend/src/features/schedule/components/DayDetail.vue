@@ -16,7 +16,7 @@ const title = computed(() => capitalize(formatWeekdayDayMonth(toDate(props.date)
 
 <template>
   <section
-    class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface p-4"
+    class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth p-4"
     aria-live="polite"
   >
     <header>

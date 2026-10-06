@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 
 import ReviewQueueDone from '@/features/review/components/ReviewQueueDone.vue'
 
 function summary(reviewed: number, skipped: number): string {
-  return mount(ReviewQueueDone, { props: { reviewed, skipped } }).get('p').text()
+  return mount(ReviewQueueDone, {
+    props: { reviewed, skipped },
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  })
+    .get('p')
+    .text()
 }
 
 describe('ReviewQueueDone', () => {

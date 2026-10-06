@@ -12,12 +12,11 @@ import { heroTitle } from '@/features/landing/data/content';
     <div class="landing-hero-glow" aria-hidden="true" data-hero-glow />
     <div class="landing-hero-content" data-hero-content>
       <p class="landing-eyebrow" data-hero-fade>
-        <span class="landing-dot landing-dot--pulse" />LA GUÍA DE TU CONOCIMIENTO
+        <span class="landing-dot landing-dot--pulse" />REPASO ESPACIADO PARA ALGORITMOS
       </p>
       <h1 id="landing-title"><LandingHeadingLines :text="heroTitle" :accent-from="2" /></h1>
       <p class="landing-hero-description" data-hero-fade>
-        Registra cómo te fue en cada problema que resuelves. Corex sigue tu memoria por patrón y te dice cuándo
-        repasar.
+        Resuelve problemas, registra cómo te fue y Corex te dice qué patrón repasar y cuándo.
       </p>
       <div class="landing-hero-actions" data-hero-fade>
         <LandingAction data-magnetic />

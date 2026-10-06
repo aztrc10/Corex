@@ -83,7 +83,7 @@ function reviewOf(extendedProps: Record<string, unknown>) {
 </script>
 
 <template>
-  <div class="calendar-surface overflow-hidden rounded-lg border border-hairline bg-surface">
+  <div class="calendar-surface overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
     <FullCalendar ref="calendar" :options="options">
       <template #dayCellContent="arg">
         <span

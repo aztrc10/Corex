@@ -453,3 +453,41 @@ describe('ReportForm outside the catalog', () => {
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('ReportForm as a step of the guided review', () => {
+  function mountReview() {
+    return mountForm({
+      mode: 'review',
+      lockedPattern: unionFind,
+      suggestedProblem: { ...problem(1, [unionFind]), platform: 'leetcode' },
+    })
+  }
+
+  it('keeps the pattern fixed and leaves out the summary that repeats the card above', () => {
+    const wrapper = mountReview()
+    const buttons = wrapper.findAll('button').map((button) => button.text())
+
+    expect(buttons).not.toContain('Cambiar')
+    expect(wrapper.text()).not.toContain('Tu intento')
+    expect(stepNumbers(wrapper)).toEqual(['01', '02', '03'])
+  })
+
+  it('makes the problem the task, with its link to open it', () => {
+    const wrapper = mountReview()
+    const link = wrapper.get('a[target="_blank"]')
+
+    expect(wrapper.text()).toContain('Resuelve este problema')
+    expect(link.text()).toContain('Abrir en LeetCode')
+    expect(link.attributes('href')).toBe('https://example.test/1')
+  })
+
+  it('offers to skip the pattern instead of cancelling the form', async () => {
+    const wrapper = mountReview()
+    const skip = wrapper.findAll('button').find((button) => button.text() === 'Saltar patrón')!
+
+    await skip.trigger('click')
+
+    expect(wrapper.emitted('skip')).toHaveLength(1)
+    expect(wrapper.findAll('button').map((button) => button.text())).not.toContain('Cancelar')
+  })
+})
