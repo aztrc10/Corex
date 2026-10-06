@@ -74,13 +74,19 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface';
 </script>
 
 <template>
-  <div class="isolate min-h-dvh overflow-x-clip bg-canvas text-on-surface">
-    <!-- isolate on the root keeps this -z-10 layer inside it: over the canvas, under the content. -->
+  <div class="relative isolate min-h-dvh overflow-x-clip bg-canvas text-on-surface">
+    <!-- isolate on the root keeps this -z-10 layer inside it: over the canvas, under the content.
+         It scrolls with the page rather than staying fixed, so a phone's overscroll bounce never
+         pulls it into view above the header. -->
     <div
-      class="app-atmosphere pointer-events-none fixed inset-x-0 top-0 -z-10 h-[40rem]"
+      class="app-atmosphere pointer-events-none absolute inset-x-0 top-0 -z-10 h-[40rem]"
       aria-hidden="true"
     />
-    <header class="border-b border-hairline bg-surface">
+    <!-- Stays on top while scrolling and reaches up behind the status bar; translucent, so the
+         page slides under it instead of being cut off at a hard edge. -->
+    <header
+      class="sticky top-0 z-30 border-b border-hairline bg-surface/80 pt-[env(safe-area-inset-top)] backdrop-blur-md"
+    >
       <div
         class="mx-auto flex max-w-[62.5rem] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6"
       >

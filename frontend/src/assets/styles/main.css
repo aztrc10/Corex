@@ -186,6 +186,12 @@
   --card-spotlight: color-mix(in srgb, var(--color-primary) 16%, transparent);
 }
 
+/* The area a phone shows when the page bounces past its top or bottom takes the header and tab
+   bar color, so overscroll never opens a gap of a different color around them. */
+html {
+  background-color: var(--color-surface);
+}
+
 html,
 body {
   min-height: 100vh;

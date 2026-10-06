@@ -27,9 +27,20 @@ export function getEffectiveTheme(): Theme {
   return systemPrefersDark() ? 'dark' : 'light'
 }
 
+/**
+ * Paints the browser's own chrome (the status bar on phones) the color of the app header, so the
+ * two read as one strip. Read from the token after the theme switched, never hardcoded.
+ */
+function syncThemeColor(): void {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  const surface = getComputedStyle(root()).getPropertyValue('--color-surface').trim()
+  if (meta && surface) meta.content = surface
+}
+
 function apply(theme: Theme): void {
   root().setAttribute('data-theme', theme)
   activeTheme.value = theme
+  syncThemeColor()
 }
 
 export function initTheme(): void {
