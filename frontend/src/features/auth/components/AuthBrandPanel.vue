@@ -10,19 +10,27 @@ const benefits = [
   {
     icon: 'bi-calendar2-check',
     title: 'Repasos en el momento justo',
-    text: 'Cada tarjeta vuelve cuando tu recuerdo está por caer del 90%.',
+    text: 'Cada patrón vuelve cuando tu recuerdo está por bajar del 90%.',
   },
   {
     icon: 'bi-graph-down-arrow',
     title: 'Retención medible',
-    text: 'Ve tu probabilidad de recuerdo por tema, día a día.',
+    text: 'Ve cuánto recuerdas de cada patrón, día a día.',
   },
   {
-    icon: 'bi-code-slash',
-    title: 'Hecho para ingenieros',
-    text: 'Patrones, algoritmos y conceptos en un solo lugar.',
+    icon: 'bi-diagram-3',
+    title: 'Progreso por patrón',
+    text: 'Sabes cuáles dominas y cuáles se debilitan.',
   },
 ]
+
+/**
+ * Login and register put the panel's headline level with the form's: both start from the same
+ * line (`--spacing-auth-anchor`), so swapping modes never moves either column up or down. The
+ * 36px is what the form column places above its own headline that this panel does not have (the
+ * mode tabs and their margin, less this panel's header and padding), measured in the browser.
+ */
+const ALIGN_WITH_FORM = 'self-start pt-[calc(var(--spacing-auth-anchor)+36px)]'
 
 const steps = [
   { title: 'Escribe tu correo', text: 'El de tu cuenta de Corex.' },
@@ -53,7 +61,7 @@ const steps = [
 
     <div class="relative flex min-h-0 flex-1 flex-col py-6">
       <AuthCrossfade stage="panel" class="mx-auto w-full max-w-[420px] flex-1">
-        <div v-if="mode === 'login'" key="login" class="flex flex-col gap-5 self-center">
+        <div v-if="mode === 'login'" key="login" :class="['flex flex-col gap-5', ALIGN_WITH_FORM]">
           <h2
             class="text-[30px] leading-[1.12] font-semibold tracking-[-0.025em] text-on-surface dark:text-white"
           >
@@ -62,7 +70,11 @@ const steps = [
           <AuthRetentionCard />
         </div>
 
-        <div v-else-if="mode === 'register'" key="register" class="flex flex-col gap-6 self-center">
+        <div
+          v-else-if="mode === 'register'"
+          key="register"
+          :class="['flex flex-col gap-6', ALIGN_WITH_FORM]"
+        >
           <div class="flex flex-col gap-2.5">
             <h2
               class="text-[30px] leading-[1.12] font-semibold tracking-[-0.025em] text-on-surface dark:text-white"
@@ -70,14 +82,14 @@ const steps = [
               Vence la curva del olvido.
             </h2>
             <p class="text-[15px] leading-relaxed text-on-surface-variant">
-              Corex usa FSRS para agendar cada repaso justo antes de que lo olvides, y te muestra
-              cuánto recuerdas de cada tema.
+              Corex agenda el repaso de cada patrón justo antes de que lo olvides y te muestra
+              cuánto recuerdas.
             </p>
           </div>
           <ul class="flex flex-col gap-4">
             <li v-for="benefit in benefits" :key="benefit.title" class="flex items-start gap-3.5">
               <span
-                class="grid size-9 shrink-0 place-items-center rounded-[9px] border border-hairline bg-field text-base text-telemetry-cyan"
+                class="grid size-9 shrink-0 place-items-center rounded-[9px] bg-on-surface/5 text-base text-primary-signal"
                 aria-hidden="true"
                 ><i :class="['bi', benefit.icon]"
               /></span>

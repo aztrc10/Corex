@@ -17,8 +17,12 @@ function comingSoon(provider: string) {
 </script>
 
 <template>
-  <div v-if="mode === 'login'" class="flex items-center justify-center gap-3">
-    <span class="text-xs text-on-surface-muted">o entra con</span>
+  <!-- The same compact row on both screens, after the main action: the providers are not live
+       yet, so they never sit above the form that actually works. -->
+  <div class="flex items-center justify-center gap-3">
+    <span class="text-xs text-on-surface-muted">
+      {{ mode === 'login' ? 'o entra con' : 'o regístrate con' }}
+    </span>
     <BaseButton
       v-for="provider in providers"
       :key="provider.name"
@@ -30,27 +34,5 @@ function comingSoon(provider: string) {
       :disabled="disabled"
       @click="comingSoon(provider.name)"
     />
-  </div>
-
-  <div v-else class="flex flex-col gap-6">
-    <div class="flex flex-col gap-2.5">
-      <BaseButton
-        v-for="provider in providers"
-        :key="provider.name"
-        variant="secondary"
-        size="lg"
-        block
-        :icon="provider.icon"
-        icon-position="leading"
-        :disabled="disabled"
-        @click="comingSoon(provider.name)"
-        >Continuar con {{ provider.name }}</BaseButton
-      >
-    </div>
-    <div class="flex items-center gap-3">
-      <span class="h-px flex-1 bg-hairline" aria-hidden="true" />
-      <span class="text-xs text-on-surface-muted">o regístrate con tu correo</span>
-      <span class="h-px flex-1 bg-hairline" aria-hidden="true" />
-    </div>
   </div>
 </template>

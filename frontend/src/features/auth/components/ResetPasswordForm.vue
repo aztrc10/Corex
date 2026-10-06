@@ -92,7 +92,7 @@ async function submit() {
             name="password"
             type="password"
             label="Contraseña nueva"
-            placeholder="Mínimo 8 caracteres"
+            hint="Mínimo 8 caracteres."
             autocomplete="new-password"
             revealable
             :disabled="store.resetLoading"
@@ -111,8 +111,7 @@ async function submit() {
             name="password_confirmation"
             type="password"
             label="Confirmar contraseña"
-            placeholder="Repite tu contraseña"
-            autocomplete="new-password"
+              autocomplete="new-password"
             revealable
             :disabled="store.resetLoading"
             :error="fieldErrors.password_confirmation?.[0]"
