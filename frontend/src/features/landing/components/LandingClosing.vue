@@ -35,7 +35,7 @@ const { isAuthenticated } = useLandingAccess();
   <footer class="landing-footer">
     <a href="#inicio" class="landing-wordmark landing-footer-brand"
       >corex<span class="landing-brand-dot">.</span></a
-    ><span>Practica. Conecta. Recuerda.</span>
+    ><span>Resuelve. Registra. Repasa.</span>
     <nav class="landing-footer-links" aria-label="Legal">
       <RouterLink :to="{ name: 'privacy' }">Privacidad</RouterLink>
       <RouterLink :to="{ name: 'terms' }">Términos</RouterLink>

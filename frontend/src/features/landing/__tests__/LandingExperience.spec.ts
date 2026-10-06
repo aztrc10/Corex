@@ -183,7 +183,7 @@ describe('public landing', () => {
     description.content = 'Original description';
     document.head.append(description);
     const { router } = await render();
-    expect(document.title).toContain('La guía de tu conocimiento');
+    expect(document.title).toBe('Corex');
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1250);
     await router.push({ name: 'login' });
     await flushPromises();
