@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h, type PropType } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 
 import SchedulePage from '@/features/schedule/pages/SchedulePage.vue'
 import * as scheduleService from '@/features/schedule/services/scheduleService'
@@ -25,6 +25,7 @@ function mountPage() {
   return mount(SchedulePage, {
     global: {
       stubs: {
+        RouterLink: RouterLinkStub,
         ScheduleMonth: MonthStub,
         ScheduleSummary: Quiet,
         CalendarToolbar: Quiet,

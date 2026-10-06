@@ -44,7 +44,7 @@ const message = computed(() => {
 
 <template>
   <section
-    class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4"
+    class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
     aria-labelledby="problem-lookup-title"
   >
     <div>

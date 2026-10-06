@@ -34,23 +34,34 @@ function go(page: number) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
     <p v-if="hasRange" class="text-xs text-on-surface-variant">
       Mostrando <span class="tabular font-mono">{{ from }}–{{ to }}</span> de
       <span class="tabular font-mono">{{ total }}</span> {{ itemLabel }}
     </p>
     <span v-else />
 
-    <nav v-if="lastPage > 1" aria-label="Paginación" class="flex items-center gap-2">
+    <!-- Phones get a counter between the arrows instead of five numbered buttons: seven 44px
+         targets do not fit a 360px screen, and an overflow widens the whole page. -->
+    <nav
+      v-if="lastPage > 1"
+      aria-label="Paginación"
+      class="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start"
+    >
       <button
         type="button"
         aria-label="Página anterior"
         :disabled="currentPage <= 1"
-        class="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
+        class="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition-[border-color,opacity] duration-150 hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
         @click="go(currentPage - 1)"
       >
         <i class="bi bi-chevron-left text-micro" aria-hidden="true" />
       </button>
+
+      <p class="tabular font-mono text-xs text-on-surface-variant sm:hidden" aria-live="polite">
+        Página <span class="font-semibold text-on-surface">{{ currentPage }}</span> de
+        {{ lastPage }}
+      </p>
 
       <button
         v-for="page in pages"
@@ -58,7 +69,7 @@ function go(page: number) {
         type="button"
         :aria-label="`Página ${page}`"
         :aria-current="page === currentPage ? 'page' : undefined"
-        class="focus-ring tabular inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 font-mono text-xs transition sm:h-7 sm:min-w-7"
+        class="focus-ring tabular hidden h-7 min-w-7 items-center justify-center rounded-md px-2 font-mono text-xs transition-[border-color] duration-150 sm:inline-flex"
         :class="
           page === currentPage
             ? 'border border-transparent bg-primary font-semibold text-on-primary'
@@ -73,7 +84,7 @@ function go(page: number) {
         type="button"
         aria-label="Página siguiente"
         :disabled="currentPage >= lastPage"
-        class="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
+        class="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-md border border-hairline text-on-surface-variant transition-[border-color,opacity] duration-150 hover:border-hairline-hover disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7"
         @click="go(currentPage + 1)"
       >
         <i class="bi bi-chevron-right text-micro" aria-hidden="true" />

@@ -3,7 +3,11 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import { useUserDashboard } from '@/features/Dashboard/composables/useUserDashboard'
 import { useDashboardStore } from '@/features/Dashboard/stores/dashboardStore'
-import type { LastPracticed, UserOverview } from '@/features/Dashboard/types/dashboard'
+import type {
+  LastPracticed,
+  ReviewQueueItem,
+  UserOverview,
+} from '@/features/Dashboard/types/dashboard'
 
 // Noon UTC keeps "today" and calendar-day counts identical in every time zone.
 const NOW = '2026-09-15T12:00:00.000Z'
@@ -31,6 +35,16 @@ function overviewWith(overrides: Partial<UserOverview> = {}): UserOverview {
     last_report: null,
     ...overrides,
   }
+}
+
+/** The same straight 100% → 85% curve, starting `offsetMs` away from now. */
+function shiftedCurve(offsetMs: number, spanDays = 1.2): LastPracticed['curve'] {
+  const points = Array.from({ length: 16 }, (_, index) => ({
+    at: at(offsetMs + (spanDays * DAY_MS * index) / 15),
+    retention: 1 - (0.15 * index) / 15,
+  }))
+
+  return { desired_retention: 0.9, points }
 }
 
 /** A pattern reviewed right now, with a straight curve from 100% to 85% over `spanDays`. */
@@ -131,18 +145,28 @@ describe('useUserDashboard', () => {
       expect(pendingCaption.value).toBe('Al día')
     })
 
-    it('invites a first attempt when nothing is started', () => {
-      expect(dashboardFor(overviewWith()).subtitle.value).toBe(
-        'Registra tu primer intento para empezar.',
-      )
+    it('invites a first attempt and leaves the metrics out when nothing is started', () => {
+      const { subtitle, isNew } = dashboardFor(overviewWith())
+
+      expect(subtitle.value).toBe('Registra tu primer intento para empezar.')
+      expect(isNew.value).toBe(true)
     })
   })
 
   describe('card tones', () => {
     it('colors pending reviews by how urgent they are', () => {
+      const scheduled: ReviewQueueItem = {
+        pattern: { id: 1, pattern_name: 'HashMap / HashSet', slug: 'hashmap-hashset', tier: 1 },
+        next_review_due: at(3 * DAY_MS),
+        retention: 0.97,
+      }
       const tone = (pending: number, overdue: number) =>
-        dashboardFor(overviewWith({ reviews: { pending, overdue, due_this_week: pending } }))
-          .pendingTone.value
+        dashboardFor(
+          overviewWith({
+            reviews: { pending, overdue, due_this_week: pending },
+            review_queue: [scheduled],
+          }),
+        ).pendingTone.value
 
       expect(tone(2, 1)).toBe('danger')
       expect(tone(3, 0)).toBe('warning')
@@ -176,19 +200,30 @@ describe('useUserDashboard', () => {
       )
 
       expect(curveTicks.value[0]?.label).toMatch(/^hoy · repaso \d{2}:\d{2}$/)
-      expect(curveTicks.value.some((tick) => tick.label.includes('repaso sugerido'))).toBe(false)
-      expect(curveMarkers.value.map((marker) => marker.tone)).toEqual(['start', 'current'])
+      expect(curveTicks.value).toHaveLength(2)
+      // Reviewed just now: the curve's start and "now" are one dot, not two stacked.
+      expect(curveMarkers.value.map((marker) => marker.tone)).toEqual(['current'])
     })
 
-    it('labels a later review with the retention it drops to', () => {
+    it('keeps the start dot when the last review is well behind "now"', () => {
+      const { curveMarkers } = dashboardFor(
+        overviewWith({
+          last_practiced: { ...practicedWith(at(DAY_MS), 1.2), curve: shiftedCurve(-DAY_MS) },
+        }),
+      )
+
+      expect(curveMarkers.value[0]?.tone).toBe('start')
+    })
+
+    it('names the later review the same way every chart does', () => {
       const { curveTicks, curveMarkers } = dashboardFor(
         overviewWith({ last_practiced: practicedWith(at(DAY_MS), 1.2) }),
       )
 
-      expect(curveTicks.value[1]?.label).toMatch(/^\d{1,2} [a-z]{3} · repaso sugerido$/)
+      expect(curveTicks.value[1]?.label).toMatch(/^\d{1,2} [a-z]{3}$/)
       expect(curveMarkers.value[curveMarkers.value.length - 1]).toMatchObject({
         tone: 'target',
-        label: 'baja a 88%',
+        label: 'Próximo repaso',
       })
     })
   })

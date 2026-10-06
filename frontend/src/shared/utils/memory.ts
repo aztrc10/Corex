@@ -1,4 +1,4 @@
-import type { Tone } from '@/shared/utils/tone'
+import type { StateTone, Tone } from '@/shared/utils/tone'
 import type {
   MemoryStrength,
   PatternStateName,
@@ -65,7 +65,7 @@ export const PLATFORM_LABEL: Record<ProblemPlatform, string> = {
   other: 'Otro sitio',
 }
 
-export const STRENGTH_TONE: Record<MemoryStrength, Tone> = {
+export const STRENGTH_TONE: Record<MemoryStrength, StateTone> = {
   building: 'default',
   fragile: 'danger',
   growing: 'warning',
@@ -80,7 +80,7 @@ export const RESULT_TONE: Record<ReportResult, Tone> = {
 }
 
 /** Green on target, amber while close to it, red below; neutral without a measure. */
-export function retentionTone(retention: number | null): Tone {
+export function retentionTone(retention: number | null): StateTone {
   if (retention === null) return 'default'
   if (retention >= DESIRED_RETENTION) return 'success'
 

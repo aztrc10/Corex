@@ -4,11 +4,10 @@ import { useRoute } from 'vue-router';
 
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue';
 import AlertMessage from '@/shared/components/feedback/AlertMessage.vue';
-import BaseButton from '@/shared/components/ui/BaseButton.vue';
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue';
 import AppBottomNav from '@/app/layouts/AppBottomNav.vue';
 import OnboardingTour from '@/features/onboarding/components/OnboardingTour.vue';
-import LogoutButton from '@/features/auth/components/LogoutButton.vue';
+import AccountMenu from '@/features/auth/components/AccountMenu.vue';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore';
 import { homeRouteFor } from '@/app/router/guards';
@@ -36,20 +35,18 @@ const adminLinks = [
 ];
 
 // Nav labels stay short even on desktop (the page's own <h1> carries the full name) — six
-// cells need it below md, and "Agenda" is reserved: it is one of the Mes/Agenda view modes
-// inside the Calendario page itself, so the nav says "Repasos" instead.
+// cells need it below md. Each label matches its page's title, so a screen has one name.
 const userLinks = [
   { name: 'dashboard', label: 'Resumen', icon: 'bi-speedometer2' },
   { name: 'patterns', label: 'Patrones', icon: 'bi-diagram-3' },
   { name: 'problems', label: 'Problemas', icon: 'bi-code-square' },
-  { name: 'schedule', label: 'Repasos', icon: 'bi-calendar3' },
-  { name: 'reports', label: 'Reports', icon: 'bi-journal-text' },
+  { name: 'schedule', label: 'Calendario', icon: 'bi-calendar3' },
+  { name: 'reports', label: 'Intentos', icon: 'bi-journal-text' },
   { name: 'roadmap', label: 'Roadmap', icon: 'bi-diagram-2' },
 ];
 
 const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks));
 const homeRoute = computed(() => homeRouteFor(auth.user?.role ?? null));
-const accountRoute = computed(() => ({ name: isAdmin.value ? 'admin.account' : 'account' }));
 
 watch(
   () => route.name,
@@ -77,7 +74,12 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface';
 </script>
 
 <template>
-  <div class="min-h-dvh bg-canvas text-on-surface">
+  <div class="isolate min-h-dvh overflow-x-clip bg-canvas text-on-surface">
+    <!-- isolate on the root keeps this -z-10 layer inside it: over the canvas, under the content. -->
+    <div
+      class="app-atmosphere pointer-events-none fixed inset-x-0 top-0 -z-10 h-[40rem]"
+      aria-hidden="true"
+    />
     <header class="border-b border-hairline bg-surface">
       <div
         class="mx-auto flex max-w-[62.5rem] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6"
@@ -111,12 +113,7 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface';
         <div class="flex items-center gap-3">
           <BaseBadge v-if="isAdmin" shape="pill" icon="bi-shield-lock">Admin</BaseBadge>
           <ThemeToggle />
-          <RouterLink :to="accountRoute" aria-label="Mi cuenta">
-            <BaseButton variant="ghost" size="sm" icon="bi-person-circle" icon-position="leading">
-              <span class="hidden sm:inline">Mi cuenta</span>
-            </BaseButton>
-          </RouterLink>
-          <LogoutButton />
+          <AccountMenu />
         </div>
       </div>
     </header>

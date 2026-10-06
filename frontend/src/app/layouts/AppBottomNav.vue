@@ -18,7 +18,7 @@ defineProps<{
     class="bottom-nav-safe fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface md:hidden"
   >
     <ul class="flex items-stretch">
-      <li v-for="link in links" :key="link.name" class="flex-1">
+      <li v-for="link in links" :key="link.name" class="min-w-0 flex-1">
         <RouterLink
           :to="{ name: link.name }"
           :aria-current="active === link.name ? 'page' : undefined"

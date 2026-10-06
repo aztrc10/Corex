@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import BaseLineChart from '@/shared/components/charts/BaseLineChart.vue'
-import { valueAt } from '@/shared/components/charts/series'
+import { retentionDomain, valueAt } from '@/shared/components/charts/series'
 import type { ChartMarker, ChartTick } from '@/shared/components/charts/types'
 import { formatDayMonth, parseApiDate } from '@/shared/utils/date'
 import { percent } from '@/shared/utils/format'
@@ -21,7 +21,7 @@ const props = withDefaults(
     now: Date
     /** One sentence under the chart; omitted when empty. */
     summary?: string
-    /** `projection` zooms into the top of the curve and tints the overdue stretch. */
+    /** `projection` labels its ticks with dates and tints the overdue stretch. */
     variant?: 'curve' | 'projection'
   }>(),
   { summary: '', variant: 'curve' },
@@ -52,13 +52,12 @@ const dueX = computed(() => {
 
 const target = computed(() => props.curve?.desired_retention ?? DESIRED_RETENTION)
 
-const yDomain = computed<[number, number]>(() => {
-  if (props.variant === 'curve') return [0, 1]
-
-  const lowest = Math.min(...points.value.map((point) => point.y))
-
-  return [Math.min(0.7, Math.floor(lowest * 10) / 10), 1]
-})
+const yDomain = computed<[number, number]>(() =>
+  retentionDomain(
+    points.value.map((point) => point.y),
+    target.value,
+  ),
+)
 
 const markers = computed<ChartMarker[]>(() => {
   const list: ChartMarker[] = []
@@ -70,7 +69,7 @@ const markers = computed<ChartMarker[]>(() => {
       x: dueX.value,
       y: valueAt(points.value, dueX.value),
       tone: 'target',
-      label: props.variant === 'projection' ? 'Vence' : 'Próximo repaso',
+      label: 'Próximo repaso',
     })
   }
 
@@ -113,7 +112,7 @@ const label = computed(() => {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-lg border border-hairline bg-surface">
+  <section class="overflow-hidden rounded-lg border border-hairline bg-surface card-spotlight">
     <header class="flex flex-wrap items-baseline justify-between gap-3 px-4 pt-4">
       <h2 class="flex items-center gap-2 text-sm font-semibold">
         {{ title }}
@@ -134,7 +133,7 @@ const label = computed(() => {
           :points="points"
           :label="label"
           :y-domain="yDomain"
-          :threshold="{ value: target, label: `objetivo ${percent(target)}` }"
+          :threshold="{ value: target, label: `meta ${percent(target)}` }"
           :split-at="nowX"
           :guide-at="nowX"
           :markers="markers"

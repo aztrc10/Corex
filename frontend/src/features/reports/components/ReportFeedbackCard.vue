@@ -100,7 +100,7 @@ const stability = computed(() => props.feedback.state.stability?.toFixed(1) ?? '
         </div>
       </div>
 
-      <dl class="grid grid-cols-2 overflow-hidden rounded-lg border border-hairline bg-surface">
+      <dl class="grid grid-cols-2 overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
         <div class="border-r border-hairline px-4 py-3">
           <dt class="field-label">Estabilidad</dt>
           <dd class="tabular mt-1 font-mono text-base">

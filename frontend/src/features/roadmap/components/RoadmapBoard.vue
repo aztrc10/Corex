@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
+import { tierNote } from '@/shared/utils/tier'
 import RoadmapEdges, { type StyledEdge } from '@/features/roadmap/components/RoadmapEdges.vue'
 import RoadmapMeter from '@/features/roadmap/components/RoadmapMeter.vue'
 import RoadmapPill from '@/features/roadmap/components/RoadmapPill.vue'
@@ -12,7 +13,6 @@ import {
   PANEL_RESERVE,
   type BoardColumn,
 } from '@/features/roadmap/utils/board'
-import { tierNote } from '@/features/roadmap/utils/labels'
 import type { RoadmapNode } from '@/features/roadmap/types/roadmap'
 
 const props = defineProps<{

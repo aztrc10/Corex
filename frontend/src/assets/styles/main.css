@@ -46,7 +46,8 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
 
   /* Surfaces */
-  --color-canvas: #f8f9ff;
+  /* A step below the white cards, so a card reads as a raised surface, not a white-on-white box. */
+  --color-canvas: #f4f6fb;
   --color-surface: #ffffff;
   --color-surface-2: #eff4ff;
   --color-surface-3: #e5eeff;
@@ -104,7 +105,12 @@
   /* Auth split layout: brand panel beside the form from here up. */
   --breakpoint-split: 56.25rem; /* 900px */
   /* Shared top offset so the brand panel copy and the form start on the same line. */
-  --spacing-auth-top: max(48px, 10vh);
+  /* Shrinks on short screens so the form's submit button stays above the fold. */
+  --spacing-auth-top: clamp(32px, 7vh, 72px);
+  /* Login and register share one top line, and the panel's headline sits level with the form's:
+     swapping modes never moves anything up or down. High enough that register fits a 800px
+     screen with its button in view; lower on tall screens so login does not hug the top. */
+  --spacing-auth-anchor: max(var(--spacing-auth-top), calc(50dvh - 340px));
 }
 
 /* Theme-tunable (non-color) design variables. Declared on :root so they can be
@@ -113,6 +119,22 @@
   color-scheme: light;
   /* Input focus ring — soft outer ring on light. */
   --focus-ring: 0 0 0 3px rgba(0, 102, 254, 0.12);
+
+  /* Depth: light from above. Gradients here are light only — never on buttons or text — and
+     stay faint enough that nothing reads as a glow. */
+  --atmosphere-light: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  --atmosphere-side: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  --atmosphere-dot: rgb(11 28 48 / 0.1);
+  /* Light cannot brighten white, so in light mode depth comes from shade: a faint fall-off toward
+     the bottom-right (away from the light) and a layered shadow that lifts the card. */
+  --card-sheen: transparent;
+  --card-shade: rgb(11 28 48 / 0.025);
+  --card-edge: transparent;
+  --card-lift:
+    0 0 0 1px rgb(11 28 48 / 0.02),
+    0 1px 2px -1px rgb(11 28 48 / 0.1),
+    0 6px 16px -8px rgb(11 28 48 / 0.1);
+  --card-spotlight: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
 /* ------------------------------- Dark theme ------------------------------- */
@@ -150,6 +172,18 @@
 
   /* Crisp neon focus ring on dark. */
   --focus-ring: 0 0 0 1px var(--color-primary), 0 0 12px rgba(0, 102, 254, 0.25);
+
+  --atmosphere-light: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  --atmosphere-side: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  --atmosphere-dot: rgb(255 255 255 / 0.05);
+  /* Cool light from the top-left, and a brighter rim along the top edge. Dark shadows vanish on
+     a dark canvas, so the card is raised by light, not by shade. */
+  --card-sheen: rgb(186 204 255 / 0.05);
+  --card-shade: transparent;
+  --card-edge: rgb(255 255 255 / 0.08);
+  /* A transparent shadow, not `none`: it sits in a shadow list, where `none` is invalid. */
+  --card-lift: 0 0 #0000;
+  --card-spotlight: color-mix(in srgb, var(--color-primary) 16%, transparent);
 }
 
 html,
@@ -224,6 +258,46 @@ body {
   &:where([data-theme='dark'] *) {
     --grid-line: rgb(255 255 255 / 0.035);
   }
+}
+
+/* Ambient light behind the app: a faint brand-blue pool from the top, a softer one from the left
+   (the side the cards are lit from), over a dot texture that fades out toward the edges. Fixed
+   and decorative; it never takes pointer events. */
+@utility app-atmosphere {
+  background-image:
+    radial-gradient(ellipse 60% 55% at 50% 0%, var(--atmosphere-light), transparent),
+    radial-gradient(ellipse 40% 50% at 0% 30%, var(--atmosphere-side), transparent),
+    radial-gradient(circle, var(--atmosphere-dot) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    24px 24px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 30%, transparent 85%);
+}
+
+/* A resting surface lit from above: a translucent sheen and a one-pixel top edge. The sheen is
+   see-through, so the card's own background (and its hover tint) still shows under it. */
+@utility card-depth {
+  background-image: linear-gradient(160deg, var(--card-sheen), transparent 55%, var(--card-shade));
+  box-shadow:
+    inset 0 1px 0 var(--card-edge),
+    var(--card-lift);
+}
+
+/* The same light for a surface that floats and brings its own shadow (the modal sheet). */
+@utility surface-sheen {
+  background-image: linear-gradient(160deg, var(--card-sheen), transparent 55%, var(--card-shade));
+}
+
+/* The one featured surface of a screen: `card-depth` plus a soft brand-blue pool at its top. Used
+   instead of `card-depth`, never with it, since both set the same properties. */
+@utility card-spotlight {
+  background-image:
+    radial-gradient(ellipse 90% 70% at 25% 0%, var(--card-spotlight), transparent 70%),
+    linear-gradient(160deg, var(--card-sheen), transparent 55%, var(--card-shade));
+  box-shadow:
+    inset 0 1px 0 var(--card-edge),
+    var(--card-lift);
 }
 
 /* Headings wrap into even lines; short descriptions never end on a lone word. */
@@ -352,6 +426,23 @@ body {
 }
 
 /* Stacked segments separated by a 2px gap in the surface color. */
+/* The retention curve paints its own fading wash (a gradient in BaseLineChart), so the area keeps
+   full opacity, including on hover. */
+.vis-chart-curve {
+  --vis-area-fill-opacity: 1;
+  --vis-area-hover-fill-opacity: 1;
+}
+
+/* A surface-colored halo behind marker and reference-line labels, so a line passing under the
+   text never cuts through it. */
+.vis-chart [class*='point-group'] text,
+.vis-chart [class*='plotline-label'] {
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 .vis-chart-segmented {
   --vis-stacked-bar-stroke-color: var(--color-surface);
   --vis-stacked-bar-stroke-width: 2px;
@@ -488,7 +579,6 @@ body {
   --landing-grid: color-mix(in srgb, var(--landing-ink) 5%, transparent);
   --landing-glass: color-mix(in srgb, var(--landing-paper) 60%, transparent);
   --landing-glow: color-mix(in srgb, var(--color-primary) 26%, transparent);
-  --landing-shadow-cta: 0 8px 24px -8px color-mix(in srgb, var(--color-primary) 60%, transparent);
   --landing-shadow-panel: 0 60px 140px -30px color-mix(in srgb, var(--color-primary) 40%, transparent);
   interpolate-size: allow-keywords;
   background: var(--landing-paper);
@@ -656,9 +746,7 @@ body {
   color: var(--color-on-primary);
   font-size: 14px;
   font-weight: 600;
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--color-on-primary) 8%, transparent),
-    var(--landing-shadow-cta);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-on-primary) 8%, transparent);
   transition:
     background-color 150ms,
     scale 150ms var(--landing-ease);

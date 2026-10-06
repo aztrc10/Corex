@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-
 import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 
@@ -12,8 +10,6 @@ defineProps<{
 }>()
 
 defineEmits<{ retry: [] }>()
-
-const router = useRouter()
 </script>
 
 <template>
@@ -28,7 +24,7 @@ const router = useRouter()
       variant="ghost"
       icon="bi-arrow-left"
       icon-position="leading"
-      @click="router.push({ name: 'patterns' })"
+      :to="{ name: 'patterns' }"
     >
       Volver a Patrones
     </BaseButton>

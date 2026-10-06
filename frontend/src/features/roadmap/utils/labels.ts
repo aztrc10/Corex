@@ -1,18 +1,6 @@
 import { calendarDaysBetween, parseApiDate } from '@/shared/utils/date'
 import type { RoadmapNode } from '@/features/roadmap/types/roadmap'
 
-const TIER_NOTE: Record<number, string> = {
-  1: 'Fundamentos',
-  2: 'Estructuras',
-  3: 'Avanzados',
-  4: 'Competitivo',
-}
-
-/** What each tier is for, in one word. Unknown tiers simply get no note. */
-export function tierNote(tier: number): string {
-  return TIER_NOTE[tier] ?? ''
-}
-
 /**
  * The due date in the few characters a 196px pill or a phone row can spare: "Hoy", "Mañana",
  * "Ayer", "En 4 d", "Hace 2 d". Counted in calendar days in the viewer's time zone, so "Mañana"

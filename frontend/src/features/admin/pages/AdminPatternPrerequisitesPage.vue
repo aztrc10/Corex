@@ -140,7 +140,7 @@ async function confirmRemove() {
         size="sm"
         icon="bi-arrow-left"
         icon-position="leading"
-        @click="$router.push({ name: 'admin.patterns' })"
+        :to="{ name: 'admin.patterns' }"
       >
         Volver a patrones
       </BaseButton>
@@ -153,7 +153,7 @@ async function confirmRemove() {
         icon="bi-exclamation-octagon"
       />
       <div
-        class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface px-6 py-8 text-center"
+        class="flex flex-col items-center gap-3 rounded-lg border border-hairline bg-surface card-depth px-6 py-8 text-center"
       >
         <p class="text-ui text-on-surface-variant">La lista no se ha podido mostrar.</p>
         <BaseButton

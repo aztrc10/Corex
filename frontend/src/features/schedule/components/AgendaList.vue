@@ -15,7 +15,7 @@ const groups = computed(() => agendaGroups(props.reviews, props.today))
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
+  <div class="overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
     <section v-for="group in groups" :key="group.key" :aria-labelledby="`agenda-${group.key}`">
       <header class="flex items-baseline gap-2 border-b border-hairline bg-surface-2 px-4 py-3">
         <h2

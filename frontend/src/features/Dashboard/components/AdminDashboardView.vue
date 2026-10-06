@@ -49,17 +49,14 @@ onMounted(() => store.fetchAdminOverview())
     <div v-else-if="store.adminOverview" class="state-in grid gap-4 sm:grid-cols-3">
       <BaseStatCard
         label="Usuarios activos"
-        icon="bi-people"
         :value="store.adminOverview.active_users"
       />
       <BaseStatCard
         label="Patrones"
-        icon="bi-diagram-3"
         :value="store.adminOverview.actual_patterns"
       />
       <BaseStatCard
         label="Problemas"
-        icon="bi-code-square"
         :value="store.adminOverview.actual_problems"
       />
     </div>

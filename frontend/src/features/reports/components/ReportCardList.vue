@@ -28,7 +28,7 @@ function time(iso: string): string {
     <li v-for="report in reports" :key="report.id">
       <RouterLink
         :to="{ name: 'reports.show', params: { report: report.id } }"
-        class="flex flex-col gap-2 rounded-lg border border-hairline bg-surface px-3 py-3 transition hover:border-hairline-hover active:bg-surface-2"
+        class="flex flex-col gap-2 rounded-lg border border-hairline bg-surface card-depth px-3 py-3 transition hover:border-hairline-hover active:bg-surface-2"
       >
         <span class="flex items-center gap-2">
           <span class="min-w-0 truncate text-sm font-semibold">

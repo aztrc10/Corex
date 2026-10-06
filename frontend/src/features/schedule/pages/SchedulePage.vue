@@ -20,7 +20,6 @@ import { useTourDemo } from '@/features/onboarding/composables/useTourDemo'
 import { localDay, scheduleDemo } from '@/features/onboarding/demo/scheduleDemo'
 
 const store = useScheduleStore()
-
 // While the welcome tour stands on this page it shows an example, because a new account has no
 // reviews and an empty calendar renders no grid to point at. The example is only ever read here —
 // never written to the store — so leaving the step brings the real (empty) schedule straight back.
@@ -114,8 +113,17 @@ function goToday() {
       v-else-if="showEmpty"
       icon="bi-calendar3"
       title="Aún no tienes repasos programados"
-      description="Cuando practiques un patrón, aquí verás cuándo repasarlo."
-    />
+      description="Registra un intento y aquí verás cuándo repasar cada patrón."
+    >
+      <BaseButton
+        size="sm"
+        icon="bi-journal-text"
+        icon-position="leading"
+        :to="{ name: 'reports.create' }"
+      >
+        Registrar intento
+      </BaseButton>
+    </BaseEmptyState>
 
     <div v-else class="state-in flex flex-col gap-4">
       <ScheduleSummary

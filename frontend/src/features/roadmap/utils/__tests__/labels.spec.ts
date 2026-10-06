@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDueShort, metaLabel, subLabel, tierNote } from '@/features/roadmap/utils/labels'
+import { formatDueShort, metaLabel, subLabel } from '@/features/roadmap/utils/labels'
 import type { RoadmapNode } from '@/features/roadmap/types/roadmap'
 
 const NOW = new Date('2026-09-23T12:00:00.000Z')
@@ -92,13 +92,5 @@ describe('subLabel', () => {
     expect(subLabel(practiced, { prerequisites: 0, dependents: 2, unmet: 0 }, NOW)).toBe(
       'Repaso en 4 d · abre 2',
     )
-  })
-})
-
-describe('tierNote', () => {
-  it('names the known tiers and stays quiet about the rest', () => {
-    expect(tierNote(1)).toBe('Fundamentos')
-    expect(tierNote(4)).toBe('Competitivo')
-    expect(tierNote(9)).toBe('')
   })
 })

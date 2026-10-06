@@ -7,7 +7,7 @@ import type { MemoryStrength } from 'types/memory'
 
 const props = withDefaults(
   defineProps<{
-    /** Null means the caller has never practiced the pattern: a dashed outline, not a color. */
+    /** Null means the caller has never practiced the pattern: a hollow ring, not a color. */
     strength: MemoryStrength | null
     size?: 'sm' | 'md' | 'lg'
   }>(),
@@ -18,7 +18,7 @@ const SIZE = { sm: 'h-1.5 w-1.5', md: 'h-1.75 w-1.75', lg: 'h-2 w-2' }
 
 const appearance = computed(() =>
   props.strength === null
-    ? 'border border-dashed border-hairline-hover'
+    ? 'border border-on-surface-variant/60'
     : TONE_FILL[ROADMAP_STRENGTH_TONE[props.strength]],
 )
 </script>

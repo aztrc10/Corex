@@ -99,7 +99,7 @@ function dateTime(iso: string | null | undefined): string {
         <!-- On phones the three values read as label/value rows: in three columns "ESTABILIDAD" is
              wider than its cell. -->
         <dl
-          class="grid overflow-hidden rounded-lg border border-hairline bg-surface sm:grid-cols-3"
+          class="grid overflow-hidden rounded-lg border border-hairline bg-surface card-depth sm:grid-cols-3"
         >
           <div
             class="flex items-baseline justify-between gap-3 border-b border-hairline px-4 py-3 sm:block sm:border-r sm:border-b-0"
@@ -128,7 +128,7 @@ function dateTime(iso: string | null | undefined): string {
             </dd>
           </div>
         </dl>
-        <dl class="grid grid-cols-2 overflow-hidden rounded-lg border border-hairline bg-surface">
+        <dl class="grid grid-cols-2 overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
           <div class="border-r border-hairline px-4 py-3">
             <dt class="field-label">Último repaso</dt>
             <dd class="tabular mt-1 font-mono text-ui">

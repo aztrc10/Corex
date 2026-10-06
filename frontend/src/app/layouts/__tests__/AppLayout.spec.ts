@@ -83,7 +83,7 @@ it('shows a dismissible access notice after a role redirect and clears it on ano
 async function mountRoutedLayout(role: 'user' | 'admin' = 'user') {
   const { defineComponent, onMounted } = await import('vue');
   const { useRoute } = await import('vue-router');
-  const mounted = vi.fn();
+  const mounted = vi.fn<() => void>();
   const Page = defineComponent({
     setup() {
       const route = useRoute();
@@ -119,7 +119,7 @@ async function mountRoutedLayout(role: 'user' | 'admin' = 'user') {
           RouterLink: true,
           OnboardingTour: true,
           AppBottomNav: true,
-          LogoutButton: true,
+          AccountMenu: true,
           ThemeToggle: true,
         },
       },

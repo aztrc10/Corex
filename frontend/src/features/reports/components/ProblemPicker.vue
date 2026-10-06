@@ -81,7 +81,7 @@ const countCaption = computed(() => {
 
 <template>
   <section
-    class="overflow-hidden rounded-lg border border-hairline bg-surface"
+    class="overflow-hidden rounded-lg border border-hairline bg-surface card-depth"
     aria-labelledby="problem-step"
   >
     <header class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 pt-4">

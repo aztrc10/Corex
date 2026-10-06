@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import TierChip from '@/shared/components/ui/TierChip.vue'
 import RoadmapDot from '@/features/roadmap/components/RoadmapDot.vue'
 import RoadmapStrengthChip from '@/features/roadmap/components/RoadmapStrengthChip.vue'
@@ -7,8 +9,9 @@ import type { RoadmapNode } from '@/features/roadmap/types/roadmap'
 
 // The body of the detail, identical on both breakpoints — only the shell around it changes (a
 // floating aside on the board, a bottom sheet on the phone). It answers two questions and no
-// others: what this pattern needs, and what it opens.
-withDefaults(
+// others: what this pattern needs, and what it opens. Both lists are related patterns, so they
+// share one row: same shape, same dot, same way to jump to it.
+const props = withDefaults(
   defineProps<{
     node: RoadmapNode
     prerequisites: RoadmapNode[]
@@ -21,6 +24,15 @@ withDefaults(
 )
 
 defineEmits<{ pick: [id: number] }>()
+
+const sections = computed(() => [
+  {
+    label: 'Necesita',
+    nodes: props.prerequisites,
+    empty: 'Puedes empezar aquí sin nada previo.',
+  },
+  { label: 'Desbloquea', nodes: props.dependents, empty: 'Es un patrón final de su rama.' },
+])
 </script>
 
 <template>
@@ -30,31 +42,28 @@ defineEmits<{ pick: [id: number] }>()
       <TierChip :tier="node.tier" long />
     </div>
 
-    <section class="flex flex-col gap-2">
-      <h3 class="field-label">Necesita ({{ prerequisites.length }})</h3>
-      <ul v-if="prerequisites.length > 0" class="flex flex-col gap-2">
-        <li v-for="prerequisite in prerequisites" :key="prerequisite.id">
+    <section v-for="section in sections" :key="section.label" class="flex flex-col gap-2">
+      <h3 class="field-label">{{ section.label }} ({{ section.nodes.length }})</h3>
+      <ul v-if="section.nodes.length > 0" class="flex flex-col gap-2">
+        <li v-for="related in section.nodes" :key="related.id">
           <button
             type="button"
-            class="focus-ring flex w-full items-center gap-3 rounded-lg border border-hairline bg-surface text-left transition-[border-color,background-color] duration-200 ease-out hover:border-hairline-hover hover:bg-surface-2"
+            class="focus-ring flex w-full items-center gap-3 rounded-lg border border-hairline bg-surface card-depth text-left transition-[border-color,background-color] duration-200 ease-out hover:border-hairline-hover hover:bg-surface-2"
             :class="dense ? 'min-h-9 px-3 py-2' : 'min-h-13 px-3 py-3'"
-            @click="$emit('pick', prerequisite.id)"
+            @click="$emit('pick', related.id)"
           >
-            <RoadmapDot
-              :strength="prerequisite.state?.strength ?? null"
-              :size="dense ? 'md' : 'lg'"
-            />
+            <RoadmapDot :strength="related.state?.strength ?? null" :size="dense ? 'md' : 'lg'" />
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="truncate" :class="dense ? 'text-xs' : 'text-sm font-medium'">
-                {{ prerequisite.name }}
+                {{ related.name }}
               </span>
               <span v-if="!dense" class="tabular font-mono text-xs text-on-surface-variant">
-                Tier {{ prerequisite.tier }} ·
-                {{ metaLabel(prerequisite, blockedIds.has(prerequisite.id), 'Bloq.') }}
+                Tier {{ related.tier }} ·
+                {{ metaLabel(related, blockedIds.has(related.id), 'Bloq.') }}
               </span>
             </span>
             <span v-if="dense" class="tabular shrink-0 font-mono text-xs text-on-surface-variant">
-              {{ metaLabel(prerequisite, blockedIds.has(prerequisite.id)) }}
+              {{ metaLabel(related, blockedIds.has(related.id)) }}
             </span>
             <i
               v-else
@@ -65,27 +74,7 @@ defineEmits<{ pick: [id: number] }>()
         </li>
       </ul>
       <p v-else class="text-on-surface-variant" :class="dense ? 'text-xs' : 'text-ui'">
-        Puedes empezar aquí sin nada previo.
-      </p>
-    </section>
-
-    <section class="flex flex-col gap-2">
-      <h3 class="field-label">Desbloquea ({{ dependents.length }})</h3>
-      <ul v-if="dependents.length > 0" class="flex flex-wrap gap-2">
-        <li v-for="dependent in dependents" :key="dependent.id">
-          <button
-            type="button"
-            class="focus-ring inline-flex items-center gap-2 rounded-full border border-hairline bg-surface transition-[border-color,background-color] duration-200 ease-out hover:border-hairline-hover hover:bg-surface-2"
-            :class="dense ? 'min-h-8 px-3 py-1 text-xs' : 'min-h-11 px-3 py-2 text-ui'"
-            @click="$emit('pick', dependent.id)"
-          >
-            <RoadmapDot :strength="dependent.state?.strength ?? null" size="sm" />
-            {{ dependent.name }}
-          </button>
-        </li>
-      </ul>
-      <p v-else class="text-on-surface-variant" :class="dense ? 'text-xs' : 'text-ui'">
-        Es un patrón final de su rama.
+        {{ section.empty }}
       </p>
     </section>
   </div>

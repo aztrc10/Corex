@@ -19,7 +19,7 @@ import {
   STRENGTH_LABEL,
   STRENGTH_TONE,
 } from '@/shared/utils/memory'
-import { dueTone, type Tone } from '@/shared/utils/tone'
+import { asStateTone, dueTone, type StateTone } from '@/shared/utils/tone'
 import { dueHeadline } from '@/features/patterns/utils/due'
 import type { PatternState, PatternStateName } from 'types/memory'
 
@@ -34,7 +34,9 @@ const STAGE: Record<PatternStateName, { label: string; note: string }> = {
 
 const exactDate = (date: Date) => `${formatDayMonth(date)}, ${formatTime(date)}`
 
-const metrics = computed(() => {
+type Metric = { label: string; value: string; note: string; tone?: StateTone }
+
+const metrics = computed<Metric[]>(() => {
   const state = props.state
   const lastReview = parseApiDate(state.last_review)
   const due = parseApiDate(state.next_review_due)
@@ -43,14 +45,12 @@ const metrics = computed(() => {
   return [
     {
       label: 'Recuerdo hoy',
-      icon: 'bi-activity',
       value: percent(state.retention),
       note: `Meta ${percent(DESIRED_RETENTION)}`,
       tone: retentionTone(state.retention),
     },
     {
       label: 'Fuerza',
-      icon: 'bi-shield-check',
       value: STRENGTH_LABEL[state.strength],
       note:
         state.stability === null ? 'Aún sin medir' : `${state.stability.toFixed(1)} días estable`,
@@ -58,32 +58,27 @@ const metrics = computed(() => {
     },
     {
       label: 'Dificultad',
-      icon: 'bi-speedometer2',
       value: level ? DIFFICULTY_LABEL[level] : '—',
       note: state.difficulty === null ? 'Aún sin medir' : `${state.difficulty.toFixed(1)} de 10`,
-      tone: (level ? DIFFICULTY_TONE[level] : 'default') as Tone,
+      tone: level ? DIFFICULTY_TONE[level] : 'default',
     },
     {
       label: 'Etapa',
-      icon: 'bi-signpost-split',
       value: STAGE[state.state].label,
       note: STAGE[state.state].note,
     },
     {
       label: 'Último repaso',
-      icon: 'bi-clock-history',
       value: lastReview ? capitalize(formatAgo(lastReview, props.now)) : '—',
       note: lastReview ? exactDate(lastReview) : 'Aún sin repasos',
-      tone: 'telemetry' as Tone,
     },
     {
       label: 'Próximo repaso',
-      icon: 'bi-calendar-event',
       value: due ? dueHeadline(due, props.now) : '—',
       note: due ? exactDate(due) : 'Sin programar',
       tone: due
-        ? dueTone(due.getTime() < props.now.getTime(), isSameLocalDay(props.now, due))
-        : ('default' as Tone),
+        ? asStateTone(dueTone(due.getTime() < props.now.getTime(), isSameLocalDay(props.now, due)))
+        : 'default',
     },
   ]
 })
@@ -97,7 +92,6 @@ const metrics = computed(() => {
       compact
       subtle
       :label="metric.label"
-      :icon="metric.icon"
       :value="metric.value"
       :tone="metric.tone"
     >

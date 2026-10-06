@@ -43,7 +43,7 @@ const titleHint = computed(() => {
 
 <template>
   <section
-    class="rounded-lg border border-hairline bg-surface px-4 py-4"
+    class="rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
     aria-labelledby="problem-step"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-3">

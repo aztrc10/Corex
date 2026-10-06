@@ -42,7 +42,6 @@ const tone = computed(() => retentionTone(retention.value))
     <BaseStatCard
       label="Vencidos"
       :value="summary.overdue"
-      icon="bi-exclamation-circle"
       :tone="summary.overdue > 0 ? 'danger' : 'success'"
       :unit="summary.overdue === 1 ? 'patrón' : 'patrones'"
       compact
@@ -53,8 +52,6 @@ const tone = computed(() => retentionTone(retention.value))
       class="max-lg:hidden"
       label="Próximos 7 días"
       :value="summary.due_this_week"
-      icon="bi-calendar-week"
-      tone="telemetry"
       :unit="summary.due_this_week === 1 ? 'repaso' : 'repasos'"
       compact
     >
@@ -64,7 +61,6 @@ const tone = computed(() => retentionTone(retention.value))
       class="max-lg:hidden"
       label="Sin practicar"
       :value="summary.unpracticed"
-      icon="bi-circle-dashed"
       :unit="`de ${summary.total}`"
       compact
     >
@@ -73,7 +69,6 @@ const tone = computed(() => retentionTone(retention.value))
     <BaseStatCard
       label="Retención media"
       :value="percent(retention)"
-      icon="bi-activity"
       :tone="tone"
       compact
     >

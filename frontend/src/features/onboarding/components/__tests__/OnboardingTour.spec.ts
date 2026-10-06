@@ -18,7 +18,6 @@ const VIEWPORT = { width: 1000, height: 800 }
 const BOXES: Record<string, { x: number; y: number; width: number; height: number }> = {
   summary: { x: 100, y: 40, width: 600, height: 40 },
   curve: { x: 100, y: 120, width: 500, height: 200 },
-  strength: { x: 100, y: 360, width: 500, height: 160 },
   catalogue: { x: 100, y: 100, width: 800, height: 300 },
 }
 const FALLBACK_BOX = { x: 100, y: 100, width: 300, height: 100 }
@@ -100,7 +99,7 @@ function makeRouter(): Router {
   return createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'dashboard', component: page('summary', 'curve', 'strength') },
+      { path: '/', name: 'dashboard', component: page('summary', 'curve') },
       { path: '/patterns', name: 'patterns', component: page('catalogue') },
       { path: '/patterns/:pattern', name: 'patterns.show', component: page('pattern-detail') },
       {
@@ -201,13 +200,13 @@ describe('OnboardingTour', () => {
     const overlay = document.querySelector<HTMLElement>('[data-tour-overlay]')
     expect(overlay?.style.clipPath).toMatch(/^path\(evenodd/)
     expect(ring()?.style.transform).toBe(ringAt('summary'))
-    expect(document.body.textContent).toContain('1/12')
+    expect(document.body.textContent).toContain('1/11')
   })
 
   it('walks to the next route and spotlights what that page renders', async () => {
     const store = await mountTour()
-    store.goTo(indexOf('strength'))
-    await shownOn('strength')
+    store.goTo(indexOf('curve'))
+    await shownOn('curve')
 
     primary()!.click()
 
@@ -220,7 +219,7 @@ describe('OnboardingTour', () => {
   })
 
   // The curve is still growing when the user moves on, so its run would settle *after* the
-  // strength run. Without the run token it would then take the spotlight back to the curve.
+  // catalogue run. Without the run token it would then take the spotlight back to the curve.
   // The two moves are spaced out on purpose: two synchronous `next()` calls collapse into a
   // single watcher flush, and there would be no older run to go stale.
   it('settles only the last step when the user moves on before the previous one settled', async () => {
@@ -234,11 +233,11 @@ describe('OnboardingTour', () => {
     expect(curveReads).toBeLessThan(CURVE_GROWING_READS)
     store.next()
 
-    await shownOn('strength')
+    await shownOn('catalogue')
     // Long enough for the curve to finish growing and its run to reach the end, had it survived.
     await new Promise((resolve) => setTimeout(resolve, 500))
-    expect(ring()?.style.transform).toBe(ringAt('strength'))
-    expect(store.step?.id).toBe('strength')
+    expect(ring()?.style.transform).toBe(ringAt('catalogue'))
+    expect(store.step?.id).toBe('catalogue')
   })
 
   it('makes the user press the real button on the interactive step, then follows them', async () => {
@@ -284,8 +283,8 @@ describe('OnboardingTour', () => {
 
     await router.push('/')
 
-    await shownOn('strength')
-    expect(store.step?.id).toBe('strength')
+    await shownOn('curve')
+    expect(store.step?.id).toBe('curve')
   })
 
   it('leaves on Escape and hands the horizontal axis back', async () => {

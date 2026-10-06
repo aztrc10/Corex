@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
+import { tierNote } from '@/shared/utils/tier'
 import RoadmapRow from '@/features/roadmap/components/RoadmapRow.vue'
 import RoadmapTierTabs from '@/features/roadmap/components/RoadmapTierTabs.vue'
-import { tierNote } from '@/features/roadmap/utils/labels'
 import type { BoardColumn } from '@/features/roadmap/utils/board'
 import type { NeighbourCounts } from '@/features/roadmap/utils/labels'
 import type { RoadmapNode } from '@/features/roadmap/types/roadmap'
@@ -32,7 +32,7 @@ const nextTier = computed(() => {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border border-hairline bg-surface">
+  <div class="overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
     <RoadmapTierTabs
       :tiers="tiers"
       :model-value="tier"

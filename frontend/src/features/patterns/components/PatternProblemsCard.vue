@@ -32,7 +32,7 @@ function setDifficulty(value: string | number | null) {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-lg border border-hairline bg-surface">
+  <section class="overflow-hidden rounded-lg border border-hairline bg-surface card-depth">
     <header class="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
       <h2 class="text-sm font-semibold">
         Problemas asociados

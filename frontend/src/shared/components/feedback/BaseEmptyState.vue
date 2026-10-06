@@ -13,15 +13,11 @@ withDefaults(
 
 <template>
   <div
-    class="state-in flex flex-col items-center gap-4 rounded-lg border border-hairline bg-surface px-6 py-13 text-center"
+    class="state-in flex flex-col items-center gap-4 rounded-lg border border-hairline bg-surface card-depth px-6 py-10 text-center"
   >
     <span
-      class="inline-flex h-12 w-12 items-center justify-center rounded-lg border"
-      :class="
-        tone === 'danger'
-          ? 'border-danger/40 bg-danger/10 text-danger'
-          : 'border-hairline bg-on-surface/5 text-primary'
-      "
+      class="inline-flex h-12 w-12 items-center justify-center rounded-lg"
+      :class="tone === 'danger' ? 'bg-danger/10 text-danger' : 'bg-on-surface/5 text-primary'"
     >
       <i :class="['bi', icon, 'text-xl']" aria-hidden="true" />
     </span>

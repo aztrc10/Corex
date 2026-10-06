@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+    /** `quiet` drops the border and the surface, for controls that sit on a bar (the header). */
+    variant?: 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger'
     /** Recolours icon and text only; keeps the variant's surface. */
     tone?: 'default' | 'danger'
     /** `lg` is the 44px auth-screen control; as `iconOnly` it becomes a 40px circle. */
@@ -17,6 +19,8 @@ const props = withDefaults(
     iconOnly?: boolean
     label?: string
     type?: 'button' | 'submit' | 'reset'
+    /** Navigates instead of acting: renders a real link, so it opens in a new tab and reads as one. */
+    to?: RouteLocationRaw
   }>(),
   {
     variant: 'primary',
@@ -30,6 +34,7 @@ const props = withDefaults(
     iconOnly: false,
     label: '',
     type: 'button',
+    to: undefined,
   },
 )
 
@@ -39,15 +44,9 @@ const variants: Record<string, string> = {
   secondary: 'bg-field text-on-surface border border-hairline-hover hover:bg-field-hover',
   ghost:
     'bg-surface text-on-surface border border-hairline hover:border-hairline-hover hover:bg-surface-2',
+  quiet:
+    'bg-transparent text-on-surface-variant border border-transparent hover:bg-on-surface/5 hover:text-on-surface',
   danger: 'bg-danger text-on-danger border border-transparent hover:opacity-90',
-}
-
-const appShadow =
-  'shadow-[0_1px_2px_rgba(0,102,254,0.2)] dark:shadow-[0_0_20px_rgba(0,102,254,0.35)] dark:hover:shadow-[0_0_25px_rgba(0,102,254,0.5)]'
-const primaryShadows: Record<string, string> = {
-  sm: appShadow,
-  md: appShadow,
-  lg: 'shadow-[0_8px_24px_-8px_rgba(0,102,254,0.6)]',
 }
 
 // Phones get a 44px-tall control; from sm up the denser desktop sizing takes over.
@@ -65,21 +64,24 @@ const iconOnlySizes: Record<string, string> = {
 
 const classes = computed(() => [
   variants[props.variant],
-  props.variant === 'primary' ? primaryShadows[props.size] : '',
   props.iconOnly ? iconOnlySizes[props.size] : sizes[props.size],
   props.variant === 'primary' && props.size === 'lg' ? 'font-semibold' : 'font-medium',
   props.tone === 'danger' ? 'text-danger' : '',
   { 'w-full': props.block },
+  // A link has no :enabled state, so its press scale is not gated on it.
+  props.to ? 'active:scale-[0.96]' : 'enabled:active:scale-[0.96]',
 ])
 </script>
 
 <template>
-  <button
-    :type="type"
-    :disabled="loading || disabled"
+  <component
+    :is="to ? RouterLink : 'button'"
+    :to="to"
+    :type="to ? undefined : type"
+    :disabled="to ? undefined : loading || disabled"
     :aria-label="iconOnly ? label : undefined"
     :title="iconOnly ? label : undefined"
-    class="focus-ring inline-flex shrink-0 items-center justify-center gap-2 transition-[background-color,border-color,color,box-shadow,opacity,scale] duration-150 ease-out enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:active:scale-100"
+    class="focus-ring inline-flex shrink-0 items-center justify-center gap-2 transition-[background-color,border-color,color,opacity,scale] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:active:scale-100"
     :class="classes"
   >
     <span
@@ -97,5 +99,5 @@ const classes = computed(() => [
       :class="['bi', icon]"
       aria-hidden="true"
     />
-  </button>
+  </component>
 </template>

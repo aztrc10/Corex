@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 
 import { RESULT_COLOR, TONE_CHART } from '@/shared/components/charts/palette'
-import { valueAt } from '@/shared/components/charts/series'
+import { retentionDomain, valueAt } from '@/shared/components/charts/series'
 import type {
   ChartMarker,
   ChartPoint,
@@ -12,7 +12,6 @@ import type {
 import {
   formatDayMonth,
   formatDayMonthTime,
-  formatDueDate,
   formatRelativeDue,
   formatTime,
   isSameLocalDay,
@@ -21,7 +20,7 @@ import {
 import { useDashboardStore } from '@/features/Dashboard/stores/dashboardStore'
 import { useTourDemo } from '@/features/onboarding/composables/useTourDemo'
 import { withCurveDemo } from '@/features/onboarding/demo/curveDemo'
-import { percent, plural } from '@/shared/utils/format'
+import { plural } from '@/shared/utils/format'
 import {
   DESIRED_RETENTION,
   difficultyLevel,
@@ -31,19 +30,20 @@ import {
   STRENGTH_LABEL,
   STRENGTH_TONE,
 } from '@/shared/utils/memory'
-import type { Tone } from '@/shared/utils/tone'
+import type { StateTone, Tone } from '@/shared/utils/tone'
 import type { MemoryStrength, ReportResult } from 'types/memory'
 
 const QUEUE_SIZE = 5
 /** A review closer to "now" than this share of the curve is drawn as the same point. */
 const SAME_POINT_SHARE = 0.02
+/**
+ * The curve's start dot is dropped when "now" is this close: two 8px dots closer than ~5% of the
+ * width read as one smudge, and "today" is the one that matters.
+ */
+const START_MERGE_SHARE = 0.05
 /** Solved-without-hint shares that read as good (green) or fair (amber); anything lower is red. */
 const GOOD_SOLVED_SHARE = 0.7
 const FAIR_SOLVED_SHARE = 0.4
-/** Room below the lowest point, so the marker label fits above the x axis. */
-const CURVE_FLOOR_PADDING = 0.04
-/** The y axis floor snaps down to 5% steps (20 per unit). */
-const CURVE_FLOOR_STEPS = 20
 
 /** Chart color of a retention value, on the same scale as the cards. */
 export function retentionColor(value: number | null): string {
@@ -69,12 +69,6 @@ export function useUserDashboard() {
     return due ? formatRelativeDue(due, now) : '—'
   }
 
-  function dueDate(iso: string | null | undefined): string {
-    const due = parseApiDate(iso)
-
-    return due ? formatDueDate(due, now) : '—'
-  }
-
   function isOverdue(iso: string | null | undefined): boolean {
     const due = parseApiDate(iso)
 
@@ -84,13 +78,17 @@ export function useUserDashboard() {
   // --- Header and cards -----------------------------------------------------------------------
 
   /** One priority for the header and the "Repasos pendientes" caption, so they never disagree. */
-  const reviewStatus = computed<'overdue' | 'due-today' | 'clear'>(() => {
+  const reviewStatus = computed<'overdue' | 'due-today' | 'clear' | 'new'>(() => {
     const reviews = overview.value?.reviews
     if (reviews && reviews.overdue > 0) return 'overdue'
     if (reviews && reviews.pending > 0) return 'due-today'
 
-    return 'clear'
+    // Nothing scheduled yet: "up to date" would be true, but it contradicts the invitation to start.
+    return overview.value?.review_queue.length ? 'clear' : 'new'
   })
+
+  /** Nothing practiced yet: the metrics would be all zeros, so the empty state speaks alone. */
+  const isNew = computed(() => reviewStatus.value === 'new')
 
   const subtitle = computed(() => {
     const data = overview.value
@@ -120,13 +118,13 @@ export function useUserDashboard() {
     return plural(reviews.pending, 'Vence hoy', 'Vencen hoy')
   })
 
-  const pendingTone = computed<Tone>(() => {
+  const pendingTone = computed<StateTone>(() => {
     if (reviewStatus.value === 'overdue') return 'danger'
 
     return reviewStatus.value === 'due-today' ? 'warning' : 'success'
   })
 
-  const solvedTone = computed<Tone>(() => {
+  const solvedTone = computed<StateTone>(() => {
     const metrics = overview.value?.metrics
     if (!metrics || metrics.total_reports === 0) return 'default'
     const share = metrics.solved_without_hint / metrics.total_reports
@@ -193,7 +191,14 @@ export function useUserDashboard() {
     const points = curvePoints.value
     if (points.length === 0) return []
 
-    const markers: ChartMarker[] = [{ x: points[0]!.x, y: points[0]!.y, tone: 'start' }]
+    const start = points[0]!
+    const range = curveRange.value
+    // A review done minutes ago puts "now" on top of the curve's start: one dot, not two stacked.
+    const startIsNow =
+      nowOnCurve.value &&
+      range !== null &&
+      now.getTime() - start.x <= (range.end - range.start) * START_MERGE_SHARE
+    const markers: ChartMarker[] = startIsNow ? [] : [{ x: start.x, y: start.y, tone: 'start' }]
     if (nowOnCurve.value) {
       markers.push({
         x: now.getTime(),
@@ -203,12 +208,11 @@ export function useUserDashboard() {
     }
     const due = reviewDue.value
     if (due && !reviewIsNow.value) {
-      const retention = valueAt(curvePoints.value, due.getTime())
       markers.push({
         x: due.getTime(),
-        y: retention,
+        y: valueAt(curvePoints.value, due.getTime()),
         tone: 'target',
-        label: `baja a ${percent(retention)}`,
+        label: 'Próximo repaso',
       })
     }
 
@@ -235,7 +239,7 @@ export function useUserDashboard() {
         value: due.getTime(),
         label: dueToday
           ? `repaso · ${formatTime(due)}`
-          : `${formatDayMonth(due)} · repaso sugerido`,
+          : formatDayMonth(due),
       })
     }
     ticks.push({ value: range.start, label: formatDayMonth(new Date(range.start)) })
@@ -246,7 +250,7 @@ export function useUserDashboard() {
   const curveThreshold = computed<ChartThreshold>(() => {
     const desired = lastPracticed.value?.curve?.desired_retention ?? DESIRED_RETENTION
 
-    return { value: desired, label: `umbral de repaso ${Math.round(desired * 100)}%` }
+    return { value: desired, label: `meta ${Math.round(desired * 100)}%` }
   })
 
   /** The last practiced pattern's FSRS difficulty on the easy/medium/hard scale. */
@@ -255,16 +259,12 @@ export function useUserDashboard() {
   /** Color role of today's retention of the last practiced pattern. */
   const recallTone = computed<Tone>(() => retentionTone(lastPracticed.value?.retention ?? null))
 
-  const curveDomain = computed<[number, number]>(() => {
-    const lowest = Math.min(
-      ...curvePoints.value.map((point) => point.y),
+  const curveDomain = computed<[number, number]>(() =>
+    retentionDomain(
+      curvePoints.value.map((point) => point.y),
       curveThreshold.value.value,
-    )
-
-    const floor = Math.floor((lowest - CURVE_FLOOR_PADDING) * CURVE_FLOOR_STEPS) / CURVE_FLOOR_STEPS
-
-    return [Math.max(0, floor), 1]
-  })
+    ),
+  )
 
   // --- Last report ----------------------------------------------------------------------------
 
@@ -343,6 +343,7 @@ export function useUserDashboard() {
     store,
     demo,
     overview,
+    isNew,
     subtitle,
     pendingCaption,
     pendingTone,
@@ -367,7 +368,6 @@ export function useUserDashboard() {
     activityTotal,
     activityAxis,
     relativeDue,
-    dueDate,
     isOverdue,
   }
 }

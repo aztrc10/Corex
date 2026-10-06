@@ -11,7 +11,12 @@ import TierChip from '@/shared/components/ui/TierChip.vue';
 import type { RadioCardOption, SelectOption } from '@/shared/components/ui/types';
 import { formatDayMonthTime } from '@/shared/utils/date';
 import { clock, plural } from '@/shared/utils/format';
-import { DIFFICULTY_LABEL, PLATFORM_LABEL, RESULT_LABEL } from '@/shared/utils/memory';
+import {
+  DIFFICULTY_LABEL,
+  openProblemLabel,
+  PLATFORM_LABEL,
+  RESULT_LABEL,
+} from '@/shared/utils/memory';
 import { useProblemLookupStore } from '@/features/problems/stores/problemLookupStore';
 import OutsideProblemFields from '@/features/reports/components/OutsideProblemFields.vue';
 import ProblemPicker from '@/features/reports/components/ProblemPicker.vue';
@@ -35,11 +40,19 @@ const props = withDefaults(
      * in and looked up. Set by the problem catalog's link lookup.
      */
     presetUrl?: string;
+    /**
+     * `review` is one step of the guided review: the pattern is fixed (no "Cambiar", an attempt under
+     * another one would leave the step unreviewed), the suggested problem is the task to open and
+     * solve, and the side summary goes, since the review card above already names everything.
+     */
+    mode?: 'full' | 'review';
   }>(),
-  { suggestedProblem: null, lockedPattern: null, presetUrl: '' },
+  { suggestedProblem: null, lockedPattern: null, presetUrl: '', mode: 'full' },
 );
 
-const emit = defineEmits<{ cancel: [] }>();
+const emit = defineEmits<{ cancel: []; skip: [] }>();
+
+const isReview = computed(() => props.mode === 'review');
 
 const form = useReportFormStore();
 const lookup = useProblemLookupStore();
@@ -270,6 +283,13 @@ const problemPlatform = computed(() =>
   outside.value ? lookup.result?.platform : problem.value?.platform,
 );
 
+/** Names the judge when there is one; a link to any other site just opens the problem. */
+const openText = computed(() =>
+  problemPlatform.value && problemPlatform.value !== 'other'
+    ? `Abrir en ${PLATFORM_LABEL[problemPlatform.value]}`
+    : 'Abrir problema',
+);
+
 const durationProblem = computed(() => durationError(seconds.value));
 
 const reviewDuration = computed(() =>
@@ -342,7 +362,8 @@ function submit() {
 
 <template>
   <form
-    class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18.75rem]"
+    class="grid items-start gap-5"
+    :class="isReview ? '' : 'lg:grid-cols-[minmax(0,1fr)_18.75rem]'"
     novalidate
     @submit.prevent="submit"
   >
@@ -350,8 +371,8 @@ function submit() {
       <!-- Not a numbered step: the pattern is already settled, so it reads as context for the
            ones that remain. "Cambiar" is the way back if it was settled wrongly. -->
       <section
-        v-if="pattern"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-hairline bg-surface px-4 py-3"
+        v-if="pattern && !isReview"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-hairline bg-surface card-depth px-4 py-3"
         aria-labelledby="locked-pattern-label"
       >
         <span id="locked-pattern-label" class="field-label">Patrón</span>
@@ -381,13 +402,13 @@ function submit() {
 
       <section
         v-else-if="suggested && problem"
-        class="rounded-lg border border-hairline bg-surface px-4 py-4"
+        class="rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
         aria-labelledby="problem-step"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="problem-step" class="flex items-baseline gap-2 text-sm font-semibold">
             <span class="tabular font-mono text-xs text-on-surface-variant">01</span>
-            Problema elegido
+            {{ isReview ? 'Resuelve este problema' : 'Problema elegido' }}
           </h2>
           <BaseButton variant="ghost" size="sm" @click="chooseAnotherProblem">
             Elegir otro problema
@@ -401,6 +422,18 @@ function submit() {
             shape="pill"
           />
         </div>
+        <!-- In the review the problem is the task, so its link is the step's first move. -->
+        <a
+          v-if="isReview && problem.url"
+          :href="problem.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-3 inline-flex h-11 items-center gap-2 rounded-md border border-hairline bg-canvas px-4 text-ui font-medium text-primary-accent transition-[border-color,background-color] duration-150 hover:border-hairline-hover active:bg-surface-2 sm:h-9"
+          :aria-label="openProblemLabel(problem.problem_name, problemPlatform ?? null)"
+        >
+          {{ openText }}
+          <i class="bi bi-box-arrow-up-right text-xs" aria-hidden="true" />
+        </a>
         <p v-if="fieldError('problem_id')" class="mt-2 text-xs text-danger">
           {{ fieldError('problem_id') }}
         </p>
@@ -424,7 +457,7 @@ function submit() {
 
       <section
         v-if="steps.pattern"
-        class="rounded-lg border border-hairline bg-surface px-4 py-4"
+        class="rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
         aria-labelledby="pattern-step"
       >
         <div class="flex items-baseline justify-between gap-3">
@@ -467,14 +500,14 @@ function submit() {
 
       <div class="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_15.625rem]">
         <section
-          class="rounded-lg border border-hairline bg-surface px-4 py-4"
+          class="rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
           aria-labelledby="result-step"
         >
           <h2 id="result-step" class="flex items-baseline gap-2 text-sm font-semibold">
             <span class="tabular font-mono text-xs text-on-surface-variant">{{
               steps.result
             }}</span>
-            Resultado
+            ¿Cómo te fue?
             <span class="text-xs font-normal text-danger">Obligatorio</span>
           </h2>
           <BaseRadioCards
@@ -490,7 +523,7 @@ function submit() {
         </section>
 
         <section
-          class="rounded-lg border border-hairline bg-surface px-4 py-4"
+          class="rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
           aria-labelledby="duration-step"
         >
           <h2 id="duration-step" class="flex items-baseline gap-2 text-sm font-semibold">
@@ -562,7 +595,7 @@ function submit() {
       <div
         v-if="form.serviceUnavailable"
         role="alert"
-        class="flex gap-3 rounded-lg border border-hairline bg-surface px-4 py-3"
+        class="flex gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-3"
       >
         <i class="bi bi-wifi-off mt-0.5 text-ui text-on-surface-variant" aria-hidden="true" />
         <div>
@@ -593,7 +626,8 @@ function submit() {
           >.
         </p>
         <div class="flex items-center gap-3">
-          <BaseButton variant="ghost" @click="emit('cancel')">Cancelar</BaseButton>
+          <BaseButton v-if="isReview" variant="ghost" @click="emit('skip')">Saltar patrón</BaseButton>
+          <BaseButton v-else variant="ghost" @click="emit('cancel')">Cancelar</BaseButton>
           <BaseButton
             type="submit"
             icon="bi-check2"
@@ -607,8 +641,8 @@ function submit() {
       </div>
     </div>
 
-    <aside class="flex flex-col gap-4 lg:sticky lg:top-6">
-      <section class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-4">
+    <aside v-if="!isReview" class="flex flex-col gap-4 lg:sticky lg:top-6">
+      <section class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-4">
         <h2 class="field-label">Tu intento</h2>
         <p class="text-sm leading-snug font-semibold">
           {{ problemName ?? 'Sin problema elegido' }}

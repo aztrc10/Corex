@@ -23,14 +23,11 @@ const tiles = computed(() => {
   return [
     {
       label: 'Intentos totales',
-      icon: 'bi-journal-check',
       value: String(props.attempts.total),
       note: 'En este patrón',
-      tone: 'telemetry' as const,
     },
     {
       label: 'Racha sin fallos',
-      icon: 'bi-fire',
       value: String(streak),
       unit: streak === 1 ? 'intento' : 'intentos',
       note: lastFailed
@@ -40,14 +37,10 @@ const tiles = computed(() => {
     },
     {
       label: 'Primer intento',
-      icon: 'bi-flag',
-      tone: 'telemetry' as const,
       ...milestone(props.attempts.first_at),
     },
     {
       label: 'Último intento',
-      icon: 'bi-clock-history',
-      tone: 'telemetry' as const,
       ...milestone(props.attempts.last_at),
     },
   ]
@@ -62,7 +55,6 @@ const tiles = computed(() => {
       compact
       subtle
       :label="tile.label"
-      :icon="tile.icon"
       :value="tile.value"
       :unit="tile.unit"
       :tone="tile.tone"

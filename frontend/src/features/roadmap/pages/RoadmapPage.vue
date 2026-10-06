@@ -130,7 +130,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
       <div
         v-if="isBoard"
         data-tour="roadmap-board"
-        class="relative overflow-hidden rounded-lg border border-hairline bg-surface"
+        class="relative overflow-hidden rounded-lg border border-hairline bg-surface card-depth"
       >
         <RoadmapBoard
           :nodes="store.nodes"

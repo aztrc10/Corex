@@ -17,9 +17,9 @@ import MemoryStateBadge from '@/shared/components/ui/MemoryStateBadge.vue'
 import ProblemSourceBadge from '@/shared/components/ui/ProblemSourceBadge.vue'
 import ResultBadge from '@/shared/components/ui/ResultBadge.vue'
 import StrengthBadge from '@/shared/components/ui/StrengthBadge.vue'
+import TierChip from '@/shared/components/ui/TierChip.vue'
 import {
   clock,
-  difficultyScore,
   duration,
   percent,
   plural,
@@ -40,6 +40,7 @@ const {
   store,
   demo,
   overview,
+  isNew,
   subtitle,
   pendingCaption,
   pendingTone,
@@ -64,7 +65,6 @@ const {
   activityTotal,
   activityAxis,
   relativeDue,
-  dueDate,
   isOverdue,
 } = useUserDashboard()
 
@@ -110,14 +110,33 @@ const TITLE = 'text-sm font-semibold'
     </div>
 
     <div v-else-if="overview" class="state-in flex flex-col gap-4">
-      <!-- Headline metrics -->
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- Headline metrics: the actionable one leads and takes the width; a new account has none. -->
+      <div v-if="!isNew" class="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <BaseStatCard
           compact
           subtle
-          label="Reports"
-          icon="bi-journal-check"
-          tone="telemetry"
+          label="Repasos pendientes"
+          class="sm:col-span-3 lg:col-span-2"
+          :tone="pendingTone"
+          :value="overview.reviews.pending"
+          :unit="plural(overview.reviews.pending, 'patrón', 'patrones')"
+        >
+          <span class="flex flex-wrap items-center justify-between gap-3">
+            {{ pendingCaption }}
+            <BaseButton
+              v-if="overview.reviews.pending > 0"
+              size="sm"
+              icon="bi-arrow-right"
+              :to="{ name: 'review' }"
+            >
+              Empezar repaso
+            </BaseButton>
+          </span>
+        </BaseStatCard>
+        <BaseStatCard
+          compact
+          subtle
+          label="Intentos"
           :value="overview.metrics.total_reports"
         >
           +{{ overview.metrics.reports_last_7_days }} esta semana
@@ -125,29 +144,7 @@ const TITLE = 'text-sm font-semibold'
         <BaseStatCard
           compact
           subtle
-          label="Repasos pendientes"
-          icon="bi-calendar-check"
-          :tone="pendingTone"
-          :value="overview.reviews.pending"
-          :unit="plural(overview.reviews.pending, 'patrón', 'patrones')"
-        >
-          <span class="flex flex-col items-start gap-2">
-            {{ pendingCaption }}
-            <RouterLink
-              v-if="overview.reviews.pending > 0"
-              :to="{ name: 'review' }"
-              class="inline-flex min-h-11 items-center gap-2 font-semibold text-primary-accent hover:underline sm:min-h-0"
-            >
-              Empezar repaso
-              <i class="bi bi-arrow-right text-micro" aria-hidden="true" />
-            </RouterLink>
-          </span>
-        </BaseStatCard>
-        <BaseStatCard
-          compact
-          subtle
-          label="Sin pista"
-          icon="bi-check2-circle"
+          label="Resueltos sin pista"
           :tone="solvedTone"
           :value="solvedShare"
         >
@@ -158,8 +155,6 @@ const TITLE = 'text-sm font-semibold'
           compact
           subtle
           label="Tiempo medio"
-          icon="bi-stopwatch"
-          tone="telemetry"
           :value="clock(overview.metrics.average_review_duration_ms)"
         >
           Por intento, últimos 30 días
@@ -170,20 +165,31 @@ const TITLE = 'text-sm font-semibold'
       <BaseEmptyState
         v-if="!lastPracticed || !overview.last_report"
         icon="bi-activity"
-        title="Aún no has practicado ningún patrón"
-        description="Registra tu primer intento para ver tu curva de retención."
-      />
+        title="Registra tu primer intento"
+        description="Resuelve un problema donde practiques y anota cómo te fue. Aquí verás tu curva de retención."
+      >
+        <BaseButton
+          size="sm"
+          icon="bi-journal-text"
+          icon-position="leading"
+          :to="{ name: 'reports.create' }"
+        >
+          Registrar intento
+        </BaseButton>
+      </BaseEmptyState>
 
-      <div v-else class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <BaseCard data-tour="curve" :padded="false">
+      <!-- Both cards stretch to the curve's height; the memory block sinks to the bottom so the spare
+           room sits inside the card, under the attempt, instead of as a hole below it. -->
+      <div v-else class="grid items-stretch gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <BaseCard data-tour="curve" :padded="false" spotlight>
           <div class="flex items-start justify-between gap-4 px-4 pt-4">
             <div class="flex min-w-0 flex-col gap-2">
               <h2 :class="[TITLE, 'flex items-center gap-2']">
-                Curva de aprendizaje
+                Curva de retención
                 <BaseBadge v-if="demo">Ejemplo</BaseBadge>
               </h2>
               <div class="flex flex-wrap items-center gap-3">
-                <BaseBadge mono>T{{ lastPracticed.pattern.tier }}</BaseBadge>
+                <TierChip :tier="lastPracticed.pattern.tier" />
                 <RouterLink
                   :to="{ name: 'patterns.show', params: { pattern: lastPracticed.pattern.slug } }"
                   class="text-base font-bold tracking-tight transition hover:text-primary-accent max-sm:touch-target"
@@ -266,93 +272,85 @@ const TITLE = 'text-sm font-semibold'
           </dl>
         </BaseCard>
 
-        <BaseCard :padded="false">
-          <div class="flex items-center justify-between gap-3 px-4 pt-4">
-            <h2 :class="[TITLE, 'flex items-center gap-2']">
-              Tu último report
-              <BaseBadge v-if="demo">Ejemplo</BaseBadge>
-            </h2>
-            <span class="tabular font-mono text-xs text-on-surface-variant">
-              {{ lastReportDate }}
-            </span>
-          </div>
-          <div class="px-4 pt-3">
-            <a
-              v-if="overview.last_report.problem.url"
-              :href="overview.last_report.problem.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-2 text-sm leading-snug font-bold text-primary-accent hover:underline max-sm:touch-target"
-              :aria-label="
-                openProblemLabel(
-                  overview.last_report.problem.problem_name,
-                  overview.last_report.problem.platform,
-                )
-              "
-            >
-              {{ overview.last_report.problem.problem_name }}
-              <i class="bi bi-box-arrow-up-right text-xs" aria-hidden="true" />
-            </a>
-            <p v-else class="text-sm leading-snug font-bold">
-              {{ overview.last_report.problem.problem_name }}
-            </p>
-            <div
-              v-if="
-                overview.last_report.problem.difficulty ||
-                overview.last_report.problem.source !== 'catalog'
-              "
-              class="mt-2 flex flex-wrap items-center gap-2"
-            >
-              <DifficultyBadge
-                v-if="overview.last_report.problem.difficulty"
-                :difficulty="overview.last_report.problem.difficulty"
-                shape="pill"
-              />
-              <ProblemSourceBadge :source="overview.last_report.problem.source" />
+        <BaseCard :padded="false" class="h-full">
+          <div class="flex h-full flex-col">
+            <div class="flex items-center justify-between gap-3 px-4 pt-4">
+              <h2 :class="[TITLE, 'flex items-center gap-2']">
+                Último intento
+                <BaseBadge v-if="demo">Ejemplo</BaseBadge>
+              </h2>
+              <span class="tabular font-mono text-xs text-on-surface-variant">
+                {{ lastReportDate }}
+              </span>
             </div>
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-              <ResultBadge :result="overview.last_report.result" />
-              <span
-                v-if="overview.last_report.review_duration !== null"
-                class="tabular inline-flex items-center gap-2 rounded-md border border-hairline px-3 py-2 font-mono text-xs text-on-surface-variant"
+            <div class="px-4 pt-3 pb-4">
+              <a
+                v-if="overview.last_report.problem.url"
+                :href="overview.last_report.problem.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 text-sm leading-snug font-bold text-primary-accent hover:underline max-sm:touch-target"
+                :aria-label="
+                  openProblemLabel(
+                    overview.last_report.problem.problem_name,
+                    overview.last_report.problem.platform,
+                  )
+                "
               >
-                <i class="bi bi-stopwatch text-xs" aria-hidden="true" />
-                {{ duration(overview.last_report.review_duration) }}
-              </span>
+                {{ overview.last_report.problem.problem_name }}
+                <i class="bi bi-box-arrow-up-right text-xs" aria-hidden="true" />
+              </a>
+              <p v-else class="text-sm leading-snug font-bold">
+                {{ overview.last_report.problem.problem_name }}
+              </p>
+              <div
+                v-if="
+                  overview.last_report.problem.difficulty ||
+                  overview.last_report.problem.source !== 'catalog'
+                "
+                class="mt-2 flex flex-wrap items-center gap-2"
+              >
+                <DifficultyBadge
+                  v-if="overview.last_report.problem.difficulty"
+                  :difficulty="overview.last_report.problem.difficulty"
+                  shape="pill"
+                />
+                <ProblemSourceBadge :source="overview.last_report.problem.source" />
+              </div>
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <ResultBadge :result="overview.last_report.result" />
+                <span
+                  v-if="overview.last_report.review_duration !== null"
+                  class="tabular inline-flex items-center gap-2 rounded-md border border-hairline px-3 py-2 font-mono text-xs text-on-surface-variant"
+                >
+                  <i class="bi bi-stopwatch text-xs" aria-hidden="true" />
+                  {{ duration(overview.last_report.review_duration) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="mt-auto flex flex-col gap-3 border-t border-hairline px-4 py-3">
+              <div class="flex items-center justify-between gap-3">
+                <p class="field-label">Estado de tu memoria</p>
+                <StrengthBadge v-if="lastPracticed.strength" :strength="lastPracticed.strength" />
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-on-surface-variant">Estabilidad</span>
+                <span class="tabular font-mono font-semibold">
+                  {{ stabilityDays(lastPracticed.state?.stability) }}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div class="mt-4 flex flex-col gap-3 border-t border-hairline px-4 py-3">
-            <div class="flex items-center justify-between gap-3">
-              <p class="field-label">Estado de tu memoria</p>
-              <StrengthBadge v-if="lastPracticed.strength" :strength="lastPracticed.strength" />
-            </div>
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-on-surface-variant">Estabilidad</span>
-              <span class="tabular font-mono font-semibold">
-                {{ stabilityDays(lastPracticed.state?.stability) }}
+          <template #footer>
+            <p class="text-xs text-on-surface-variant">
+              Patrón:
+              <span class="font-semibold text-on-surface">
+                {{ overview.last_report.pattern.pattern_name }}
               </span>
-            </div>
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-on-surface-variant">Dificultad</span>
-              <span class="tabular font-mono font-semibold">
-                {{ difficultyScore(lastPracticed.state?.difficulty) }}
-              </span>
-            </div>
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-on-surface-variant">Próximo repaso</span>
-              <span class="tabular font-mono font-semibold">
-                {{ dueDate(lastPracticed.state?.next_review_due) }}
-              </span>
-            </div>
-          </div>
-
-          <p class="border-t border-hairline px-4 py-3 text-xs text-on-surface-variant">
-            Patrón asignado:
-            <span class="font-semibold text-on-surface">
-              {{ overview.last_report.pattern.pattern_name }}
-            </span>
-          </p>
+            </p>
+          </template>
         </BaseCard>
       </div>
 
@@ -360,7 +358,7 @@ const TITLE = 'text-sm font-semibold'
       <!-- Both cards stretch to the taller one, so the strength legend spreads over the height
            the review queue sets instead of leaving a gap above its footer. -->
       <div class="grid items-stretch gap-4 lg:grid-cols-2">
-        <BaseCard data-tour="strength" :padded="false" class="h-full">
+        <BaseCard :padded="false" class="h-full">
           <div class="flex h-full flex-col gap-4 px-4 py-4">
             <div class="flex items-baseline justify-between gap-3">
               <h2 :class="TITLE">Fuerza de memoria</h2>
@@ -397,14 +395,8 @@ const TITLE = 'text-sm font-semibold'
         <BaseCard :padded="false" class="h-full">
           <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
             <h2 :class="TITLE">Próximos repasos</h2>
-            <RouterLink
-              v-if="overview.reviews.pending > 0"
-              :to="{ name: 'review' }"
-              class="text-xs font-medium text-primary-accent hover:underline max-sm:touch-target"
-            >
-              Repasar
-            </RouterLink>
-            <span v-else class="text-xs text-on-surface-variant"> El más urgente primero </span>
+            <!-- "Empezar repaso" lives on the pending card above; one action, one place. -->
+            <span class="text-xs text-on-surface-variant">El más urgente primero</span>
           </div>
           <p
             v-if="queue.length === 0"
@@ -418,7 +410,7 @@ const TITLE = 'text-sm font-semibold'
             :to="{ name: 'patterns.show', params: { pattern: item.pattern.slug } }"
             class="flex min-h-11 items-center gap-3 border-t border-hairline px-4 py-3 transition hover:bg-surface-2 active:bg-surface-2 sm:min-h-0"
           >
-            <BaseBadge mono>T{{ item.pattern.tier }}</BaseBadge>
+            <TierChip :tier="item.pattern.tier" />
             <span class="min-w-0 flex-1 truncate text-ui font-bold">
               {{ item.pattern.pattern_name }}
             </span>
@@ -484,7 +476,7 @@ const TITLE = 'text-sm font-semibold'
           </div>
 
           <div class="flex flex-col gap-3 border-hairline lg:border-l lg:pl-6">
-            <h2 :class="TITLE">Cómo resuelves</h2>
+            <h2 :class="TITLE">Tus resultados</h2>
             <BaseDistributionBar
               :segments="resultSegments"
               :columns="1"
