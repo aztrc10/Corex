@@ -21,9 +21,9 @@ class PasswordResetController extends Controller
 {
     #[Endpoint(
         title: 'Olvidé mi contraseña',
-        description: 'Acepta la solicitud y la deja en cola; el worker busca la cuenta y envía el enlace después. Responde siempre igual, exista o no la cuenta y aunque el envío quede limitado, para no revelar qué correos están registrados. El enlace vence según `auth.passwords.users.expire` (60 minutos por defecto) y pedir uno nuevo invalida el anterior. Límites, compartidos con "Reenviar correo de confirmación": 3 por minuto por IP y 5 por hora por correo.'
+        description: 'Deja la solicitud en cola; el worker envía el enlace si la cuenta existe. Responde siempre igual. El enlace vence a los 60 minutos y uno nuevo invalida el anterior. Límite: 3 por minuto por IP y 5 por hora por correo (compartido con el reenvío de confirmación).'
     )]
-    #[BodyParameter('email', 'Correo de la cuenta (máximo 150 caracteres).', required: true, example: 'buyer@example.com')]
+    #[BodyParameter('email', 'Correo de la cuenta (máximo 150 caracteres).', required: true, example: 'user@corex.test')]
     #[ScrambleResponse(
         status: 200,
         description: 'Solicitud aceptada y en cola; no indica si la cuenta existe.',
@@ -82,10 +82,10 @@ class PasswordResetController extends Controller
 
     #[Endpoint(
         title: 'Restablecer contraseña',
-        description: 'Cambia la contraseña con el token del enlace enviado por correo. El token se consume en la misma transacción que el cambio: sirve una sola vez, y un enlace sustituido por otro más nuevo deja de servir. Cierra todas las sesiones abiertas de la cuenta y no inicia sesión. Como el enlace prueba que el correo es suyo, lo marca como confirmado si aún no lo estaba, sin cambiar una fecha de confirmación existente. Límites propios, separados de los envíos: 3 por minuto por IP y 5 por hora por correo.'
+        description: 'Cambia la contraseña con el token del correo; sirve una sola vez. Cierra todas las sesiones, no inicia sesión y confirma el correo si no lo estaba. Límite propio: 3 por minuto por IP y 5 por hora por correo.'
     )]
     #[BodyParameter('token', 'Token recibido en el enlace del correo: 64 caracteres hexadecimales.', required: true, example: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08')]
-    #[BodyParameter('email', 'Correo de la cuenta (máximo 150 caracteres).', required: true, example: 'buyer@example.com')]
+    #[BodyParameter('email', 'Correo de la cuenta (máximo 150 caracteres).', required: true, example: 'user@corex.test')]
     #[BodyParameter('password', 'Nueva contraseña (8 a 255 caracteres).', required: true, example: 'nueva-clave-123')]
     #[BodyParameter('password_confirmation', 'Confirmación de la nueva contraseña; debe coincidir con `password`.', required: true, example: 'nueva-clave-123')]
     #[ScrambleResponse(

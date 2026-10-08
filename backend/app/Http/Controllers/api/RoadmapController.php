@@ -18,7 +18,7 @@ class RoadmapController extends Controller
 {
     #[Endpoint(
         title: 'Grafo del roadmap',
-        description: 'Devuelve todos los patrones como nodos y sus prerequisitos como aristas, para dibujar el mapa. El catálogo (tiers, orden, prerequisitos) es igual para todos; cada nodo trae además el estado FSRS del usuario autenticado sobre ese patrón (fuerza, retención actual y próximo repaso), o `null` si aún no lo ha practicado.'
+        description: 'Patrones como nodos y prerequisitos como aristas. Cada nodo trae el estado del usuario o `null` si no lo practicó.'
     )]
     #[ScrambleResponse(
         status: 200,
@@ -28,12 +28,12 @@ class RoadmapController extends Controller
             'data' => [
                 'nodes' => [
                     [
-                        'id' => 1,
-                        'name' => 'HashMap / HashSet',
-                        'slug' => 'hashmap-hashset',
+                        'id' => 2,
+                        'name' => 'Two Pointers',
+                        'slug' => 'two-pointers',
                         'tier' => 1,
-                        'sort_order' => 0,
-                        'description' => 'Guardar datos para encontrarlos al instante después, sin recorrer toda la lista.',
+                        'sort_order' => 1,
+                        'description' => 'Recorrer una lista ordenada con dos posiciones que se mueven una hacia la otra.',
                         'problems_count' => 5,
                         'state' => [
                             'strength' => 'solid',
@@ -43,18 +43,18 @@ class RoadmapController extends Controller
                         ],
                     ],
                     [
-                        'id' => 2,
-                        'name' => 'Two Pointers',
-                        'slug' => 'two-pointers',
+                        'id' => 3,
+                        'name' => 'Sliding Window',
+                        'slug' => 'sliding-window',
                         'tier' => 1,
-                        'sort_order' => 1,
-                        'description' => 'Recorrer una lista ordenada con dos posiciones que se mueven una hacia la otra.',
+                        'sort_order' => 2,
+                        'description' => 'Revisar un tramo continuo de una lista o texto que se va agrandando o achicando.',
                         'problems_count' => 4,
                         'state' => null,
                     ],
                 ],
                 'edges' => [
-                    ['pattern_id' => 2, 'prerequisite_pattern_id' => 1],
+                    ['pattern_id' => 3, 'prerequisite_pattern_id' => 2],
                 ],
             ],
         ], 'Grafo')]

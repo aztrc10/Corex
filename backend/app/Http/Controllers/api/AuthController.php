@@ -32,13 +32,13 @@ class AuthController extends Controller
 {
     #[Endpoint(
         title: 'Registrar cuenta',
-        description: 'Crea un usuario con rol `user` y le envía un correo para confirmar su dirección. No inicia sesión: el token se obtiene con el login tras confirmar el correo. Responde siempre igual, exista o no ya una cuenta con ese correo (al dueño de una cuenta existente le llega un aviso), para no revelar qué correos están registrados. Límites actuales: 3 registros por minuto y 20 por hora por IP.'
+        description: 'Crea un usuario `user` y envía un correo de confirmación; no inicia sesión. Responde siempre igual exista o no el correo. Límite: 3 por minuto y 20 por hora por IP.'
     )]
-    #[BodyParameter('name', 'Nombre del usuario.', required: true, example: 'Jane Doe')]
-    #[BodyParameter('username', 'Nombre de usuario único.', required: true, example: 'janedoe')]
-    #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'buyer@example.com')]
-    #[BodyParameter('password', 'Contraseña (8 a 255 caracteres).', required: true, example: 'password123')]
-    #[BodyParameter('password_confirmation', 'Confirmación de la contraseña.', required: true, example: 'password123')]
+    #[BodyParameter('name', 'Nombre del usuario.', required: true, example: 'Sinverificar1 Demo')]
+    #[BodyParameter('username', 'Nombre de usuario único.', required: true, example: 'sinverificar1')]
+    #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'sinverificar1@corex.test')]
+    #[BodyParameter('password', 'Contraseña (8 a 255 caracteres).', required: true, example: 'password')]
+    #[BodyParameter('password_confirmation', 'Confirmación de la contraseña.', required: true, example: 'password')]
     #[ScrambleResponse(
         status: 202,
         description: 'Solicitud aceptada; se envió un correo.',
@@ -125,11 +125,11 @@ class AuthController extends Controller
 
     #[Endpoint(
         title: 'Iniciar sesión',
-        description: 'Autentica a un usuario por correo y contraseña. Límites actuales: 5 intentos por minuto por cuenta (sin importar la IP) y 20 por minuto por IP. Si el mismo dispositivo vuelve a iniciar sesión, el token previo de ese device_name se revoca y se reemplaza por uno nuevo. La expiración normal del token es corta y solo se extiende si remember=true.'
+        description: 'Autentica por correo y contraseña. Un nuevo login del mismo `device_name` revoca su token anterior. Token de 8 horas por defecto (7 días con `remember=true`). Límites: 5 por minuto por cuenta y 20 por minuto por IP.'
     )]
-    #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'buyer@example.com')]
-    #[BodyParameter('password', 'Contraseña del usuario.', required: true, example: 'password123')]
-    #[BodyParameter('device_name', 'Nombre del dispositivo o cliente que usará el token.', required: false, example: 'postman')]
+    #[BodyParameter('email', 'Correo del usuario.', required: true, example: 'user@corex.test')]
+    #[BodyParameter('password', 'Contraseña del usuario.', required: true, example: 'password')]
+    #[BodyParameter('device_name', 'Nombre del dispositivo o cliente que usará el token. Si no se envía, se usa el User-Agent de la petición (o `api-client` si no trae uno).', required: false, example: 'postman')]
     #[BodyParameter('remember', 'Si es true, extiende la duración del token. Si es false o no se envía, usa expiración corta por defecto.', required: false, example: false)]
     #[ScrambleResponse(
         status: 200,
@@ -137,17 +137,21 @@ class AuthController extends Controller
         examples: [new Example([
             'message' => 'Inicio de sesión exitoso.',
             'data' => [
-                'id' => 1,
-                'name' => 'Jane Doe',
-                'username' => 'janedoe',
-                'email' => 'buyer@example.com',
+                'id' => 2,
+                'name' => 'User Demo',
+                'username' => 'userdemo',
+                'email' => 'user@corex.test',
                 'role' => 'user',
+                'status' => 'active',
+                'has_completed_onboarding' => false,
+                'email_verified_at' => '2026-09-02T00:05:00.000000Z',
                 'last_login_at' => '2026-09-02T08:00:00.000000Z',
                 'created_at' => '2026-09-02T00:00:00.000000Z',
+                'updated_at' => '2026-09-02T08:00:00.000000Z',
             ],
             'meta' => [
                 'token' => '2|token_generado',
-                'expires_at' => '2026-09-02T16:00:00Z',
+                'expires_at' => '2026-09-02T16:00:00.000000Z',
                 'expires_in_minutes' => 480,
             ],
         ], 'Login exitoso')]
@@ -281,16 +285,36 @@ class AuthController extends Controller
         status: 200,
         description: 'Perfil del usuario autenticado.',
         examples: [new Example([
+            'message' => 'Usuario obtenido correctamente.',
             'data' => [
-                'id' => 1,
-                'name' => 'Jane Doe',
-                'username' => 'janedoe',
-                'email' => 'buyer@example.com',
+                'id' => 2,
+                'name' => 'User Demo',
+                'username' => 'userdemo',
+                'email' => 'user@corex.test',
                 'role' => 'user',
+                'status' => 'active',
+                'has_completed_onboarding' => false,
+                'email_verified_at' => '2026-09-02T00:05:00.000000Z',
                 'last_login_at' => '2026-09-02T08:00:00.000000Z',
                 'created_at' => '2026-09-02T00:00:00.000000Z',
+                'updated_at' => '2026-09-02T08:00:00.000000Z',
             ],
-        ], 'Usuario autenticado')]
+        ], 'Usuario autenticado'), new Example([
+            'message' => 'Usuario obtenido correctamente.',
+            'data' => [
+                'id' => 1,
+                'name' => 'Admin Demo',
+                'username' => 'admindemo',
+                'email' => 'admin@corex.test',
+                'role' => 'admin',
+                'status' => 'active',
+                'has_completed_onboarding' => false,
+                'email_verified_at' => '2026-09-02T00:05:00.000000Z',
+                'last_login_at' => '2026-09-02T08:00:00.000000Z',
+                'created_at' => '2026-09-02T00:00:00.000000Z',
+                'updated_at' => '2026-09-02T08:00:00.000000Z',
+            ],
+        ], 'Administrador')]
     )]
     #[ScrambleResponse(
         status: 401,
@@ -305,14 +329,22 @@ class AuthController extends Controller
     )]
     #[ScrambleResponse(
         status: 403,
-        description: 'La cuenta está desactivada.',
+        description: 'Cuenta desactivada o correo sin confirmar.',
         mediaType: 'application/problem+json',
-        examples: [new Example([
-            'type' => 'https://corex.app/problems/account-inactive',
-            'title' => 'Cuenta desactivada',
-            'status' => 403,
-            'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
-        ], 'Cuenta desactivada')]
+        examples: [
+            new Example([
+                'type' => 'https://corex.app/problems/account-inactive',
+                'title' => 'Cuenta desactivada',
+                'status' => 403,
+                'detail' => 'Tu cuenta está desactivada. Contacta a un administrador.',
+            ], 'Cuenta desactivada'),
+            new Example([
+                'type' => 'https://corex.app/problems/email-not-verified',
+                'title' => 'Correo sin confirmar',
+                'status' => 403,
+                'detail' => 'Confirma tu correo antes de continuar. Revisa tu bandeja de entrada.',
+            ], 'Correo sin confirmar'),
+        ]
     )]
     public function me(Request $request): JsonResponse
     {

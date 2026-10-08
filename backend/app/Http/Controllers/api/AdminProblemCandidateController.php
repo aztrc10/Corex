@@ -27,7 +27,7 @@ class AdminProblemCandidateController extends Controller
 {
     #[Endpoint(
         title: 'Listar candidatos',
-        description: 'Problemas fuera del catálogo que reportaron al menos N usuarios distintos (con correo verificado y cuenta activa; N se configura con `COREX_CANDIDATE_MIN_REPORTERS`, 3 por defecto), del más reportado al menos. Cada uno trae su link canónico, un nombre sugerido (el título que más usaron) y los votos por patrón: cuántos usuarios lo practicaron bajo cada uno.'
+        description: 'Problemas externos reportados por al menos N usuarios distintos, verificados y activos (`COREX_CANDIDATE_MIN_REPORTERS`, 3 por defecto), del más reportado al menos, con nombre sugerido y votos por patrón.'
     )]
     #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
@@ -40,16 +40,29 @@ class AdminProblemCandidateController extends Controller
                 'external_id' => '1850A',
                 'url' => 'https://codeforces.com/problemset/problem/1850/A',
                 'suggested_name' => 'To My Critics',
-                'reporters' => 5,
+                'reporters' => 4,
                 'votes' => [
-                    ['pattern' => ['id' => 12, 'pattern_name' => 'Greedy', 'slug' => 'greedy', 'tier' => 2], 'votes' => 4],
-                    ['pattern' => ['id' => 11, 'pattern_name' => 'Prefix Sum', 'slug' => 'prefix-sum', 'tier' => 2], 'votes' => 1],
+                    ['pattern' => ['id' => 15, 'pattern_name' => 'Greedy', 'slug' => 'greedy', 'tier' => 2], 'votes' => 3],
+                    ['pattern' => ['id' => 2, 'pattern_name' => 'Two Pointers', 'slug' => 'two-pointers', 'tier' => 1], 'votes' => 1],
                 ],
                 'first_reported_at' => '2026-09-20T18:04:00.000000Z',
                 'last_reported_at' => '2026-09-27T21:40:00.000000Z',
             ]],
-            'links' => ['first' => '...', 'last' => '...', 'prev' => null, 'next' => null],
-            'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 1],
+            'links' => ['first' => 'http://127.0.0.1:8000/api/admin/problem-candidates?page=1', 'last' => 'http://127.0.0.1:8000/api/admin/problem-candidates?page=1', 'prev' => null, 'next' => null],
+            'meta' => [
+                'current_page' => 1,
+                'from' => 1,
+                'last_page' => 1,
+                'links' => [
+                    ['url' => null, 'label' => '&laquo; Previous', 'page' => null, 'active' => false],
+                    ['url' => 'http://127.0.0.1:8000/api/admin/problem-candidates?page=1', 'label' => '1', 'page' => 1, 'active' => true],
+                    ['url' => null, 'label' => 'Next &raquo;', 'page' => null, 'active' => false],
+                ],
+                'path' => 'http://127.0.0.1:8000/api/admin/problem-candidates',
+                'per_page' => 20,
+                'to' => 1,
+                'total' => 1,
+            ],
             'message' => 'Candidatos obtenidos correctamente.',
         ], 'Listado paginado')]
     )]
@@ -61,13 +74,13 @@ class AdminProblemCandidateController extends Controller
 
     #[Endpoint(
         title: 'Aprobar candidato',
-        description: 'Agrega el candidato al catálogo con el título, la dificultad y los patrones que elija el admin; la plataforma, el id y el link salen del candidato. Todos los reportes que los usuarios hicieron sobre él pasan a este problema.'
+        description: 'Agrega el candidato al catálogo con el título, la dificultad y los patrones que elija el admin; plataforma, id y link salen del candidato. Sus reportes pasan al nuevo problema.'
     )]
     #[PathParameter('candidate', 'ID del candidato.', type: 'integer', example: 7)]
     #[BodyParameter('problem_name', 'Título del problema en el catálogo.', required: true, example: 'To My Critics')]
     #[BodyParameter('description', 'Descripción corta.', required: false)]
     #[BodyParameter('difficulty', 'easy, medium o hard.', required: false, example: 'easy')]
-    #[BodyParameter('pattern_ids', 'IDs de los patrones a vincular (al menos uno).', required: true, example: [12])]
+    #[BodyParameter('pattern_ids', 'IDs de los patrones a vincular (al menos uno).', required: true, example: [15])]
     #[ScrambleResponse(
         status: 201,
         description: 'Candidato aprobado y agregado al catálogo.',
@@ -81,7 +94,7 @@ class AdminProblemCandidateController extends Controller
                 'platform' => 'codeforces',
                 'description' => null,
                 'difficulty' => 'easy',
-                'patterns' => [['id' => 12, 'pattern_name' => 'Greedy', 'slug' => 'greedy', 'tier' => 2]],
+                'patterns' => [['id' => 15, 'pattern_name' => 'Greedy', 'slug' => 'greedy', 'tier' => 2, 'description' => 'En cada paso, tomar la opción que parece mejor en ese momento...', 'sort_order' => 4, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'created_at' => '2026-09-28T10:00:00.000000Z',
                 'updated_at' => '2026-09-28T10:00:00.000000Z',
             ],
@@ -142,7 +155,7 @@ class AdminProblemCandidateController extends Controller
 
     #[Endpoint(
         title: 'Rechazar candidato',
-        description: 'Saca al candidato de la bandeja para siempre. Los reportes de los usuarios se conservan como su historial.'
+        description: 'Saca al candidato de la bandeja; sus reportes se conservan como historial. Si un admin crea después ese problema, el candidato queda aprobado y los reportes pasan a él.'
     )]
     #[PathParameter('candidate', 'ID del candidato.', type: 'integer', example: 7)]
     #[ScrambleResponse(

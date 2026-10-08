@@ -23,7 +23,7 @@ class EmailVerificationController extends Controller
 {
     #[Endpoint(
         title: 'Confirmar correo',
-        description: 'Confirma el correo de una cuenta con el enlace firmado que se envió por correo. El SPA recibe `id`, `hash`, `expires` y `signature` en su URL y llama a este endpoint con ellos. La firma prueba que el enlace lo emitió la API; no es autenticación y no requiere token. El enlace vence según `auth.verification.expire` (60 minutos por defecto). Es idempotente: confirmar una cuenta ya confirmada responde igual y no cambia la fecha de confirmación. Límite: 120 por minuto por IP.'
+        description: 'Confirma el correo con el enlace firmado que llegó por correo; no requiere token. El enlace vence a los 60 minutos (`auth.verification.expire`) y confirmar de nuevo no cambia nada.'
     )]
     #[PathParameter('id', 'Identificador de la cuenta.', type: 'integer', example: 1)]
     #[PathParameter('hash', 'SHA-1 del correo de la cuenta (40 caracteres hexadecimales).', type: 'string', example: '2c6ee24b09816a6f14f95d1698b24ead5e9e9ebd')]
@@ -75,9 +75,9 @@ class EmailVerificationController extends Controller
 
     #[Endpoint(
         title: 'Reenviar correo de confirmación',
-        description: 'Acepta la solicitud y la deja en cola; el envío ocurre después, en el worker. Responde siempre igual, exista o no la cuenta, y solo envía si la cuenta existe y aún no está confirmada. Límites, compartidos con "Olvidé mi contraseña": 3 por minuto por IP y 5 por hora por correo.'
+        description: 'Deja la solicitud en cola; solo envía si la cuenta existe y no está confirmada. Responde siempre igual. Límite: 3 por minuto por IP y 5 por hora por correo (compartido con "Olvidé mi contraseña").'
     )]
-    #[BodyParameter('email', 'Correo de la cuenta (máximo 150 caracteres).', required: true, example: 'buyer@example.com')]
+    #[BodyParameter('email', 'Correo de la cuenta (máximo 150 caracteres).', required: true, example: 'sinverificar1@corex.test')]
     #[ScrambleResponse(
         status: 202,
         description: 'Solicitud aceptada y en cola; no indica si la cuenta existe.',

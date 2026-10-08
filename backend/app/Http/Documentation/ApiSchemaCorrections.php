@@ -25,8 +25,6 @@ final class ApiSchemaCorrections implements OperationTransformer
         foreach ($operation->parameters as $parameter) {
             if ($parameter instanceof Parameter && in_array($parameter->name, ['from', 'to'], true)) {
                 $parameter->schema = Schema::fromType((new StringType)->nullable(true));
-                $parameter->description = 'Fecha válida, por ejemplo YYYY-MM-DD o una fecha y hora ISO.';
-                $parameter->example = $parameter->name === 'from' ? '2026-09-01' : '2026-09-30';
             }
         }
     }

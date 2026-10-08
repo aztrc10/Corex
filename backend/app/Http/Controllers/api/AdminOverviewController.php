@@ -33,7 +33,7 @@ class AdminOverviewController extends Controller
     )]
     #[ScrambleResponse(
         status: 403,
-        description: 'El usuario no es admin o está inactivo.',
+        description: 'La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.',
         mediaType: 'application/problem+json',
         examples: [new Example([
             'type' => 'https://corex.app/problems/forbidden',

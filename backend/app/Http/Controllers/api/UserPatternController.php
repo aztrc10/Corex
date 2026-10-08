@@ -27,14 +27,14 @@ class UserPatternController extends Controller
 
     #[Endpoint(
         title: 'Listar patrones',
-        description: 'Patrones con sus problemas recomendados y el estado FSRS del usuario (con su retención actual y su fuerza). Se puede filtrar por nombre, tier y situación de repaso, y ordenar por próximo repaso. `meta.summary` resume todo el catálogo del usuario y no depende de los filtros.'
+        description: 'Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume todo el catálogo (no depende de los filtros) y su `due_this_week` excluye los vencidos.'
     )]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
     #[QueryParameter('tier', 'Filtra por tier (1, 2, 3 o 4).', required: false, example: 1)]
     #[QueryParameter('review', 'Filtra por repaso: `overdue` (vencidos), `week` (vencen en los próximos 7 días) o `unpracticed` (sin practicar).', required: false, example: 'overdue')]
     #[QueryParameter('order', 'Orden: `catalog` (tier y orden del catálogo, por defecto) o `next_review` (próximo repaso primero; los no practicados al final).', required: false, example: 'next_review')]
-    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[QueryParameter('per_page', 'Patrones por página (1 a 100, 20 por defecto).', required: false, type: 'int', example: 20)]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Patrones con problemas, progreso y resumen del catálogo.',
@@ -45,7 +45,7 @@ class UserPatternController extends Controller
                 'slug' => 'hashmap-hashset',
                 'tier' => 1,
                 'description' => 'Guardar datos para encontrarlos al instante...',
-                'sort_order' => 1,
+                'sort_order' => 0,
                 'problems_per_pattern' => 5,
                 'problems' => [['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'easy', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'state' => ['id' => 7, 'pattern_id' => 1, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'step' => null, 'last_review' => '2026-09-08T10:00:00.000000Z', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.93, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-08T10:00:00.000000Z'],
@@ -57,6 +57,13 @@ class UserPatternController extends Controller
                 'current_page' => 1,
                 'from' => 1,
                 'last_page' => 2,
+                'links' => [
+                    ['url' => null, 'label' => '&laquo; Previous', 'page' => null, 'active' => false],
+                    ['url' => 'http://127.0.0.1:8000/api/user/patterns?page=1', 'label' => '1', 'page' => 1, 'active' => true],
+                    ['url' => 'http://127.0.0.1:8000/api/user/patterns?page=2', 'label' => '2', 'page' => 2, 'active' => false],
+                    ['url' => 'http://127.0.0.1:8000/api/user/patterns?page=2', 'label' => 'Next &raquo;', 'page' => 2, 'active' => false],
+                ],
+                'path' => 'http://127.0.0.1:8000/api/user/patterns',
                 'per_page' => 20,
                 'to' => 20,
                 'total' => 27,
@@ -121,18 +128,18 @@ class UserPatternController extends Controller
         title: 'Ver patrón (catálogo)',
         description: 'Detalle de catálogo: descripción, prerequisitos y problemas recomendados (con link). No incluye el progreso del usuario; para eso está `/progress`.'
     )]
-    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'hashmap-hashset')]
+    #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'sliding-window')]
     #[ScrambleResponse(status: 200, description: 'Detalle del patrón.', examples: [new Example([
         'message' => 'Patrón obtenido correctamente.',
         'data' => [
-            'id' => 1,
-            'pattern_name' => 'HashMap / HashSet',
-            'slug' => 'hashmap-hashset',
+            'id' => 3,
+            'pattern_name' => 'Sliding Window',
+            'slug' => 'sliding-window',
             'tier' => 1,
-            'description' => 'Guardar datos para encontrarlos al instante...',
-            'sort_order' => 1,
-            'problems' => [['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'easy', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
-            'prerequisites' => [['id' => 3, 'pattern_name' => 'Arrays', 'slug' => 'arrays', 'tier' => 1, 'description' => null, 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+            'description' => 'Revisar un tramo continuo de una lista o texto que se va agrandando o achicando...',
+            'sort_order' => 2,
+            'problems' => [['id' => 31, 'problem_name' => 'Longest Substring Without Repeating Characters', 'slug' => 'longest-substring-without-repeating-characters', 'url' => 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'medium', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+            'prerequisites' => [['id' => 2, 'pattern_name' => 'Two Pointers', 'slug' => 'two-pointers', 'tier' => 1, 'description' => 'Recorrer una lista ordenada con dos posiciones...', 'sort_order' => 1, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
             'created_at' => '2026-09-01T10:00:00.000000Z',
             'updated_at' => '2026-09-01T10:00:00.000000Z',
         ],
@@ -153,14 +160,14 @@ class UserPatternController extends Controller
 
     #[Endpoint(
         title: 'Ver progreso del patrón',
-        description: 'Métricas FSRS del usuario para este patrón: estado con retención actual y fuerza, curva de olvido hasta el doble del intervalo programado, retención proyectada a 7 días, umbrales de fuerza y estadísticas de sus intentos. `state`, `curve` y `projection` son null si nunca lo ha practicado.'
+        description: 'Progreso FSRS del usuario en el patrón: estado, curva de olvido (24 puntos), retención proyectada a 7 días, umbrales de fuerza y estadísticas de intentos. `state`, `curve` y `projection` son null si nunca lo practicó.'
     )]
     #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 'hashmap-hashset')]
     #[ScrambleResponse(status: 200, description: 'Progreso del patrón.', examples: [
         new Example([
             'message' => 'Progreso del patrón obtenido correctamente.',
             'data' => [
-                'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 1, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
+                'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
                 'state' => ['id' => 7, 'pattern_id' => 1, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'step' => null, 'last_review' => '2026-09-08T10:00:00.000000Z', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.93, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-08T10:00:00.000000Z'],
                 'curve' => [
                     'desired_retention' => 0.9,
@@ -185,7 +192,7 @@ class UserPatternController extends Controller
         new Example([
             'message' => 'Progreso del patrón obtenido correctamente.',
             'data' => [
-                'pattern' => ['id' => 9, 'pattern_name' => 'Segment Tree', 'slug' => 'segment-tree', 'tier' => 3, 'description' => null, 'sort_order' => 4, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
+                'pattern' => ['id' => 37, 'pattern_name' => 'Segment Tree', 'slug' => 'segment-tree', 'tier' => 3, 'description' => 'Un árbol que guarda la respuesta de cada tramo de un arreglo...', 'sort_order' => 13, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
                 'state' => null,
                 'curve' => null,
                 'projection' => null,

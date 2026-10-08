@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Documentation\ApiSchemaCorrections;
 use App\Http\Documentation\MiddlewareProblemResponses;
 use App\Http\Documentation\ProblemDocumentation;
+use App\Http\Documentation\QueryParameterAttributes;
 use App\Models\Report;
 use Dedoc\Scramble\Scramble;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -68,6 +69,7 @@ class AppServiceProvider extends ServiceProvider
 
         Scramble::configure()
             ->withOperationTransformers(MiddlewareProblemResponses::class)
+            ->withOperationTransformers(QueryParameterAttributes::class)
             ->withOperationTransformers(ApiSchemaCorrections::class)
             ->withDocumentTransformers(ProblemDocumentation::class);
     }

@@ -16,7 +16,7 @@ class UserOnboardingController extends Controller
 {
     #[Endpoint(
         title: 'Marcar el tutorial como visto',
-        description: 'Marca el tutorial de bienvenida como completado para el usuario autenticado, de modo que no vuelva a mostrarse. Terminar el recorrido y saltarlo llevan al mismo estado, así que ambos usan este endpoint. Es idempotente: repetirlo no cambia nada ni falla.'
+        description: 'Marca el tutorial como visto (terminarlo o saltarlo da el mismo estado). Es idempotente.'
     )]
     #[ScrambleResponse(
         status: 200,
@@ -24,14 +24,14 @@ class UserOnboardingController extends Controller
         examples: [new Example([
             'message' => 'Tutorial marcado como visto.',
             'data' => [
-                'id' => 1,
-                'name' => 'Azael',
-                'username' => 'azael',
-                'email' => 'azael@corex.app',
+                'id' => 2,
+                'name' => 'User Demo',
+                'username' => 'userdemo',
+                'email' => 'user@corex.test',
                 'role' => 'user',
                 'status' => 'active',
                 'has_completed_onboarding' => true,
-                'email_verified_at' => null,
+                'email_verified_at' => '2026-09-24T03:05:00.000000Z',
                 'last_login_at' => '2026-09-24T03:10:00.000000Z',
                 'created_at' => '2026-09-24T03:00:00.000000Z',
                 'updated_at' => '2026-09-24T03:10:00.000000Z',

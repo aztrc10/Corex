@@ -14,7 +14,9 @@ function openApiJson(): string
  */
 function openApi(): array
 {
-    return json_decode(openApiJson(), true);
+    static $document = null;
+
+    return $document ??= json_decode(openApiJson(), true);
 }
 
 dataset('recovery operations', [
@@ -334,4 +336,157 @@ it('documents the platform filter of the user problem catalog', function (): voi
     expect($parameters)->toHaveKey('platform')
         ->and($parameters['platform']['in'])->toBe('query')
         ->and($parameters['platform']['required'] ?? false)->toBeFalse();
+});
+
+/**
+ * Properties and required keys of a schema, following references and `allOf` parts.
+ *
+ * @param  array<string, mixed>  $schema
+ * @param  array<string, mixed>  $schemas
+ * @return array{0: array<string, mixed>, 1: list<string>}
+ */
+function flattenSchema(array $schema, array $schemas): array
+{
+    while (isset($schema['$ref'])) {
+        $schema = $schemas[basename($schema['$ref'])];
+    }
+
+    $properties = $schema['properties'] ?? [];
+    $required = $schema['required'] ?? [];
+
+    foreach ($schema['allOf'] ?? [] as $part) {
+        [$partProperties, $partRequired] = flattenSchema($part, $schemas);
+        $properties = [...$properties, ...$partProperties];
+        $required = [...$required, ...$partRequired];
+    }
+
+    return [$properties, $required];
+}
+
+/**
+ * The keys a schema requires that an example leaves out, following objects and lists down.
+ *
+ * @param  array<string, mixed>  $schema
+ * @param  array<string, mixed>  $schemas
+ * @return list<string>
+ */
+function missingRequiredKeys(mixed $example, array $schema, array $schemas, string $path): array
+{
+    while (isset($schema['$ref'])) {
+        $schema = $schemas[basename($schema['$ref'])];
+    }
+
+    foreach (['anyOf', 'oneOf'] as $union) {
+        if (isset($schema[$union])) {
+            $branches = array_values(array_filter($schema[$union], fn (array $branch): bool => ($branch['type'] ?? null) !== 'null'));
+
+            return $example === null || $branches === [] ? [] : missingRequiredKeys($example, $branches[0], $schemas, $path);
+        }
+    }
+
+    if (! is_array($example)) {
+        return [];
+    }
+
+    if (array_is_list($example)) {
+        return isset($schema['items']) && $example !== []
+            ? missingRequiredKeys($example[0], $schema['items'], $schemas, $path.'[]')
+            : [];
+    }
+
+    [$properties, $required] = flattenSchema($schema, $schemas);
+    $missing = [];
+
+    foreach ($required as $key) {
+        if (! array_key_exists($key, $example)) {
+            $missing[] = "$path.$key";
+        }
+    }
+
+    foreach ($example as $key => $value) {
+        if (isset($properties[$key])) {
+            $missing = [...$missing, ...missingRequiredKeys($value, $properties[$key], $schemas, "$path.$key")];
+        }
+    }
+
+    return $missing;
+}
+
+it('mirrors every required key of the schema in each success example', function (): void {
+    $document = openApi();
+    $schemas = $document['components']['schemas'];
+    $missing = [];
+
+    foreach ($document['paths'] as $path => $operations) {
+        foreach ($operations as $method => $operation) {
+            foreach ($operation['responses'] as $status => $response) {
+                $schema = $response['content']['application/json']['schema'] ?? null;
+
+                if ((int) $status < 200 || (int) $status >= 300 || $schema === null) {
+                    continue;
+                }
+
+                foreach ($schema['examples'] ?? [] as $index => $example) {
+                    $missing = [...$missing, ...missingRequiredKeys($example, $schema, $schemas, strtoupper($method)." $path {$status}[{$index}]")];
+                }
+            }
+        }
+    }
+
+    expect($missing)->toBe([]);
+});
+
+it('describes every query parameter, whether it comes from a rule or from an attribute', function (): void {
+    $document = openApi();
+    $undescribed = [];
+
+    foreach ($document['paths'] as $path => $operations) {
+        foreach ($operations as $method => $operation) {
+            foreach ($operation['parameters'] ?? [] as $parameter) {
+                if ($parameter['in'] === 'query' && blank($parameter['description'] ?? null)) {
+                    $undescribed[] = strtoupper($method)." $path {$parameter['name']}";
+                }
+            }
+        }
+    }
+
+    $reports = collect($document['paths']['/user/reports']['get']['parameters'])->keyBy('name');
+
+    expect($undescribed)->toBe([])
+        ->and($reports['from']['description'])->toContain('inclusive')
+        ->and($reports['to']['description'])->toContain('inclusive');
+});
+
+it('keeps the strength of a report example equal in its state and in its feedback', function (): void {
+    $examples = openApi()['paths']['/user/reports']['post']['responses']['201']['content']['application/json']['schema']['examples'];
+
+    expect($examples)->not->toBeEmpty();
+
+    foreach ($examples as $example) {
+        expect($example['meta']['strength'])->toBe($example['data']['strength']);
+    }
+});
+
+it('documents the account refusals of the role middleware on every protected operation', function (): void {
+    $document = openApi();
+    $withoutAccountCases = [];
+
+    foreach ($document['paths'] as $path => $operations) {
+        if (! str_starts_with($path, '/user/') && ! str_starts_with($path, '/admin/')) {
+            continue;
+        }
+
+        foreach ($operations as $method => $operation) {
+            if (! str_contains($operation['responses']['403']['description'] ?? '', 'correo sin confirmar')) {
+                $withoutAccountCases[] = strtoupper($method)." $path";
+            }
+        }
+    }
+
+    $meTypes = collect($document['paths']['/auth/me']['get']['responses']['403']['content']['application/problem+json']['schema']['examples'])
+        ->pluck('type')
+        ->map(fn (string $type): string => basename($type));
+
+    expect($withoutAccountCases)->toBe([])
+        ->and($meTypes->all())->toContain('account-inactive', 'email-not-verified');
 });

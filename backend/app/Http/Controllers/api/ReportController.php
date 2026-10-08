@@ -48,8 +48,21 @@ class ReportController extends Controller
                 'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
                 'pattern_state' => ['state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'retrievability' => 0.94, 'retention' => 0.9, 'strength' => 'growing', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'last_review' => '2026-09-06T10:00:00.000000Z'],
             ]],
-            'links' => ['first' => '...', 'last' => '...', 'prev' => null, 'next' => null],
-            'meta' => ['current_page' => 1, 'from' => 1, 'last_page' => 1, 'per_page' => 20, 'to' => 1, 'total' => 1],
+            'links' => ['first' => 'http://127.0.0.1:8000/api/user/reports?page=1', 'last' => 'http://127.0.0.1:8000/api/user/reports?page=1', 'prev' => null, 'next' => null],
+            'meta' => [
+                'current_page' => 1,
+                'from' => 1,
+                'last_page' => 1,
+                'links' => [
+                    ['url' => null, 'label' => '&laquo; Previous', 'page' => null, 'active' => false],
+                    ['url' => 'http://127.0.0.1:8000/api/user/reports?page=1', 'label' => '1', 'page' => 1, 'active' => true],
+                    ['url' => null, 'label' => 'Next &raquo;', 'page' => null, 'active' => false],
+                ],
+                'path' => 'http://127.0.0.1:8000/api/user/reports',
+                'per_page' => 20,
+                'to' => 1,
+                'total' => 1,
+            ],
             'message' => 'Reports obtenidos correctamente.',
         ], 'Listado paginado')]
     )]
@@ -107,7 +120,7 @@ class ReportController extends Controller
 
     #[Endpoint(
         title: 'Reportar un intento',
-        description: 'Registra el intento del usuario sobre un problema y actualiza el estado FSRS del patrón. Devuelve el estado de memoria con su próxima fecha de repaso. El problema se indica de una de dos formas: `problem_id` (del catálogo) o, si no está en el catálogo, `problem_url` (LeetCode, Codeforces, AtCoder o CSES) y/o `problem_title`. Un link que ya está en el catálogo cuenta como ese problema. Los links de fuera del catálogo que reportan varios usuarios se proponen al admin como candidatos.'
+        description: 'Registra un intento y actualiza el estado FSRS del patrón. Indica el problema con `problem_id` (catálogo) o, fuera de él, `problem_url` (LeetCode, Codeforces, AtCoder o CSES) y/o `problem_title`; un link ya en el catálogo cuenta como ese problema. Los links externos que reportan varios usuarios se proponen al admin.'
     )]
     #[BodyParameter('problem_id', 'ID del problema del catálogo. Obligatorio si no se envía `problem_url` ni `problem_title`; no se combina con ellos.', required: false, example: 1)]
     #[BodyParameter('problem_url', 'Link al problema fuera del catálogo; solo LeetCode, Codeforces, AtCoder o CSES.', required: false, example: 'https://codeforces.com/problemset/problem/1850/A')]
@@ -117,7 +130,7 @@ class ReportController extends Controller
     #[BodyParameter('review_duration', 'Milisegundos que tomó el intento (opcional).', required: false, example: 45000)]
     #[ScrambleResponse(
         status: 201,
-        description: 'Reporte registrado y estado del patrón actualizado. El mensaje y meta describen si el repaso avanzó el calendario, qué tan saludable está el patrón, y cómo iba el usuario. Si el patrón ya está agendado a 12h o más, el intento se guarda pero FSRS no se recalcula (cooldown_active).',
+        description: 'Intento registrado. `data` es el estado de memoria del patrón (su `id` no es el del reporte). Si vence en 12 h o más, el intento se guarda pero FSRS no recalcula (`cooldown_active`).',
         examples: [
             new Example([
                 'message' => 'Vas avanzando, pero este patrón todavía está frágil; conviene repasarlo pronto, el 8 de septiembre de 2026.',
@@ -133,6 +146,8 @@ class ReportController extends Controller
                     'retrievability' => 1.0,
                     'retention' => 1.0,
                     'strength' => 'fragile',
+                    'created_at' => '2026-09-02T18:30:00.000000Z',
+                    'updated_at' => '2026-09-07T10:00:00.000000Z',
                 ],
                 'meta' => [
                     'schedule_advanced' => true,
@@ -144,19 +159,21 @@ class ReportController extends Controller
                 ],
             ], 'Reporte registrado'),
             new Example([
-                'message' => 'Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso sigue siendo el 20 de septiembre de 2026.',
+                'message' => 'Tu práctica quedó registrada. Repasar de más te ayuda a entender el patrón, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu próximo repaso es el 20 de septiembre de 2026.',
                 'data' => [
                     'id' => 10,
                     'pattern_id' => 1,
                     'state' => 'review',
-                    'stability' => 4.9,
+                    'stability' => 12.4,
                     'difficulty' => 6.7,
                     'step' => null,
                     'last_review' => '2026-09-07T10:00:00.000000Z',
                     'next_review_due' => '2026-09-20T10:00:00.000000Z',
                     'retrievability' => 0.95,
                     'retention' => 0.93,
-                    'strength' => 'fragile',
+                    'strength' => 'growing',
+                    'created_at' => '2026-09-02T18:30:00.000000Z',
+                    'updated_at' => '2026-09-07T10:00:00.000000Z',
                 ],
                 'meta' => [
                     'schedule_advanced' => false,

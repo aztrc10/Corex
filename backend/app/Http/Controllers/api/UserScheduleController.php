@@ -36,7 +36,7 @@ class UserScheduleController extends Controller
                         'is_overdue' => true,
                     ],
                     [
-                        'pattern' => ['id' => 4, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 2],
+                        'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1],
                         'state' => 'review',
                         'next_review_due' => '2026-09-20T10:00:00.000000Z',
                         'due_date' => '2026-09-20',

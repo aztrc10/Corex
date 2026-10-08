@@ -19,9 +19,9 @@ class PasswordController extends Controller
 {
     #[Endpoint(
         title: 'Cambiar contraseña',
-        description: 'Cambia la contraseña del usuario autenticado. Pide la contraseña actual, mantiene la sesión desde la que se hace el cambio, cierra todas las demás e invalida los enlaces de recuperación pendientes. El aviso por correo queda en cola junto con el cambio y se envía después; un fallo de envío no afecta a la respuesta. Límite: 5 por minuto por usuario.'
+        description: 'Cambia la contraseña del usuario (pide la actual). Conserva la sesión actual, cierra las demás e invalida los enlaces de recuperación. Límite: 5 por minuto por usuario.'
     )]
-    #[BodyParameter('current_password', 'Contraseña actual.', required: true, example: 'password123')]
+    #[BodyParameter('current_password', 'Contraseña actual.', required: true, example: 'password')]
     #[BodyParameter('password', 'Nueva contraseña (8 a 255 caracteres, distinta de la actual).', required: true, example: 'nueva-clave-123')]
     #[BodyParameter('password_confirmation', 'Confirmación de la nueva contraseña; debe coincidir con `password`.', required: true, example: 'nueva-clave-123')]
     #[ScrambleResponse(

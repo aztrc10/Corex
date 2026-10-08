@@ -27,8 +27,8 @@ class AdminPatternController extends Controller
     #[Endpoint(title: 'Listar patrones', description: 'Listado paginado de patrones, con filtros opcionales.')]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
     #[QueryParameter('tier', 'Filtra por tier (1, 2, 3 o 4).', required: false, example: 1)]
-    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[QueryParameter('per_page', 'Patrones por página (1 a 100, 20 por defecto).', required: false, type: 'int', example: 20)]
+    #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
         status: 200,
         description: 'Listado de patrones.',
@@ -44,8 +44,21 @@ class AdminPatternController extends Controller
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-05T00:00:00.000000Z',
             ]],
-            'links' => ['first' => '...', 'last' => '...', 'prev' => null, 'next' => null],
-            'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 1],
+            'links' => ['first' => 'http://127.0.0.1:8000/api/admin/patterns?page=1', 'last' => 'http://127.0.0.1:8000/api/admin/patterns?page=1', 'prev' => null, 'next' => null],
+            'meta' => [
+                'current_page' => 1,
+                'from' => 1,
+                'last_page' => 1,
+                'links' => [
+                    ['url' => null, 'label' => '&laquo; Previous', 'page' => null, 'active' => false],
+                    ['url' => 'http://127.0.0.1:8000/api/admin/patterns?page=1', 'label' => '1', 'page' => 1, 'active' => true],
+                    ['url' => null, 'label' => 'Next &raquo;', 'page' => null, 'active' => false],
+                ],
+                'path' => 'http://127.0.0.1:8000/api/admin/patterns',
+                'per_page' => 20,
+                'to' => 1,
+                'total' => 1,
+            ],
             'message' => 'Patrones obtenidos correctamente.',
         ], 'Listado paginado')]
     )]
@@ -67,22 +80,22 @@ class AdminPatternController extends Controller
     }
 
     #[Endpoint(title: 'Crear patrón', description: 'Crea un patrón; el slug se deriva del nombre.')]
-    #[BodyParameter('pattern_name', 'Nombre del patrón (único).', required: true, example: 'Union Find')]
-    #[BodyParameter('tier', 'Tier del patrón (1, 2, 3 o 4).', required: true, example: 3)]
-    #[BodyParameter('description', 'Descripción del patrón.', required: false, example: 'Componentes conectados dinámicos.')]
-    #[BodyParameter('sort_order', 'Orden dentro del tier.', required: false, example: 1)]
+    #[BodyParameter('pattern_name', 'Nombre del patrón (único).', required: true, example: 'Suffix Array')]
+    #[BodyParameter('tier', 'Tier del patrón (1, 2, 3 o 4).', required: true, example: 4)]
+    #[BodyParameter('description', 'Descripción del patrón.', required: false, example: 'Ordenar todos los sufijos de un texto para buscar y comparar subcadenas.')]
+    #[BodyParameter('sort_order', 'Orden dentro del tier.', required: false, example: 11)]
     #[ScrambleResponse(
         status: 201,
         description: 'Patrón creado.',
         examples: [new Example([
             'message' => 'Patrón creado correctamente.',
             'data' => [
-                'id' => 20,
-                'pattern_name' => 'Union Find',
-                'slug' => 'union-find',
-                'tier' => 3,
-                'description' => 'Componentes conectados dinámicos.',
-                'sort_order' => 1,
+                'id' => 52,
+                'pattern_name' => 'Suffix Array',
+                'slug' => 'suffix-array',
+                'tier' => 4,
+                'description' => 'Ordenar todos los sufijos de un texto para buscar y comparar subcadenas.',
+                'sort_order' => 11,
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
@@ -138,7 +151,11 @@ class AdminPatternController extends Controller
                 'pattern_name' => 'Binary Search',
                 'slug' => 'binary-search',
                 'tier' => 1,
+                'description' => 'Búsqueda en datos ordenados partiendo el espacio a la mitad.',
+                'sort_order' => 4,
                 'problems_per_pattern' => 2,
+                'created_at' => '2026-09-01T10:00:00.000000Z',
+                'updated_at' => '2026-09-01T10:00:00.000000Z',
             ],
         ], 'Detalle')]
     )]
@@ -181,6 +198,10 @@ class AdminPatternController extends Controller
                 'pattern_name' => 'Binary Search II',
                 'slug' => 'binary-search-ii',
                 'tier' => 1,
+                'description' => 'Búsqueda en datos ordenados partiendo el espacio a la mitad.',
+                'sort_order' => 4,
+                'created_at' => '2026-09-01T10:00:00.000000Z',
+                'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
         ], 'Actualizado')]
     )]

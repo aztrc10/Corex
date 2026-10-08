@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\PatternState;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 
 /**
  * One step of the guided review: the pattern that falls due, how well the user still recalls it,
@@ -68,7 +69,7 @@ class ReviewQueueItemResource extends JsonResource
                     /** @var int */
                     'tier' => $state->pattern->tier,
                 ]],
-                'last_attempted_at' => $problem->last_attempt,
+                'last_attempted_at' => $problem->last_attempt === null ? null : Carbon::parse($problem->last_attempt)->toJSON(),
             ],
         ];
     }

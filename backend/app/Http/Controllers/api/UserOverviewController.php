@@ -17,7 +17,7 @@ class UserOverviewController extends Controller
 {
     #[Endpoint(
         title: 'Resumen del usuario',
-        description: 'Métricas del usuario autenticado, repasos pendientes, actividad de los últimos 14 días, cola de repasos con su retención actual, su último report y la curva de retención de su último patrón practicado.'
+        description: 'Métricas del usuario: desglose por fuerza y resultado, repasos, actividad de 14 días, último report y curva de su último patrón. `reviews.due_this_week` incluye vencidos (el de `/user/patterns` no). `review_queue` lista todos los patrones con fecha; lo que toca ahora está en `/user/review-queue`.'
     )]
     #[ScrambleResponse(
         status: 200,
@@ -36,13 +36,13 @@ class UserOverviewController extends Controller
                 'result_breakdown' => ['easy_solved' => 19, 'solved' => 68, 'hinted' => 24, 'failed' => 17],
                 'activity' => [['date' => '2026-09-14', 'count' => 2]],
                 'review_queue' => [[
-                    'pattern' => ['id' => 9, 'pattern_name' => 'Union Find', 'slug' => 'union-find', 'tier' => 3],
+                    'pattern' => ['id' => 25, 'pattern_name' => 'Union-Find', 'slug' => 'union-find', 'tier' => 3],
                     'next_review_due' => '2026-09-13T10:00:00.000000Z',
                     'retention' => 0.76,
                 ]],
                 'last_practiced' => [
-                    'pattern' => ['id' => 4, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 2, 'description' => 'Ventana que se desliza sobre un arreglo o cadena.', 'sort_order' => 4, 'created_at' => '2026-09-01T00:00:00.000000Z', 'updated_at' => '2026-09-01T00:00:00.000000Z'],
-                    'state' => ['id' => 7, 'pattern_id' => 4, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 5.83, 'step' => null, 'last_review' => '2026-09-12T21:04:00.000000Z', 'next_review_due' => '2026-09-24T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.98, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-12T21:04:00.000000Z'],
+                    'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1, 'description' => 'Ventana que se desliza sobre un arreglo o cadena.', 'sort_order' => 2, 'created_at' => '2026-09-01T00:00:00.000000Z', 'updated_at' => '2026-09-01T00:00:00.000000Z'],
+                    'state' => ['id' => 7, 'pattern_id' => 3, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 5.83, 'step' => null, 'last_review' => '2026-09-12T21:04:00.000000Z', 'next_review_due' => '2026-09-24T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.98, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-12T21:04:00.000000Z'],
                     'retention' => 0.98,
                     'strength' => 'growing',
                     'attempts' => 17,
@@ -56,8 +56,8 @@ class UserOverviewController extends Controller
                     'result' => 'solved',
                     'review_duration' => 401000,
                     'created_at' => '2026-09-12T21:04:00.000000Z',
-                    'problem' => ['id' => 31, 'problem_name' => 'Longest Repeating Character Replacement', 'slug' => 'longest-repeating-character-replacement', 'url' => 'https://leetcode.com/problems/longest-repeating-character-replacement/', 'difficulty' => 'medium', 'platform' => 'leetcode', 'source' => 'catalog'],
-                    'pattern' => ['id' => 4, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 2],
+                    'problem' => ['id' => 31, 'problem_name' => 'Longest Substring Without Repeating Characters', 'slug' => 'longest-substring-without-repeating-characters', 'url' => 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'difficulty' => 'medium', 'platform' => 'leetcode', 'source' => 'catalog'],
+                    'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1],
                 ],
             ],
         ], 'Overview del usuario')]

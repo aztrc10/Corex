@@ -51,18 +51,35 @@ class AdminProblemController extends Controller
                     'pattern_name' => 'HashMap / HashSet',
                     'slug' => 'hashmap-hashset',
                     'tier' => 1,
+                    'description' => 'Guardar datos para encontrarlos al instante...',
+                    'sort_order' => 0,
+                    'created_at' => '2026-09-01T10:00:00.000000Z',
+                    'updated_at' => '2026-09-01T10:00:00.000000Z',
                 ]],
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-05T00:00:00.000000Z',
             ]],
-            'links' => ['first' => '...', 'last' => '...', 'prev' => null, 'next' => null],
-            'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 1],
+            'links' => ['first' => 'http://127.0.0.1:8000/api/admin/problems?page=1', 'last' => 'http://127.0.0.1:8000/api/admin/problems?page=1', 'prev' => null, 'next' => null],
+            'meta' => [
+                'current_page' => 1,
+                'from' => 1,
+                'last_page' => 1,
+                'links' => [
+                    ['url' => null, 'label' => '&laquo; Previous', 'page' => null, 'active' => false],
+                    ['url' => 'http://127.0.0.1:8000/api/admin/problems?page=1', 'label' => '1', 'page' => 1, 'active' => true],
+                    ['url' => null, 'label' => 'Next &raquo;', 'page' => null, 'active' => false],
+                ],
+                'path' => 'http://127.0.0.1:8000/api/admin/problems',
+                'per_page' => 20,
+                'to' => 1,
+                'total' => 1,
+            ],
             'message' => 'Problemas obtenidos correctamente.',
         ], 'Listado paginado')]
     )]
     #[ScrambleResponse(
         status: 403,
-        description: 'El usuario no es admin o está inactivo.',
+        description: 'La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.',
         mediaType: 'application/problem+json',
         examples: [new Example([
             'type' => 'https://corex.app/problems/forbidden',
@@ -90,31 +107,44 @@ class AdminProblemController extends Controller
 
     #[Endpoint(
         title: 'Crear problema',
-        description: 'Crea un problema y lo vincula a uno o varios patrones; el slug se deriva del título. Un link de LeetCode, Codeforces, AtCoder o CSES fija la plataforma y el id del problema (y se guarda en su forma canónica); cualquier otro sitio queda como `other`. Si usuarios ya reportaron ese problema desde fuera del catálogo, sus reportes pasan a este problema y deja de ser candidato.'
+        description: 'Crea un problema vinculado a patrones; el slug sale del título. Un link de LeetCode, Codeforces, AtCoder o CSES fija plataforma e id (se guarda en forma canónica); otro sitio queda como `other`. Los reportes externos previos pasan a este problema.'
     )]
-    #[BodyParameter('problem_name', 'Título del problema (único).', required: true, example: 'Valid Parentheses')]
-    #[BodyParameter('pattern_ids', 'IDs de los patrones a los que se vincula el problema.', required: true, type: 'list<int>', example: [1, 4])]
-    #[BodyParameter('url', 'Enlace al problema. Un problema de una plataforma reconocida solo puede estar una vez en el catálogo.', required: false, example: 'https://leetcode.com/problems/valid-parentheses/')]
-    #[BodyParameter('description', 'Descripción del problema.', required: false, example: 'Comprueba si una cadena de paréntesis está bien formada.')]
-    #[BodyParameter('difficulty', 'Dificultad: easy, medium o hard.', required: false, example: 'easy')]
+    #[BodyParameter('problem_name', 'Título del problema (único).', required: true, example: 'Jump Game VI')]
+    #[BodyParameter('pattern_ids', 'IDs de los patrones a los que se vincula el problema.', required: true, type: 'list<int>', example: [6, 3])]
+    #[BodyParameter('url', 'Enlace al problema. Un problema de una plataforma reconocida solo puede estar una vez en el catálogo.', required: false, example: 'https://leetcode.com/problems/jump-game-vi/')]
+    #[BodyParameter('description', 'Descripción del problema.', required: false, example: 'Maximizar el puntaje al saltar entre posiciones de un arreglo.')]
+    #[BodyParameter('difficulty', 'Dificultad: easy, medium o hard.', required: false, example: 'medium')]
     #[ScrambleResponse(
         status: 201,
         description: 'Problema creado y vinculado.',
         examples: [new Example([
             'message' => 'Problema creado y vinculado correctamente.',
             'data' => [
-                'id' => 20,
-                'problem_name' => 'Valid Parentheses',
-                'slug' => 'valid-parentheses',
-                'url' => 'https://leetcode.com/problems/valid-parentheses/',
+                'id' => 276,
+                'problem_name' => 'Jump Game VI',
+                'slug' => 'jump-game-vi',
+                'url' => 'https://leetcode.com/problems/jump-game-vi/',
                 'platform' => 'leetcode',
-                'description' => 'Comprueba si una cadena de paréntesis está bien formada.',
-                'difficulty' => 'easy',
+                'description' => 'Maximizar el puntaje al saltar entre posiciones de un arreglo.',
+                'difficulty' => 'medium',
                 'patterns' => [[
-                    'id' => 1,
-                    'pattern_name' => 'HashMap / HashSet',
-                    'slug' => 'hashmap-hashset',
+                    'id' => 6,
+                    'pattern_name' => 'Dynamic Programming',
+                    'slug' => 'dynamic-programming',
                     'tier' => 1,
+                    'description' => 'Resolver un problema guardando la respuesta de cada paso...',
+                    'sort_order' => 5,
+                    'created_at' => '2026-09-01T10:00:00.000000Z',
+                    'updated_at' => '2026-09-01T10:00:00.000000Z',
+                ], [
+                    'id' => 3,
+                    'pattern_name' => 'Sliding Window',
+                    'slug' => 'sliding-window',
+                    'tier' => 1,
+                    'description' => 'Revisar un tramo continuo de una lista o texto...',
+                    'sort_order' => 2,
+                    'created_at' => '2026-09-01T10:00:00.000000Z',
+                    'updated_at' => '2026-09-01T10:00:00.000000Z',
                 ]],
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-05T00:00:00.000000Z',
@@ -183,7 +213,7 @@ class AdminProblemController extends Controller
                 'platform' => 'leetcode',
                 'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'easy',
-                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1]],
+                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
@@ -232,7 +262,7 @@ class AdminProblemController extends Controller
                 'platform' => 'leetcode',
                 'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'medium',
-                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1]],
+                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-29T00:00:00.000000Z',
             ],

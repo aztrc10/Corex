@@ -18,7 +18,7 @@ final class MiddlewareProblemResponses implements OperationTransformer
         $middleware = $routeInfo->route->gatherMiddleware();
 
         if ($this->hasMiddleware($middleware, 'role:')) {
-            $this->addMissingResponse($operation, 403, 'La cuenta no puede acceder a este recurso.');
+            $this->addMissingResponse($operation, 403, 'La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.');
         }
 
         if ($this->hasMiddleware($middleware, 'throttle:')) {

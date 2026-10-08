@@ -141,9 +141,12 @@ it('falls back to the least recently attempted problem once all were attempted',
         'created_at' => now()->subDay(),
     ]);
 
-    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+    $response = $this->actingAs($this->user)->getJson('/api/user/review-queue')
         ->assertOk()
         ->assertJsonPath('data.items.0.suggested_problem.id', $stale->id);
+
+    expect($response->json('data.items.0.suggested_problem.last_attempted_at'))
+        ->toMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/');
 });
 
 it('does not age a problem for a pattern it was not practiced under', function (): void {

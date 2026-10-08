@@ -139,7 +139,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
-                        "description": "El usuario no es admin o est\u00e1 inactivo.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -208,17 +208,20 @@
                     {
                         "name": "pattern_name",
                         "in": "query",
+                        "description": "Filtra por nombre (coincidencia parcial, insensible a may\u00fasculas).",
                         "schema": {
                             "type": [
                                 "string",
                                 "null"
                             ],
                             "maxLength": 100
-                        }
+                        },
+                        "example": "binary"
                     },
                     {
                         "name": "tier",
                         "in": "query",
+                        "description": "Filtra por tier (1, 2, 3 o 4).",
                         "schema": {
                             "type": [
                                 "integer",
@@ -226,11 +229,13 @@
                             ],
                             "minimum": 1,
                             "maximum": 4
-                        }
+                        },
+                        "example": 1
                     },
                     {
                         "name": "per_page",
                         "in": "query",
+                        "description": "Patrones por p\u00e1gina (1 a 100, 20 por defecto).",
                         "schema": {
                             "type": [
                                 "integer",
@@ -238,7 +243,8 @@
                             ],
                             "minimum": 1,
                             "maximum": 100
-                        }
+                        },
+                        "example": 20
                     },
                     {
                         "name": "page",
@@ -273,15 +279,38 @@
                                                 }
                                             ],
                                             "links": {
-                                                "first": "...",
-                                                "last": "...",
+                                                "first": "http://127.0.0.1:8000/api/admin/patterns?page=1",
+                                                "last": "http://127.0.0.1:8000/api/admin/patterns?page=1",
                                                 "prev": null,
                                                 "next": null
                                             },
                                             "meta": {
                                                 "current_page": 1,
+                                                "from": 1,
                                                 "last_page": 1,
+                                                "links": [
+                                                    {
+                                                        "url": null,
+                                                        "label": "&laquo; Previous",
+                                                        "page": null,
+                                                        "active": false
+                                                    },
+                                                    {
+                                                        "url": "http://127.0.0.1:8000/api/admin/patterns?page=1",
+                                                        "label": "1",
+                                                        "page": 1,
+                                                        "active": true
+                                                    },
+                                                    {
+                                                        "url": null,
+                                                        "label": "Next &raquo;",
+                                                        "page": null,
+                                                        "active": false
+                                                    }
+                                                ],
+                                                "path": "http://127.0.0.1:8000/api/admin/patterns",
                                                 "per_page": 20,
+                                                "to": 1,
                                                 "total": 1
                                             },
                                             "message": "Patrones obtenidos correctamente."
@@ -432,7 +461,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -502,7 +531,7 @@
                                                 "type": "string",
                                                 "description": "Nombre del patr\u00f3n (\u00fanico).",
                                                 "examples": [
-                                                    "Union Find"
+                                                    "Suffix Array"
                                                 ],
                                                 "minLength": 8,
                                                 "maxLength": 100
@@ -511,7 +540,7 @@
                                                 "type": "integer",
                                                 "description": "Tier del patr\u00f3n (1, 2, 3 o 4).",
                                                 "examples": [
-                                                    3
+                                                    4
                                                 ],
                                                 "minimum": 1,
                                                 "maximum": 4
@@ -523,7 +552,7 @@
                                                 ],
                                                 "description": "Descripci\u00f3n del patr\u00f3n.",
                                                 "examples": [
-                                                    "Componentes conectados din\u00e1micos."
+                                                    "Ordenar todos los sufijos de un texto para buscar y comparar subcadenas."
                                                 ]
                                             },
                                             "sort_order": {
@@ -533,7 +562,7 @@
                                                 ],
                                                 "description": "Orden dentro del tier.",
                                                 "examples": [
-                                                    1
+                                                    11
                                                 ],
                                                 "minimum": 0
                                             }
@@ -559,12 +588,12 @@
                                         {
                                             "message": "Patr\u00f3n creado correctamente.",
                                             "data": {
-                                                "id": 20,
-                                                "pattern_name": "Union Find",
-                                                "slug": "union-find",
-                                                "tier": 3,
-                                                "description": "Componentes conectados din\u00e1micos.",
-                                                "sort_order": 1,
+                                                "id": 52,
+                                                "pattern_name": "Suffix Array",
+                                                "slug": "suffix-array",
+                                                "tier": 4,
+                                                "description": "Ordenar todos los sufijos de un texto para buscar y comparar subcadenas.",
+                                                "sort_order": 11,
                                                 "created_at": "2026-09-05T00:00:00.000000Z",
                                                 "updated_at": "2026-09-05T00:00:00.000000Z"
                                             }
@@ -632,7 +661,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -716,7 +745,11 @@
                                                 "pattern_name": "Binary Search",
                                                 "slug": "binary-search",
                                                 "tier": 1,
-                                                "problems_per_pattern": 2
+                                                "description": "B\u00fasqueda en datos ordenados partiendo el espacio a la mitad.",
+                                                "sort_order": 4,
+                                                "problems_per_pattern": 2,
+                                                "created_at": "2026-09-01T10:00:00.000000Z",
+                                                "updated_at": "2026-09-01T10:00:00.000000Z"
                                             }
                                         }
                                     ],
@@ -759,7 +792,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -893,7 +926,11 @@
                                                 "id": 5,
                                                 "pattern_name": "Binary Search II",
                                                 "slug": "binary-search-ii",
-                                                "tier": 1
+                                                "tier": 1,
+                                                "description": "B\u00fasqueda en datos ordenados partiendo el espacio a la mitad.",
+                                                "sort_order": 4,
+                                                "created_at": "2026-09-01T10:00:00.000000Z",
+                                                "updated_at": "2026-09-05T00:00:00.000000Z"
                                             }
                                         }
                                     ],
@@ -977,7 +1014,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1109,7 +1146,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1189,10 +1226,14 @@
                                         {
                                             "data": [
                                                 {
-                                                    "id": 1,
-                                                    "pattern_name": "HashMap / HashSet",
-                                                    "slug": "hashmap-hashset",
-                                                    "tier": 1
+                                                    "id": 8,
+                                                    "pattern_name": "Sorting",
+                                                    "slug": "sorting",
+                                                    "tier": 1,
+                                                    "description": "Ordenar los datos primero, porque con el orden correcto la soluci\u00f3n se vuelve un simple recorrido...",
+                                                    "sort_order": 7,
+                                                    "created_at": "2026-09-01T10:00:00.000000Z",
+                                                    "updated_at": "2026-09-01T10:00:00.000000Z"
                                                 }
                                             ],
                                             "message": "Prerequisitos obtenidos correctamente."
@@ -1240,7 +1281,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1349,7 +1390,11 @@
                                                 "id": 1,
                                                 "pattern_name": "HashMap / HashSet",
                                                 "slug": "hashmap-hashset",
-                                                "tier": 1
+                                                "tier": 1,
+                                                "description": "Guardar datos para encontrarlos al instante...",
+                                                "sort_order": 0,
+                                                "created_at": "2026-09-01T10:00:00.000000Z",
+                                                "updated_at": "2026-09-01T10:00:00.000000Z"
                                             }
                                         }
                                     ],
@@ -1433,7 +1478,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1554,7 +1599,11 @@
                                                 "id": 3,
                                                 "pattern_name": "Sliding Window",
                                                 "slug": "sliding-window",
-                                                "tier": 1
+                                                "tier": 1,
+                                                "description": "Mantener una ventana que se desliza sobre la lista.",
+                                                "sort_order": 2,
+                                                "created_at": "2026-09-01T10:00:00.000000Z",
+                                                "updated_at": "2026-09-01T10:00:00.000000Z"
                                             }
                                         }
                                     ],
@@ -1638,7 +1687,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1762,7 +1811,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1814,7 +1863,7 @@
         "/admin/problem-candidates": {
             "get": {
                 "operationId": "adminProblemCandidate.index",
-                "description": "Problemas fuera del cat\u00e1logo que reportaron al menos N usuarios distintos (con correo verificado y cuenta activa; N se configura con `COREX_CANDIDATE_MIN_REPORTERS`, 3 por defecto), del m\u00e1s reportado al menos. Cada uno trae su link can\u00f3nico, un nombre sugerido (el t\u00edtulo que m\u00e1s usaron) y los votos por patr\u00f3n: cu\u00e1ntos usuarios lo practicaron bajo cada uno.",
+                "description": "Problemas externos reportados por al menos N usuarios distintos, verificados y activos (`COREX_CANDIDATE_MIN_REPORTERS`, 3 por defecto), del m\u00e1s reportado al menos, con nombre sugerido y votos por patr\u00f3n.",
                 "summary": "Listar candidatos",
                 "tags": [
                     "Admin \u00b7 Problem candidates"
@@ -1846,23 +1895,23 @@
                                                     "external_id": "1850A",
                                                     "url": "https://codeforces.com/problemset/problem/1850/A",
                                                     "suggested_name": "To My Critics",
-                                                    "reporters": 5,
+                                                    "reporters": 4,
                                                     "votes": [
                                                         {
                                                             "pattern": {
-                                                                "id": 12,
+                                                                "id": 15,
                                                                 "pattern_name": "Greedy",
                                                                 "slug": "greedy",
                                                                 "tier": 2
                                                             },
-                                                            "votes": 4
+                                                            "votes": 3
                                                         },
                                                         {
                                                             "pattern": {
-                                                                "id": 11,
-                                                                "pattern_name": "Prefix Sum",
-                                                                "slug": "prefix-sum",
-                                                                "tier": 2
+                                                                "id": 2,
+                                                                "pattern_name": "Two Pointers",
+                                                                "slug": "two-pointers",
+                                                                "tier": 1
                                                             },
                                                             "votes": 1
                                                         }
@@ -1872,15 +1921,38 @@
                                                 }
                                             ],
                                             "links": {
-                                                "first": "...",
-                                                "last": "...",
+                                                "first": "http://127.0.0.1:8000/api/admin/problem-candidates?page=1",
+                                                "last": "http://127.0.0.1:8000/api/admin/problem-candidates?page=1",
                                                 "prev": null,
                                                 "next": null
                                             },
                                             "meta": {
                                                 "current_page": 1,
+                                                "from": 1,
                                                 "last_page": 1,
+                                                "links": [
+                                                    {
+                                                        "url": null,
+                                                        "label": "&laquo; Previous",
+                                                        "page": null,
+                                                        "active": false
+                                                    },
+                                                    {
+                                                        "url": "http://127.0.0.1:8000/api/admin/problem-candidates?page=1",
+                                                        "label": "1",
+                                                        "page": 1,
+                                                        "active": true
+                                                    },
+                                                    {
+                                                        "url": null,
+                                                        "label": "Next &raquo;",
+                                                        "page": null,
+                                                        "active": false
+                                                    }
+                                                ],
+                                                "path": "http://127.0.0.1:8000/api/admin/problem-candidates",
                                                 "per_page": 20,
+                                                "to": 1,
                                                 "total": 1
                                             },
                                             "message": "Candidatos obtenidos correctamente."
@@ -2028,7 +2100,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2080,7 +2152,7 @@
         "/admin/problem-candidates/{candidate}/approve": {
             "post": {
                 "operationId": "adminProblemCandidate.approve",
-                "description": "Agrega el candidato al cat\u00e1logo con el t\u00edtulo, la dificultad y los patrones que elija el admin; la plataforma, el id y el link salen del candidato. Todos los reportes que los usuarios hicieron sobre \u00e9l pasan a este problema.",
+                "description": "Agrega el candidato al cat\u00e1logo con el t\u00edtulo, la dificultad y los patrones que elija el admin; plataforma, id y link salen del candidato. Sus reportes pasan al nuevo problema.",
                 "summary": "Aprobar candidato",
                 "tags": [
                     "Admin \u00b7 Problem candidates"
@@ -2144,7 +2216,7 @@
                                                 "description": "IDs de los patrones a vincular (al menos uno).",
                                                 "examples": [
                                                     [
-                                                        12
+                                                        15
                                                     ]
                                                 ],
                                                 "items": {
@@ -2184,10 +2256,14 @@
                                                 "difficulty": "easy",
                                                 "patterns": [
                                                     {
-                                                        "id": 12,
+                                                        "id": 15,
                                                         "pattern_name": "Greedy",
                                                         "slug": "greedy",
-                                                        "tier": 2
+                                                        "tier": 2,
+                                                        "description": "En cada paso, tomar la opci\u00f3n que parece mejor en ese momento...",
+                                                        "sort_order": 4,
+                                                        "created_at": "2026-09-01T10:00:00.000000Z",
+                                                        "updated_at": "2026-09-01T10:00:00.000000Z"
                                                     }
                                                 ],
                                                 "created_at": "2026-09-28T10:00:00.000000Z",
@@ -2291,7 +2367,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2343,7 +2419,7 @@
         "/admin/problem-candidates/{candidate}/reject": {
             "post": {
                 "operationId": "adminProblemCandidate.reject",
-                "description": "Saca al candidato de la bandeja para siempre. Los reportes de los usuarios se conservan como su historial.",
+                "description": "Saca al candidato de la bandeja; sus reportes se conservan como historial. Si un admin crea despu\u00e9s ese problema, el candidato queda aprobado y los reportes pasan a \u00e9l.",
                 "summary": "Rechazar candidato",
                 "tags": [
                     "Admin \u00b7 Problem candidates"
@@ -2425,7 +2501,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2486,17 +2562,20 @@
                     {
                         "name": "problem_name",
                         "in": "query",
+                        "description": "Filtra por t\u00edtulo (parcial, insensible a may\u00fasculas).",
                         "schema": {
                             "type": [
                                 "string",
                                 "null"
                             ],
                             "maxLength": 150
-                        }
+                        },
+                        "example": "two"
                     },
                     {
                         "name": "difficulty",
                         "in": "query",
+                        "description": "Filtra por dificultad: easy, medium o hard.",
                         "schema": {
                             "type": [
                                 "string",
@@ -2508,18 +2587,21 @@
                                 "hard",
                                 null
                             ]
-                        }
+                        },
+                        "example": "easy"
                     },
                     {
                         "name": "pattern",
                         "in": "query",
+                        "description": "Filtra por patr\u00f3n vinculado (ID o slug).",
                         "schema": {
                             "type": [
                                 "string",
                                 "null"
                             ],
                             "maxLength": 120
-                        }
+                        },
+                        "example": "hashmap-hashset"
                     },
                     {
                         "name": "page",
@@ -2554,7 +2636,11 @@
                                                             "id": 1,
                                                             "pattern_name": "HashMap / HashSet",
                                                             "slug": "hashmap-hashset",
-                                                            "tier": 1
+                                                            "tier": 1,
+                                                            "description": "Guardar datos para encontrarlos al instante...",
+                                                            "sort_order": 0,
+                                                            "created_at": "2026-09-01T10:00:00.000000Z",
+                                                            "updated_at": "2026-09-01T10:00:00.000000Z"
                                                         }
                                                     ],
                                                     "created_at": "2026-09-05T00:00:00.000000Z",
@@ -2562,15 +2648,38 @@
                                                 }
                                             ],
                                             "links": {
-                                                "first": "...",
-                                                "last": "...",
+                                                "first": "http://127.0.0.1:8000/api/admin/problems?page=1",
+                                                "last": "http://127.0.0.1:8000/api/admin/problems?page=1",
                                                 "prev": null,
                                                 "next": null
                                             },
                                             "meta": {
                                                 "current_page": 1,
+                                                "from": 1,
                                                 "last_page": 1,
+                                                "links": [
+                                                    {
+                                                        "url": null,
+                                                        "label": "&laquo; Previous",
+                                                        "page": null,
+                                                        "active": false
+                                                    },
+                                                    {
+                                                        "url": "http://127.0.0.1:8000/api/admin/problems?page=1",
+                                                        "label": "1",
+                                                        "page": 1,
+                                                        "active": true
+                                                    },
+                                                    {
+                                                        "url": null,
+                                                        "label": "Next &raquo;",
+                                                        "page": null,
+                                                        "active": false
+                                                    }
+                                                ],
+                                                "path": "http://127.0.0.1:8000/api/admin/problems",
                                                 "per_page": 20,
+                                                "to": 1,
                                                 "total": 1
                                             },
                                             "message": "Problemas obtenidos correctamente."
@@ -2731,7 +2840,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
-                        "description": "El usuario no es admin o est\u00e1 inactivo.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2789,7 +2898,7 @@
             },
             "post": {
                 "operationId": "adminProblem.store",
-                "description": "Crea un problema y lo vincula a uno o varios patrones; el slug se deriva del t\u00edtulo. Un link de LeetCode, Codeforces, AtCoder o CSES fija la plataforma y el id del problema (y se guarda en su forma can\u00f3nica); cualquier otro sitio queda como `other`. Si usuarios ya reportaron ese problema desde fuera del cat\u00e1logo, sus reportes pasan a este problema y deja de ser candidato.",
+                "description": "Crea un problema vinculado a patrones; el slug sale del t\u00edtulo. Un link de LeetCode, Codeforces, AtCoder o CSES fija plataforma e id (se guarda en forma can\u00f3nica); otro sitio queda como `other`. Los reportes externos previos pasan a este problema.",
                 "summary": "Crear problema",
                 "tags": [
                     "Admin \u00b7 Problems"
@@ -2809,7 +2918,7 @@
                                                 "type": "string",
                                                 "description": "T\u00edtulo del problema (\u00fanico).",
                                                 "examples": [
-                                                    "Valid Parentheses"
+                                                    "Jump Game VI"
                                                 ],
                                                 "maxLength": 150
                                             },
@@ -2818,8 +2927,8 @@
                                                 "description": "IDs de los patrones a los que se vincula el problema.",
                                                 "examples": [
                                                     [
-                                                        1,
-                                                        4
+                                                        6,
+                                                        3
                                                     ]
                                                 ],
                                                 "items": {
@@ -2834,7 +2943,7 @@
                                                 "format": "uri",
                                                 "description": "Enlace al problema. Un problema de una plataforma reconocida solo puede estar una vez en el cat\u00e1logo.",
                                                 "examples": [
-                                                    "https://leetcode.com/problems/valid-parentheses/"
+                                                    "https://leetcode.com/problems/jump-game-vi/"
                                                 ],
                                                 "maxLength": 255
                                             },
@@ -2845,7 +2954,7 @@
                                                 ],
                                                 "description": "Descripci\u00f3n del problema.",
                                                 "examples": [
-                                                    "Comprueba si una cadena de par\u00e9ntesis est\u00e1 bien formada."
+                                                    "Maximizar el puntaje al saltar entre posiciones de un arreglo."
                                                 ]
                                             },
                                             "difficulty": {
@@ -2861,7 +2970,7 @@
                                                     null
                                                 ],
                                                 "examples": [
-                                                    "easy"
+                                                    "medium"
                                                 ]
                                             }
                                         },
@@ -2886,19 +2995,33 @@
                                         {
                                             "message": "Problema creado y vinculado correctamente.",
                                             "data": {
-                                                "id": 20,
-                                                "problem_name": "Valid Parentheses",
-                                                "slug": "valid-parentheses",
-                                                "url": "https://leetcode.com/problems/valid-parentheses/",
+                                                "id": 276,
+                                                "problem_name": "Jump Game VI",
+                                                "slug": "jump-game-vi",
+                                                "url": "https://leetcode.com/problems/jump-game-vi/",
                                                 "platform": "leetcode",
-                                                "description": "Comprueba si una cadena de par\u00e9ntesis est\u00e1 bien formada.",
-                                                "difficulty": "easy",
+                                                "description": "Maximizar el puntaje al saltar entre posiciones de un arreglo.",
+                                                "difficulty": "medium",
                                                 "patterns": [
                                                     {
-                                                        "id": 1,
-                                                        "pattern_name": "HashMap / HashSet",
-                                                        "slug": "hashmap-hashset",
-                                                        "tier": 1
+                                                        "id": 6,
+                                                        "pattern_name": "Dynamic Programming",
+                                                        "slug": "dynamic-programming",
+                                                        "tier": 1,
+                                                        "description": "Resolver un problema guardando la respuesta de cada paso...",
+                                                        "sort_order": 5,
+                                                        "created_at": "2026-09-01T10:00:00.000000Z",
+                                                        "updated_at": "2026-09-01T10:00:00.000000Z"
+                                                    },
+                                                    {
+                                                        "id": 3,
+                                                        "pattern_name": "Sliding Window",
+                                                        "slug": "sliding-window",
+                                                        "tier": 1,
+                                                        "description": "Revisar un tramo continuo de una lista o texto...",
+                                                        "sort_order": 2,
+                                                        "created_at": "2026-09-01T10:00:00.000000Z",
+                                                        "updated_at": "2026-09-01T10:00:00.000000Z"
                                                     }
                                                 ],
                                                 "created_at": "2026-09-05T00:00:00.000000Z",
@@ -2981,7 +3104,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3073,7 +3196,11 @@
                                                         "id": 1,
                                                         "pattern_name": "HashMap / HashSet",
                                                         "slug": "hashmap-hashset",
-                                                        "tier": 1
+                                                        "tier": 1,
+                                                        "description": "Guardar datos para encontrarlos al instante...",
+                                                        "sort_order": 0,
+                                                        "created_at": "2026-09-01T10:00:00.000000Z",
+                                                        "updated_at": "2026-09-01T10:00:00.000000Z"
                                                     }
                                                 ],
                                                 "created_at": "2026-09-05T00:00:00.000000Z",
@@ -3130,7 +3257,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3278,7 +3405,11 @@
                                                         "id": 1,
                                                         "pattern_name": "HashMap / HashSet",
                                                         "slug": "hashmap-hashset",
-                                                        "tier": 1
+                                                        "tier": 1,
+                                                        "description": "Guardar datos para encontrarlos al instante...",
+                                                        "sort_order": 0,
+                                                        "created_at": "2026-09-01T10:00:00.000000Z",
+                                                        "updated_at": "2026-09-01T10:00:00.000000Z"
                                                     }
                                                 ],
                                                 "created_at": "2026-09-05T00:00:00.000000Z",
@@ -3376,7 +3507,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3508,7 +3639,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3560,7 +3691,7 @@
         "/auth/register": {
             "post": {
                 "operationId": "auth.register",
-                "description": "Crea un usuario con rol `user` y le env\u00eda un correo para confirmar su direcci\u00f3n. No inicia sesi\u00f3n: el token se obtiene con el login tras confirmar el correo. Responde siempre igual, exista o no ya una cuenta con ese correo (al due\u00f1o de una cuenta existente le llega un aviso), para no revelar qu\u00e9 correos est\u00e1n registrados. L\u00edmites actuales: 3 registros por minuto y 20 por hora por IP.",
+                "description": "Crea un usuario `user` y env\u00eda un correo de confirmaci\u00f3n; no inicia sesi\u00f3n. Responde siempre igual exista o no el correo. L\u00edmite: 3 por minuto y 20 por hora por IP.",
                 "summary": "Registrar cuenta",
                 "tags": [
                     "Auth"
@@ -3580,7 +3711,7 @@
                                                 "type": "string",
                                                 "description": "Nombre del usuario.",
                                                 "examples": [
-                                                    "Jane Doe"
+                                                    "Sinverificar1 Demo"
                                                 ],
                                                 "maxLength": 100
                                             },
@@ -3588,7 +3719,7 @@
                                                 "type": "string",
                                                 "description": "Nombre de usuario \u00fanico.",
                                                 "examples": [
-                                                    "janedoe"
+                                                    "sinverificar1"
                                                 ],
                                                 "maxLength": 50
                                             },
@@ -3597,7 +3728,7 @@
                                                 "format": "email",
                                                 "description": "Correo del usuario.",
                                                 "examples": [
-                                                    "buyer@example.com"
+                                                    "sinverificar1@corex.test"
                                                 ],
                                                 "maxLength": 150
                                             },
@@ -3605,14 +3736,14 @@
                                                 "type": "string",
                                                 "description": "Contrase\u00f1a (8 a 255 caracteres).",
                                                 "examples": [
-                                                    "password123"
+                                                    "password"
                                                 ]
                                             },
                                             "password_confirmation": {
                                                 "type": "string",
                                                 "description": "Confirmaci\u00f3n de la contrase\u00f1a.",
                                                 "examples": [
-                                                    "password123"
+                                                    "password"
                                                 ]
                                             }
                                         },
@@ -3757,7 +3888,7 @@
         "/auth/login": {
             "post": {
                 "operationId": "auth.login",
-                "description": "Autentica a un usuario por correo y contrase\u00f1a. L\u00edmites actuales: 5 intentos por minuto por cuenta (sin importar la IP) y 20 por minuto por IP. Si el mismo dispositivo vuelve a iniciar sesi\u00f3n, el token previo de ese device_name se revoca y se reemplaza por uno nuevo. La expiraci\u00f3n normal del token es corta y solo se extiende si remember=true.",
+                "description": "Autentica por correo y contrase\u00f1a. Un nuevo login del mismo `device_name` revoca su token anterior. Token de 8 horas por defecto (7 d\u00edas con `remember=true`). L\u00edmites: 5 por minuto por cuenta y 20 por minuto por IP.",
                 "summary": "Iniciar sesi\u00f3n",
                 "tags": [
                     "Auth"
@@ -3778,14 +3909,14 @@
                                                 "format": "email",
                                                 "description": "Correo del usuario.",
                                                 "examples": [
-                                                    "buyer@example.com"
+                                                    "user@corex.test"
                                                 ]
                                             },
                                             "password": {
                                                 "type": "string",
                                                 "description": "Contrase\u00f1a del usuario.",
                                                 "examples": [
-                                                    "password123"
+                                                    "password"
                                                 ]
                                             },
                                             "device_name": {
@@ -3793,7 +3924,7 @@
                                                     "string",
                                                     "null"
                                                 ],
-                                                "description": "Nombre del dispositivo o cliente que usar\u00e1 el token.",
+                                                "description": "Nombre del dispositivo o cliente que usar\u00e1 el token. Si no se env\u00eda, se usa el User-Agent de la petici\u00f3n (o `api-client` si no trae uno).",
                                                 "examples": [
                                                     "postman"
                                                 ],
@@ -3828,17 +3959,21 @@
                                         {
                                             "message": "Inicio de sesi\u00f3n exitoso.",
                                             "data": {
-                                                "id": 1,
-                                                "name": "Jane Doe",
-                                                "username": "janedoe",
-                                                "email": "buyer@example.com",
+                                                "id": 2,
+                                                "name": "User Demo",
+                                                "username": "userdemo",
+                                                "email": "user@corex.test",
                                                 "role": "user",
+                                                "status": "active",
+                                                "has_completed_onboarding": false,
+                                                "email_verified_at": "2026-09-02T00:05:00.000000Z",
                                                 "last_login_at": "2026-09-02T08:00:00.000000Z",
-                                                "created_at": "2026-09-02T00:00:00.000000Z"
+                                                "created_at": "2026-09-02T00:00:00.000000Z",
+                                                "updated_at": "2026-09-02T08:00:00.000000Z"
                                             },
                                             "meta": {
                                                 "token": "2|token_generado",
-                                                "expires_at": "2026-09-02T16:00:00Z",
+                                                "expires_at": "2026-09-02T16:00:00.000000Z",
                                                 "expires_in_minutes": 480
                                             }
                                         }
@@ -4002,7 +4137,7 @@
         "/auth/email/verify/{id}/{hash}": {
             "get": {
                 "operationId": "verification.verify",
-                "description": "Confirma el correo de una cuenta con el enlace firmado que se envi\u00f3 por correo. El SPA recibe `id`, `hash`, `expires` y `signature` en su URL y llama a este endpoint con ellos. La firma prueba que el enlace lo emiti\u00f3 la API; no es autenticaci\u00f3n y no requiere token. El enlace vence seg\u00fan `auth.verification.expire` (60 minutos por defecto). Es idempotente: confirmar una cuenta ya confirmada responde igual y no cambia la fecha de confirmaci\u00f3n. L\u00edmite: 120 por minuto por IP.",
+                "description": "Confirma el correo con el enlace firmado que lleg\u00f3 por correo; no requiere token. El enlace vence a los 60 minutos (`auth.verification.expire`) y confirmar de nuevo no cambia nada.",
                 "summary": "Confirmar correo",
                 "tags": [
                     "Auth"
@@ -4154,7 +4289,7 @@
         "/auth/email/verification-notification": {
             "post": {
                 "operationId": "emailVerification.resend",
-                "description": "Acepta la solicitud y la deja en cola; el env\u00edo ocurre despu\u00e9s, en el worker. Responde siempre igual, exista o no la cuenta, y solo env\u00eda si la cuenta existe y a\u00fan no est\u00e1 confirmada. L\u00edmites, compartidos con \"Olvid\u00e9 mi contrase\u00f1a\": 3 por minuto por IP y 5 por hora por correo.",
+                "description": "Deja la solicitud en cola; solo env\u00eda si la cuenta existe y no est\u00e1 confirmada. Responde siempre igual. L\u00edmite: 3 por minuto por IP y 5 por hora por correo (compartido con \"Olvid\u00e9 mi contrase\u00f1a\").",
                 "summary": "Reenviar correo de confirmaci\u00f3n",
                 "tags": [
                     "Auth"
@@ -4175,7 +4310,7 @@
                                                 "format": "email",
                                                 "description": "Correo de la cuenta (m\u00e1ximo 150 caracteres).",
                                                 "examples": [
-                                                    "buyer@example.com"
+                                                    "sinverificar1@corex.test"
                                                 ],
                                                 "maxLength": 150
                                             }
@@ -4317,7 +4452,7 @@
         "/auth/forgot-password": {
             "post": {
                 "operationId": "passwordReset.forgot",
-                "description": "Acepta la solicitud y la deja en cola; el worker busca la cuenta y env\u00eda el enlace despu\u00e9s. Responde siempre igual, exista o no la cuenta y aunque el env\u00edo quede limitado, para no revelar qu\u00e9 correos est\u00e1n registrados. El enlace vence seg\u00fan `auth.passwords.users.expire` (60 minutos por defecto) y pedir uno nuevo invalida el anterior. L\u00edmites, compartidos con \"Reenviar correo de confirmaci\u00f3n\": 3 por minuto por IP y 5 por hora por correo.",
+                "description": "Deja la solicitud en cola; el worker env\u00eda el enlace si la cuenta existe. Responde siempre igual. El enlace vence a los 60 minutos y uno nuevo invalida el anterior. L\u00edmite: 3 por minuto por IP y 5 por hora por correo (compartido con el reenv\u00edo de confirmaci\u00f3n).",
                 "summary": "Olvid\u00e9 mi contrase\u00f1a",
                 "tags": [
                     "Auth"
@@ -4338,7 +4473,7 @@
                                                 "format": "email",
                                                 "description": "Correo de la cuenta (m\u00e1ximo 150 caracteres).",
                                                 "examples": [
-                                                    "buyer@example.com"
+                                                    "user@corex.test"
                                                 ],
                                                 "maxLength": 150
                                             }
@@ -4480,7 +4615,7 @@
         "/auth/reset-password": {
             "post": {
                 "operationId": "passwordReset.reset",
-                "description": "Cambia la contrase\u00f1a con el token del enlace enviado por correo. El token se consume en la misma transacci\u00f3n que el cambio: sirve una sola vez, y un enlace sustituido por otro m\u00e1s nuevo deja de servir. Cierra todas las sesiones abiertas de la cuenta y no inicia sesi\u00f3n. Como el enlace prueba que el correo es suyo, lo marca como confirmado si a\u00fan no lo estaba, sin cambiar una fecha de confirmaci\u00f3n existente. L\u00edmites propios, separados de los env\u00edos: 3 por minuto por IP y 5 por hora por correo.",
+                "description": "Cambia la contrase\u00f1a con el token del correo; sirve una sola vez. Cierra todas las sesiones, no inicia sesi\u00f3n y confirma el correo si no lo estaba. L\u00edmite propio: 3 por minuto por IP y 5 por hora por correo.",
                 "summary": "Restablecer contrase\u00f1a",
                 "tags": [
                     "Auth"
@@ -4509,7 +4644,7 @@
                                                 "format": "email",
                                                 "description": "Correo de la cuenta (m\u00e1ximo 150 caracteres).",
                                                 "examples": [
-                                                    "buyer@example.com"
+                                                    "user@corex.test"
                                                 ],
                                                 "maxLength": 150
                                             },
@@ -4784,14 +4919,35 @@
                                     "type": "object",
                                     "examples": [
                                         {
+                                            "message": "Usuario obtenido correctamente.",
+                                            "data": {
+                                                "id": 2,
+                                                "name": "User Demo",
+                                                "username": "userdemo",
+                                                "email": "user@corex.test",
+                                                "role": "user",
+                                                "status": "active",
+                                                "has_completed_onboarding": false,
+                                                "email_verified_at": "2026-09-02T00:05:00.000000Z",
+                                                "last_login_at": "2026-09-02T08:00:00.000000Z",
+                                                "created_at": "2026-09-02T00:00:00.000000Z",
+                                                "updated_at": "2026-09-02T08:00:00.000000Z"
+                                            }
+                                        },
+                                        {
+                                            "message": "Usuario obtenido correctamente.",
                                             "data": {
                                                 "id": 1,
-                                                "name": "Jane Doe",
-                                                "username": "janedoe",
-                                                "email": "buyer@example.com",
-                                                "role": "user",
+                                                "name": "Admin Demo",
+                                                "username": "admindemo",
+                                                "email": "admin@corex.test",
+                                                "role": "admin",
+                                                "status": "active",
+                                                "has_completed_onboarding": false,
+                                                "email_verified_at": "2026-09-02T00:05:00.000000Z",
                                                 "last_login_at": "2026-09-02T08:00:00.000000Z",
-                                                "created_at": "2026-09-02T00:00:00.000000Z"
+                                                "created_at": "2026-09-02T00:00:00.000000Z",
+                                                "updated_at": "2026-09-02T08:00:00.000000Z"
                                             }
                                         }
                                     ],
@@ -4831,7 +4987,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta est\u00e1 desactivada.",
+                        "description": "Cuenta desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -4841,6 +4997,12 @@
                                             "title": "Cuenta desactivada",
                                             "status": 403,
                                             "detail": "Tu cuenta est\u00e1 desactivada. Contacta a un administrador."
+                                        },
+                                        {
+                                            "type": "https://corex.app/problems/email-not-verified",
+                                            "title": "Correo sin confirmar",
+                                            "status": 403,
+                                            "detail": "Confirma tu correo antes de continuar. Revisa tu bandeja de entrada."
                                         }
                                     ],
                                     "$ref": "#/components/schemas/Problem"
@@ -4891,7 +5053,7 @@
         "/auth/password": {
             "put": {
                 "operationId": "password.update",
-                "description": "Cambia la contrase\u00f1a del usuario autenticado. Pide la contrase\u00f1a actual, mantiene la sesi\u00f3n desde la que se hace el cambio, cierra todas las dem\u00e1s e invalida los enlaces de recuperaci\u00f3n pendientes. El aviso por correo queda en cola junto con el cambio y se env\u00eda despu\u00e9s; un fallo de env\u00edo no afecta a la respuesta. L\u00edmite: 5 por minuto por usuario.",
+                "description": "Cambia la contrase\u00f1a del usuario (pide la actual). Conserva la sesi\u00f3n actual, cierra las dem\u00e1s e invalida los enlaces de recuperaci\u00f3n. L\u00edmite: 5 por minuto por usuario.",
                 "summary": "Cambiar contrase\u00f1a",
                 "tags": [
                     "Auth"
@@ -4911,7 +5073,7 @@
                                                 "type": "string",
                                                 "description": "Contrase\u00f1a actual.",
                                                 "examples": [
-                                                    "password123"
+                                                    "password"
                                                 ]
                                             },
                                             "password": {
@@ -5109,7 +5271,7 @@
         "/user/onboarding/complete": {
             "post": {
                 "operationId": "userOnboarding.complete",
-                "description": "Marca el tutorial de bienvenida como completado para el usuario autenticado, de modo que no vuelva a mostrarse. Terminar el recorrido y saltarlo llevan al mismo estado, as\u00ed que ambos usan este endpoint. Es idempotente: repetirlo no cambia nada ni falla.",
+                "description": "Marca el tutorial como visto (terminarlo o saltarlo da el mismo estado). Es idempotente.",
                 "summary": "Marcar el tutorial como visto",
                 "tags": [
                     "Onboarding"
@@ -5125,14 +5287,14 @@
                                         {
                                             "message": "Tutorial marcado como visto.",
                                             "data": {
-                                                "id": 1,
-                                                "name": "Azael",
-                                                "username": "azael",
-                                                "email": "azael@corex.app",
+                                                "id": 2,
+                                                "name": "User Demo",
+                                                "username": "userdemo",
+                                                "email": "user@corex.test",
                                                 "role": "user",
                                                 "status": "active",
                                                 "has_completed_onboarding": true,
-                                                "email_verified_at": null,
+                                                "email_verified_at": "2026-09-24T03:05:00.000000Z",
                                                 "last_login_at": "2026-09-24T03:10:00.000000Z",
                                                 "created_at": "2026-09-24T03:00:00.000000Z",
                                                 "updated_at": "2026-09-24T03:10:00.000000Z"
@@ -5160,7 +5322,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -5212,7 +5374,7 @@
         "/user/overview": {
             "get": {
                 "operationId": "userOverview.userOverview",
-                "description": "M\u00e9tricas del usuario autenticado, repasos pendientes, actividad de los \u00faltimos 14 d\u00edas, cola de repasos con su retenci\u00f3n actual, su \u00faltimo report y la curva de retenci\u00f3n de su \u00faltimo patr\u00f3n practicado.",
+                "description": "M\u00e9tricas del usuario: desglose por fuerza y resultado, repasos, actividad de 14 d\u00edas, \u00faltimo report y curva de su \u00faltimo patr\u00f3n. `reviews.due_this_week` incluye vencidos (el de `/user/patterns` no). `review_queue` lista todos los patrones con fecha; lo que toca ahora est\u00e1 en `/user/review-queue`.",
                 "summary": "Resumen del usuario",
                 "tags": [
                     "Overview"
@@ -5260,8 +5422,8 @@
                                                 "review_queue": [
                                                     {
                                                         "pattern": {
-                                                            "id": 9,
-                                                            "pattern_name": "Union Find",
+                                                            "id": 25,
+                                                            "pattern_name": "Union-Find",
                                                             "slug": "union-find",
                                                             "tier": 3
                                                         },
@@ -5271,18 +5433,18 @@
                                                 ],
                                                 "last_practiced": {
                                                     "pattern": {
-                                                        "id": 4,
+                                                        "id": 3,
                                                         "pattern_name": "Sliding Window",
                                                         "slug": "sliding-window",
-                                                        "tier": 2,
+                                                        "tier": 1,
                                                         "description": "Ventana que se desliza sobre un arreglo o cadena.",
-                                                        "sort_order": 4,
+                                                        "sort_order": 2,
                                                         "created_at": "2026-09-01T00:00:00.000000Z",
                                                         "updated_at": "2026-09-01T00:00:00.000000Z"
                                                     },
                                                     "state": {
                                                         "id": 7,
-                                                        "pattern_id": 4,
+                                                        "pattern_id": 3,
                                                         "state": "review",
                                                         "stability": 12.4,
                                                         "difficulty": 5.83,
@@ -5315,18 +5477,18 @@
                                                     "created_at": "2026-09-12T21:04:00.000000Z",
                                                     "problem": {
                                                         "id": 31,
-                                                        "problem_name": "Longest Repeating Character Replacement",
-                                                        "slug": "longest-repeating-character-replacement",
-                                                        "url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
+                                                        "problem_name": "Longest Substring Without Repeating Characters",
+                                                        "slug": "longest-substring-without-repeating-characters",
+                                                        "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
                                                         "difficulty": "medium",
                                                         "platform": "leetcode",
                                                         "source": "catalog"
                                                     },
                                                     "pattern": {
-                                                        "id": 4,
+                                                        "id": 3,
                                                         "pattern_name": "Sliding Window",
                                                         "slug": "sliding-window",
-                                                        "tier": 2
+                                                        "tier": 1
                                                     }
                                                 }
                                             }
@@ -5353,7 +5515,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -5405,7 +5567,7 @@
         "/user/patterns": {
             "get": {
                 "operationId": "userPattern.index",
-                "description": "Patrones con sus problemas recomendados y el estado FSRS del usuario (con su retenci\u00f3n actual y su fuerza). Se puede filtrar por nombre, tier y situaci\u00f3n de repaso, y ordenar por pr\u00f3ximo repaso. `meta.summary` resume todo el cat\u00e1logo del usuario y no depende de los filtros.",
+                "description": "Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume todo el cat\u00e1logo (no depende de los filtros) y su `due_this_week` excluye los vencidos.",
                 "summary": "Listar patrones",
                 "tags": [
                     "Patterns"
@@ -5414,17 +5576,20 @@
                     {
                         "name": "pattern_name",
                         "in": "query",
+                        "description": "Filtra por nombre (coincidencia parcial, insensible a may\u00fasculas).",
                         "schema": {
                             "type": [
                                 "string",
                                 "null"
                             ],
                             "maxLength": 100
-                        }
+                        },
+                        "example": "binary"
                     },
                     {
                         "name": "tier",
                         "in": "query",
+                        "description": "Filtra por tier (1, 2, 3 o 4).",
                         "schema": {
                             "type": [
                                 "integer",
@@ -5432,11 +5597,13 @@
                             ],
                             "minimum": 1,
                             "maximum": 4
-                        }
+                        },
+                        "example": 1
                     },
                     {
                         "name": "review",
                         "in": "query",
+                        "description": "Filtra por repaso: `overdue` (vencidos), `week` (vencen en los pr\u00f3ximos 7 d\u00edas) o `unpracticed` (sin practicar).",
                         "schema": {
                             "type": [
                                 "string",
@@ -5448,11 +5615,13 @@
                                 "unpracticed",
                                 null
                             ]
-                        }
+                        },
+                        "example": "overdue"
                     },
                     {
                         "name": "order",
                         "in": "query",
+                        "description": "Orden: `catalog` (tier y orden del cat\u00e1logo, por defecto) o `next_review` (pr\u00f3ximo repaso primero; los no practicados al final).",
                         "schema": {
                             "type": [
                                 "string",
@@ -5463,11 +5632,13 @@
                                 "next_review",
                                 null
                             ]
-                        }
+                        },
+                        "example": "next_review"
                     },
                     {
                         "name": "per_page",
                         "in": "query",
+                        "description": "Patrones por p\u00e1gina (1 a 100, 20 por defecto).",
                         "schema": {
                             "type": [
                                 "integer",
@@ -5475,7 +5646,8 @@
                             ],
                             "minimum": 1,
                             "maximum": 100
-                        }
+                        },
+                        "example": 20
                     },
                     {
                         "name": "page",
@@ -5503,7 +5675,7 @@
                                                     "slug": "hashmap-hashset",
                                                     "tier": 1,
                                                     "description": "Guardar datos para encontrarlos al instante...",
-                                                    "sort_order": 1,
+                                                    "sort_order": 0,
                                                     "problems_per_pattern": 5,
                                                     "problems": [
                                                         {
@@ -5547,6 +5719,33 @@
                                                 "current_page": 1,
                                                 "from": 1,
                                                 "last_page": 2,
+                                                "links": [
+                                                    {
+                                                        "url": null,
+                                                        "label": "&laquo; Previous",
+                                                        "page": null,
+                                                        "active": false
+                                                    },
+                                                    {
+                                                        "url": "http://127.0.0.1:8000/api/user/patterns?page=1",
+                                                        "label": "1",
+                                                        "page": 1,
+                                                        "active": true
+                                                    },
+                                                    {
+                                                        "url": "http://127.0.0.1:8000/api/user/patterns?page=2",
+                                                        "label": "2",
+                                                        "page": 2,
+                                                        "active": false
+                                                    },
+                                                    {
+                                                        "url": "http://127.0.0.1:8000/api/user/patterns?page=2",
+                                                        "label": "Next &raquo;",
+                                                        "page": 2,
+                                                        "active": false
+                                                    }
+                                                ],
+                                                "path": "http://127.0.0.1:8000/api/user/patterns",
                                                 "per_page": 20,
                                                 "to": 20,
                                                 "total": 27,
@@ -5789,7 +5988,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -5855,7 +6054,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "example": "hashmap-hashset"
+                        "example": "sliding-window"
                     }
                 ],
                 "responses": {
@@ -5869,33 +6068,33 @@
                                         {
                                             "message": "Patr\u00f3n obtenido correctamente.",
                                             "data": {
-                                                "id": 1,
-                                                "pattern_name": "HashMap / HashSet",
-                                                "slug": "hashmap-hashset",
+                                                "id": 3,
+                                                "pattern_name": "Sliding Window",
+                                                "slug": "sliding-window",
                                                 "tier": 1,
-                                                "description": "Guardar datos para encontrarlos al instante...",
-                                                "sort_order": 1,
+                                                "description": "Revisar un tramo continuo de una lista o texto que se va agrandando o achicando...",
+                                                "sort_order": 2,
                                                 "problems": [
                                                     {
-                                                        "id": 1,
-                                                        "problem_name": "Two Sum",
-                                                        "slug": "two-sum",
-                                                        "url": "https://leetcode.com/problems/two-sum/",
+                                                        "id": 31,
+                                                        "problem_name": "Longest Substring Without Repeating Characters",
+                                                        "slug": "longest-substring-without-repeating-characters",
+                                                        "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
                                                         "platform": "leetcode",
                                                         "description": null,
-                                                        "difficulty": "easy",
+                                                        "difficulty": "medium",
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
                                                         "updated_at": "2026-09-01T10:00:00.000000Z"
                                                     }
                                                 ],
                                                 "prerequisites": [
                                                     {
-                                                        "id": 3,
-                                                        "pattern_name": "Arrays",
-                                                        "slug": "arrays",
+                                                        "id": 2,
+                                                        "pattern_name": "Two Pointers",
+                                                        "slug": "two-pointers",
                                                         "tier": 1,
-                                                        "description": null,
-                                                        "sort_order": 0,
+                                                        "description": "Recorrer una lista ordenada con dos posiciones...",
+                                                        "sort_order": 1,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
                                                         "updated_at": "2026-09-01T10:00:00.000000Z"
                                                     }
@@ -5955,7 +6154,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -6007,7 +6206,7 @@
         "/user/patterns/{pattern}/progress": {
             "get": {
                 "operationId": "userPattern.progress",
-                "description": "M\u00e9tricas FSRS del usuario para este patr\u00f3n: estado con retenci\u00f3n actual y fuerza, curva de olvido hasta el doble del intervalo programado, retenci\u00f3n proyectada a 7 d\u00edas, umbrales de fuerza y estad\u00edsticas de sus intentos. `state`, `curve` y `projection` son null si nunca lo ha practicado.",
+                "description": "Progreso FSRS del usuario en el patr\u00f3n: estado, curva de olvido (24 puntos), retenci\u00f3n proyectada a 7 d\u00edas, umbrales de fuerza y estad\u00edsticas de intentos. `state`, `curve` y `projection` son null si nunca lo practic\u00f3.",
                 "summary": "Ver progreso del patr\u00f3n",
                 "tags": [
                     "Patterns"
@@ -6041,7 +6240,7 @@
                                                     "slug": "hashmap-hashset",
                                                     "tier": 1,
                                                     "description": "Guardar datos para encontrarlos al instante...",
-                                                    "sort_order": 1,
+                                                    "sort_order": 0,
                                                     "created_at": "2026-09-01T10:00:00.000000Z",
                                                     "updated_at": "2026-09-01T10:00:00.000000Z"
                                                 },
@@ -6104,12 +6303,12 @@
                                             "message": "Progreso del patr\u00f3n obtenido correctamente.",
                                             "data": {
                                                 "pattern": {
-                                                    "id": 9,
+                                                    "id": 37,
                                                     "pattern_name": "Segment Tree",
                                                     "slug": "segment-tree",
                                                     "tier": 3,
-                                                    "description": null,
-                                                    "sort_order": 4,
+                                                    "description": "Un \u00e1rbol que guarda la respuesta de cada tramo de un arreglo...",
+                                                    "sort_order": 13,
                                                     "created_at": "2026-09-01T10:00:00.000000Z",
                                                     "updated_at": "2026-09-01T10:00:00.000000Z"
                                                 },
@@ -6175,7 +6374,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -6227,7 +6426,7 @@
         "/user/problems": {
             "get": {
                 "operationId": "userProblem.index",
-                "description": "Cat\u00e1logo paginado de problemas, con filtros opcionales por t\u00edtulo, dificultad, patr\u00f3n y plataforma. Solo lista problemas del cat\u00e1logo: un candidato aparece aqu\u00ed, para todos los usuarios, cuando el admin lo aprueba.",
+                "description": "Cat\u00e1logo paginado, filtrable por t\u00edtulo, dificultad, patr\u00f3n y plataforma. Un candidato aparece aqu\u00ed cuando el admin lo aprueba.",
                 "summary": "Listar problemas",
                 "tags": [
                     "Problems"
@@ -6236,17 +6435,20 @@
                     {
                         "name": "problem_name",
                         "in": "query",
+                        "description": "Filtra por t\u00edtulo (parcial, insensible a may\u00fasculas).",
                         "schema": {
                             "type": [
                                 "string",
                                 "null"
                             ],
                             "maxLength": 150
-                        }
+                        },
+                        "example": "two"
                     },
                     {
                         "name": "difficulty",
                         "in": "query",
+                        "description": "Filtra por dificultad: easy, medium o hard.",
                         "schema": {
                             "type": [
                                 "string",
@@ -6258,22 +6460,26 @@
                                 "hard",
                                 null
                             ]
-                        }
+                        },
+                        "example": "easy"
                     },
                     {
                         "name": "pattern",
                         "in": "query",
+                        "description": "Filtra por patr\u00f3n vinculado (ID o slug).",
                         "schema": {
                             "type": [
                                 "string",
                                 "null"
                             ],
                             "maxLength": 120
-                        }
+                        },
+                        "example": "hashmap-hashset"
                     },
                     {
                         "name": "platform",
                         "in": "query",
+                        "description": "Filtra por plataforma: leetcode, codeforces, atcoder, cses u other (otro sitio).",
                         "schema": {
                             "anyOf": [
                                 {
@@ -6283,7 +6489,8 @@
                                     "type": "null"
                                 }
                             ]
-                        }
+                        },
+                        "example": "codeforces"
                     },
                     {
                         "name": "page",
@@ -6318,7 +6525,11 @@
                                                             "id": 1,
                                                             "pattern_name": "HashMap / HashSet",
                                                             "slug": "hashmap-hashset",
-                                                            "tier": 1
+                                                            "tier": 1,
+                                                            "description": "Guardar datos para encontrarlos al instante...",
+                                                            "sort_order": 0,
+                                                            "created_at": "2026-09-01T10:00:00.000000Z",
+                                                            "updated_at": "2026-09-01T10:00:00.000000Z"
                                                         }
                                                     ],
                                                     "created_at": "2026-09-05T00:00:00.000000Z",
@@ -6326,15 +6537,38 @@
                                                 }
                                             ],
                                             "links": {
-                                                "first": "...",
-                                                "last": "...",
+                                                "first": "http://127.0.0.1:8000/api/user/problems?page=1",
+                                                "last": "http://127.0.0.1:8000/api/user/problems?page=1",
                                                 "prev": null,
                                                 "next": null
                                             },
                                             "meta": {
                                                 "current_page": 1,
+                                                "from": 1,
                                                 "last_page": 1,
+                                                "links": [
+                                                    {
+                                                        "url": null,
+                                                        "label": "&laquo; Previous",
+                                                        "page": null,
+                                                        "active": false
+                                                    },
+                                                    {
+                                                        "url": "http://127.0.0.1:8000/api/user/problems?page=1",
+                                                        "label": "1",
+                                                        "page": 1,
+                                                        "active": true
+                                                    },
+                                                    {
+                                                        "url": null,
+                                                        "label": "Next &raquo;",
+                                                        "page": null,
+                                                        "active": false
+                                                    }
+                                                ],
+                                                "path": "http://127.0.0.1:8000/api/user/problems",
                                                 "per_page": 20,
+                                                "to": 1,
                                                 "total": 1
                                             },
                                             "message": "Problemas obtenidos correctamente."
@@ -6495,7 +6729,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -6547,7 +6781,7 @@
         "/user/problems/lookup": {
             "get": {
                 "operationId": "userProblem.lookup",
-                "description": "Identifica el problema al que apunta un link de LeetCode, Codeforces, AtCoder o CSES, para reportar un problema fuera del cat\u00e1logo. Devuelve el link can\u00f3nico (el que Corex muestra; nunca el pegado), un nombre sugerido y, si el problema ya est\u00e1 en el cat\u00e1logo, ese problema con sus patrones.",
+                "description": "Reconoce un link de LeetCode, Codeforces, AtCoder o CSES. Devuelve el link can\u00f3nico (nunca el pegado), un nombre sugerido y, si ya est\u00e1 en el cat\u00e1logo, ese problema con sus patrones.",
                 "summary": "Reconocer un link",
                 "tags": [
                     "Problems"
@@ -6557,10 +6791,12 @@
                         "name": "url",
                         "in": "query",
                         "required": true,
+                        "description": "Link del problema.",
                         "schema": {
                             "type": "string",
                             "maxLength": 2048
-                        }
+                        },
+                        "example": "https://codeforces.com/contest/1850/problem/A"
                     }
                 ],
                 "responses": {
@@ -6601,7 +6837,11 @@
                                                             "id": 1,
                                                             "pattern_name": "HashMap / HashSet",
                                                             "slug": "hashmap-hashset",
-                                                            "tier": 1
+                                                            "tier": 1,
+                                                            "description": "Guardar datos para encontrarlos al instante...",
+                                                            "sort_order": 0,
+                                                            "created_at": "2026-09-01T10:00:00.000000Z",
+                                                            "updated_at": "2026-09-01T10:00:00.000000Z"
                                                         }
                                                     ],
                                                     "created_at": "2026-09-05T00:00:00.000000Z",
@@ -6654,7 +6894,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -6747,6 +6987,10 @@
                                                         "pattern_name": "HashMap / HashSet",
                                                         "slug": "hashmap-hashset",
                                                         "tier": 1,
+                                                        "description": "Guardar datos para encontrarlos al instante...",
+                                                        "sort_order": 0,
+                                                        "created_at": "2026-09-01T10:00:00.000000Z",
+                                                        "updated_at": "2026-09-01T10:00:00.000000Z",
                                                         "prerequisites": []
                                                     }
                                                 ],
@@ -6804,7 +7048,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -6865,7 +7109,7 @@
                     {
                         "name": "from",
                         "in": "query",
-                        "description": "Fecha v\u00e1lida, por ejemplo YYYY-MM-DD o una fecha y hora ISO.",
+                        "description": "D\u00eda inicial (inclusive) sobre created_at, en la zona horaria de la app; una fecha y hora cuenta por su d\u00eda.",
                         "schema": {
                             "type": [
                                 "string",
@@ -6877,7 +7121,7 @@
                     {
                         "name": "to",
                         "in": "query",
-                        "description": "Fecha v\u00e1lida, por ejemplo YYYY-MM-DD o una fecha y hora ISO.",
+                        "description": "D\u00eda final (inclusive) sobre created_at, en la zona horaria de la app; una fecha y hora cuenta por su d\u00eda.",
                         "schema": {
                             "type": [
                                 "string",
@@ -6889,6 +7133,7 @@
                     {
                         "name": "order",
                         "in": "query",
+                        "description": "Orden por creaci\u00f3n: latest (default) u oldest.",
                         "schema": {
                             "type": [
                                 "string",
@@ -6899,21 +7144,25 @@
                                 "oldest",
                                 null
                             ]
-                        }
+                        },
+                        "example": "latest"
                     },
                     {
                         "name": "pattern_id",
                         "in": "query",
+                        "description": "Filtra por patr\u00f3n.",
                         "schema": {
                             "type": [
                                 "integer",
                                 "null"
                             ]
-                        }
+                        },
+                        "example": 1
                     },
                     {
                         "name": "result",
                         "in": "query",
+                        "description": "Filtra por resultado.",
                         "schema": {
                             "type": [
                                 "string",
@@ -6926,7 +7175,8 @@
                                 "easy_solved",
                                 null
                             ]
-                        }
+                        },
+                        "example": "solved"
                     },
                     {
                         "name": "page",
@@ -6981,8 +7231,8 @@
                                                 }
                                             ],
                                             "links": {
-                                                "first": "...",
-                                                "last": "...",
+                                                "first": "http://127.0.0.1:8000/api/user/reports?page=1",
+                                                "last": "http://127.0.0.1:8000/api/user/reports?page=1",
                                                 "prev": null,
                                                 "next": null
                                             },
@@ -6990,6 +7240,27 @@
                                                 "current_page": 1,
                                                 "from": 1,
                                                 "last_page": 1,
+                                                "links": [
+                                                    {
+                                                        "url": null,
+                                                        "label": "&laquo; Previous",
+                                                        "page": null,
+                                                        "active": false
+                                                    },
+                                                    {
+                                                        "url": "http://127.0.0.1:8000/api/user/reports?page=1",
+                                                        "label": "1",
+                                                        "page": 1,
+                                                        "active": true
+                                                    },
+                                                    {
+                                                        "url": null,
+                                                        "label": "Next &raquo;",
+                                                        "page": null,
+                                                        "active": false
+                                                    }
+                                                ],
+                                                "path": "http://127.0.0.1:8000/api/user/reports",
                                                 "per_page": 20,
                                                 "to": 1,
                                                 "total": 1
@@ -7153,7 +7424,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -7203,7 +7474,7 @@
             },
             "post": {
                 "operationId": "report.store",
-                "description": "Registra el intento del usuario sobre un problema y actualiza el estado FSRS del patr\u00f3n. Devuelve el estado de memoria con su pr\u00f3xima fecha de repaso. El problema se indica de una de dos formas: `problem_id` (del cat\u00e1logo) o, si no est\u00e1 en el cat\u00e1logo, `problem_url` (LeetCode, Codeforces, AtCoder o CSES) y/o `problem_title`. Un link que ya est\u00e1 en el cat\u00e1logo cuenta como ese problema. Los links de fuera del cat\u00e1logo que reportan varios usuarios se proponen al admin como candidatos.",
+                "description": "Registra un intento y actualiza el estado FSRS del patr\u00f3n. Indica el problema con `problem_id` (cat\u00e1logo) o, fuera de \u00e9l, `problem_url` (LeetCode, Codeforces, AtCoder o CSES) y/o `problem_title`; un link ya en el cat\u00e1logo cuenta como ese problema. Los links externos que reportan varios usuarios se proponen al admin.",
                 "summary": "Reportar un intento",
                 "tags": [
                     "Reports"
@@ -7296,7 +7567,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Reporte registrado y estado del patr\u00f3n actualizado. El mensaje y meta describen si el repaso avanz\u00f3 el calendario, qu\u00e9 tan saludable est\u00e1 el patr\u00f3n, y c\u00f3mo iba el usuario. Si el patr\u00f3n ya est\u00e1 agendado a 12h o m\u00e1s, el intento se guarda pero FSRS no se recalcula (cooldown_active).",
+                        "description": "Intento registrado. `data` es el estado de memoria del patr\u00f3n (su `id` no es el del reporte). Si vence en 12 h o m\u00e1s, el intento se guarda pero FSRS no recalcula (`cooldown_active`).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7315,7 +7586,9 @@
                                                 "next_review_due": "2026-09-08T10:00:00.000000Z",
                                                 "retrievability": 1,
                                                 "retention": 1,
-                                                "strength": "fragile"
+                                                "strength": "fragile",
+                                                "created_at": "2026-09-02T18:30:00.000000Z",
+                                                "updated_at": "2026-09-07T10:00:00.000000Z"
                                             },
                                             "meta": {
                                                 "schedule_advanced": true,
@@ -7327,19 +7600,21 @@
                                             }
                                         },
                                         {
-                                            "message": "Tu pr\u00e1ctica qued\u00f3 registrada. Repasar de m\u00e1s te ayuda a entender el patr\u00f3n, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu pr\u00f3ximo repaso sigue siendo el 20 de septiembre de 2026.",
+                                            "message": "Tu pr\u00e1ctica qued\u00f3 registrada. Repasar de m\u00e1s te ayuda a entender el patr\u00f3n, pero para mantener la consistencia de tu aprendizaje no adelantamos su calendario: tu pr\u00f3ximo repaso es el 20 de septiembre de 2026.",
                                             "data": {
                                                 "id": 10,
                                                 "pattern_id": 1,
                                                 "state": "review",
-                                                "stability": 4.9,
+                                                "stability": 12.4,
                                                 "difficulty": 6.7,
                                                 "step": null,
                                                 "last_review": "2026-09-07T10:00:00.000000Z",
                                                 "next_review_due": "2026-09-20T10:00:00.000000Z",
                                                 "retrievability": 0.95,
                                                 "retention": 0.93,
-                                                "strength": "fragile"
+                                                "strength": "growing",
+                                                "created_at": "2026-09-02T18:30:00.000000Z",
+                                                "updated_at": "2026-09-07T10:00:00.000000Z"
                                             },
                                             "meta": {
                                                 "schedule_advanced": false,
@@ -7489,7 +7764,7 @@
                         }
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -7651,7 +7926,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -7703,7 +7978,7 @@
         "/user/review-queue": {
             "get": {
                 "operationId": "userReviewQueue.index",
-                "description": "Patrones que el usuario debe repasar ahora mismo, del m\u00e1s urgente al menos urgente, cada uno con un problema sugerido. Solo entran los repasos que FSRS s\u00ed recalcular\u00eda: los vencidos y los que vencen dentro de la ventana de enfriamiento. Dentro de cada patr\u00f3n se sugiere el problema que el usuario lleva m\u00e1s tiempo sin intentar, y los que nunca ha intentado van primero. Solo lectura.",
+                "description": "Patrones que toca repasar ahora, del m\u00e1s urgente al menos: vencidos o a menos de 12 h. Cada uno trae el problema que lleva m\u00e1s tiempo sin intentar (los nunca intentados, primero).",
                 "summary": "Cola de repaso",
                 "tags": [
                     "Review queue"
@@ -7777,8 +8052,8 @@
                                                 "items": [
                                                     {
                                                         "pattern": {
-                                                            "id": 9,
-                                                            "pattern_name": "Union Find",
+                                                            "id": 25,
+                                                            "pattern_name": "Union-Find",
                                                             "slug": "union-find",
                                                             "tier": 3
                                                         },
@@ -7820,7 +8095,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -7872,7 +8147,7 @@
         "/user/roadmap": {
             "get": {
                 "operationId": "roadmap.index",
-                "description": "Devuelve todos los patrones como nodos y sus prerequisitos como aristas, para dibujar el mapa. El cat\u00e1logo (tiers, orden, prerequisitos) es igual para todos; cada nodo trae adem\u00e1s el estado FSRS del usuario autenticado sobre ese patr\u00f3n (fuerza, retenci\u00f3n actual y pr\u00f3ximo repaso), o `null` si a\u00fan no lo ha practicado.",
+                "description": "Patrones como nodos y prerequisitos como aristas. Cada nodo trae el estado del usuario o `null` si no lo practic\u00f3.",
                 "summary": "Grafo del roadmap",
                 "tags": [
                     "Roadmap"
@@ -7890,12 +8165,12 @@
                                             "data": {
                                                 "nodes": [
                                                     {
-                                                        "id": 1,
-                                                        "name": "HashMap / HashSet",
-                                                        "slug": "hashmap-hashset",
+                                                        "id": 2,
+                                                        "name": "Two Pointers",
+                                                        "slug": "two-pointers",
                                                         "tier": 1,
-                                                        "sort_order": 0,
-                                                        "description": "Guardar datos para encontrarlos al instante despu\u00e9s, sin recorrer toda la lista.",
+                                                        "sort_order": 1,
+                                                        "description": "Recorrer una lista ordenada con dos posiciones que se mueven una hacia la otra.",
                                                         "problems_count": 5,
                                                         "state": {
                                                             "strength": "solid",
@@ -7905,20 +8180,20 @@
                                                         }
                                                     },
                                                     {
-                                                        "id": 2,
-                                                        "name": "Two Pointers",
-                                                        "slug": "two-pointers",
+                                                        "id": 3,
+                                                        "name": "Sliding Window",
+                                                        "slug": "sliding-window",
                                                         "tier": 1,
-                                                        "sort_order": 1,
-                                                        "description": "Recorrer una lista ordenada con dos posiciones que se mueven una hacia la otra.",
+                                                        "sort_order": 2,
+                                                        "description": "Revisar un tramo continuo de una lista o texto que se va agrandando o achicando.",
                                                         "problems_count": 4,
                                                         "state": null
                                                     }
                                                 ],
                                                 "edges": [
                                                     {
-                                                        "pattern_id": 2,
-                                                        "prerequisite_pattern_id": 1
+                                                        "pattern_id": 3,
+                                                        "prerequisite_pattern_id": 2
                                                     }
                                                 ]
                                             }
@@ -7945,7 +8220,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -8030,10 +8305,10 @@
                                                     },
                                                     {
                                                         "pattern": {
-                                                            "id": 4,
+                                                            "id": 3,
                                                             "pattern_name": "Sliding Window",
                                                             "slug": "sliding-window",
-                                                            "tier": 2
+                                                            "tier": 1
                                                         },
                                                         "state": "review",
                                                         "next_review_due": "2026-09-20T10:00:00.000000Z",
@@ -8066,7 +8341,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "403": {
-                        "description": "La cuenta no puede acceder a este recurso.",
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -9197,7 +9472,10 @@
                                 "maxItems": 1
                             },
                             "last_attempted_at": {
-                                "type": "string"
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
                             }
                         },
                         "required": [

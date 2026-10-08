@@ -31,10 +31,14 @@ class AdminPrerequisiteController extends Controller
         description: 'Prerequisitos del patrón.',
         examples: [new Example([
             'data' => [[
-                'id' => 1,
-                'pattern_name' => 'HashMap / HashSet',
-                'slug' => 'hashmap-hashset',
+                'id' => 8,
+                'pattern_name' => 'Sorting',
+                'slug' => 'sorting',
                 'tier' => 1,
+                'description' => 'Ordenar los datos primero, porque con el orden correcto la solución se vuelve un simple recorrido...',
+                'sort_order' => 7,
+                'created_at' => '2026-09-01T10:00:00.000000Z',
+                'updated_at' => '2026-09-01T10:00:00.000000Z',
             ]],
             'message' => 'Prerequisitos obtenidos correctamente.',
         ], 'Listado')]
@@ -69,7 +73,7 @@ class AdminPrerequisiteController extends Controller
         description: 'Prerequisito agregado.',
         examples: [new Example([
             'message' => 'Prerequisito agregado correctamente.',
-            'data' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1],
+            'data' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
         ], 'Creado')]
     )]
     #[ScrambleResponse(
@@ -125,7 +129,7 @@ class AdminPrerequisiteController extends Controller
         description: 'Prerequisito reapuntado.',
         examples: [new Example([
             'message' => 'Prerequisito actualizado correctamente.',
-            'data' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1],
+            'data' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1, 'description' => 'Mantener una ventana que se desliza sobre la lista.', 'sort_order' => 2, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
         ], 'Actualizado')]
     )]
     #[ScrambleResponse(

@@ -23,7 +23,7 @@ class UserProblemController extends Controller
 {
     #[Endpoint(
         title: 'Listar problemas',
-        description: 'Catálogo paginado de problemas, con filtros opcionales por título, dificultad, patrón y plataforma. Solo lista problemas del catálogo: un candidato aparece aquí, para todos los usuarios, cuando el admin lo aprueba.'
+        description: 'Catálogo paginado, filtrable por título, dificultad, patrón y plataforma. Un candidato aparece aquí cuando el admin lo aprueba.'
     )]
     #[QueryParameter('problem_name', 'Filtra por título (parcial, insensible a mayúsculas).', required: false, example: 'two')]
     #[QueryParameter('difficulty', 'Filtra por dificultad: easy, medium o hard.', required: false, example: 'easy')]
@@ -47,12 +47,29 @@ class UserProblemController extends Controller
                     'pattern_name' => 'HashMap / HashSet',
                     'slug' => 'hashmap-hashset',
                     'tier' => 1,
+                    'description' => 'Guardar datos para encontrarlos al instante...',
+                    'sort_order' => 0,
+                    'created_at' => '2026-09-01T10:00:00.000000Z',
+                    'updated_at' => '2026-09-01T10:00:00.000000Z',
                 ]],
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-05T00:00:00.000000Z',
             ]],
-            'links' => ['first' => '...', 'last' => '...', 'prev' => null, 'next' => null],
-            'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 20, 'total' => 1],
+            'links' => ['first' => 'http://127.0.0.1:8000/api/user/problems?page=1', 'last' => 'http://127.0.0.1:8000/api/user/problems?page=1', 'prev' => null, 'next' => null],
+            'meta' => [
+                'current_page' => 1,
+                'from' => 1,
+                'last_page' => 1,
+                'links' => [
+                    ['url' => null, 'label' => '&laquo; Previous', 'page' => null, 'active' => false],
+                    ['url' => 'http://127.0.0.1:8000/api/user/problems?page=1', 'label' => '1', 'page' => 1, 'active' => true],
+                    ['url' => null, 'label' => 'Next &raquo;', 'page' => null, 'active' => false],
+                ],
+                'path' => 'http://127.0.0.1:8000/api/user/problems',
+                'per_page' => 20,
+                'to' => 1,
+                'total' => 1,
+            ],
             'message' => 'Problemas obtenidos correctamente.',
         ], 'Listado paginado')]
     )]
@@ -76,7 +93,7 @@ class UserProblemController extends Controller
 
     #[Endpoint(
         title: 'Reconocer un link',
-        description: 'Identifica el problema al que apunta un link de LeetCode, Codeforces, AtCoder o CSES, para reportar un problema fuera del catálogo. Devuelve el link canónico (el que Corex muestra; nunca el pegado), un nombre sugerido y, si el problema ya está en el catálogo, ese problema con sus patrones.'
+        description: 'Reconoce un link de LeetCode, Codeforces, AtCoder o CSES. Devuelve el link canónico (nunca el pegado), un nombre sugerido y, si ya está en el catálogo, ese problema con sus patrones.'
     )]
     #[QueryParameter('url', 'Link del problema.', required: true, example: 'https://codeforces.com/contest/1850/problem/A')]
     #[ScrambleResponse(status: 200, description: 'Link reconocido.', examples: [
@@ -105,7 +122,7 @@ class UserProblemController extends Controller
                     'platform' => 'leetcode',
                     'description' => null,
                     'difficulty' => 'easy',
-                    'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1]],
+                    'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                     'created_at' => '2026-09-05T00:00:00.000000Z',
                     'updated_at' => '2026-09-05T00:00:00.000000Z',
                 ],
@@ -151,6 +168,10 @@ class UserProblemController extends Controller
                 'pattern_name' => 'HashMap / HashSet',
                 'slug' => 'hashmap-hashset',
                 'tier' => 1,
+                'description' => 'Guardar datos para encontrarlos al instante...',
+                'sort_order' => 0,
+                'created_at' => '2026-09-01T10:00:00.000000Z',
+                'updated_at' => '2026-09-01T10:00:00.000000Z',
                 'prerequisites' => [],
             ]],
             'created_at' => '2026-09-05T00:00:00.000000Z',
