@@ -26,7 +26,7 @@ class AdminPatternController extends Controller
 {
     #[Endpoint(title: 'Listar patrones', description: 'Listado paginado de patrones, con filtros opcionales.')]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
-    #[QueryParameter('tier', 'Filtra por tier (1, 2, 3 o 4).', required: false, example: 1)]
+    #[QueryParameter('tier', 'Filtra por tier (1 a 5).', required: false, example: 1)]
     #[QueryParameter('per_page', 'Patrones por página (1 a 100, 20 por defecto).', required: false, type: 'int', example: 20)]
     #[QueryParameter('page', 'Número de página.', required: false, type: 'int', example: 1)]
     #[ScrambleResponse(
@@ -38,6 +38,7 @@ class AdminPatternController extends Controller
                 'pattern_name' => 'Binary Search',
                 'slug' => 'binary-search',
                 'tier' => 1,
+                'track' => 'both',
                 'description' => 'Búsqueda en datos ordenados partiendo el espacio a la mitad.',
                 'sort_order' => 4,
                 'problems_per_pattern' => 2,
@@ -80,22 +81,24 @@ class AdminPatternController extends Controller
     }
 
     #[Endpoint(title: 'Crear patrón', description: 'Crea un patrón; el slug se deriva del nombre.')]
-    #[BodyParameter('pattern_name', 'Nombre del patrón (único).', required: true, example: 'Suffix Array')]
-    #[BodyParameter('tier', 'Tier del patrón (1, 2, 3 o 4).', required: true, example: 4)]
-    #[BodyParameter('description', 'Descripción del patrón.', required: false, example: 'Ordenar todos los sufijos de un texto para buscar y comparar subcadenas.')]
-    #[BodyParameter('sort_order', 'Orden dentro del tier.', required: false, example: 11)]
+    #[BodyParameter('pattern_name', 'Nombre del patrón (único).', required: true, example: 'XOR Basis')]
+    #[BodyParameter('tier', 'Tier del patrón (1 a 5).', required: true, example: 5)]
+    #[BodyParameter('track', 'Quién lo practica: interview, competitive o both (por defecto).', required: false, example: 'competitive')]
+    #[BodyParameter('description', 'Descripción del patrón.', required: false, example: 'Guardar una base de números independientes en XOR para saber qué valores se pueden formar.')]
+    #[BodyParameter('sort_order', 'Orden dentro del tier.', required: false, example: 18)]
     #[ScrambleResponse(
         status: 201,
         description: 'Patrón creado.',
         examples: [new Example([
             'message' => 'Patrón creado correctamente.',
             'data' => [
-                'id' => 52,
-                'pattern_name' => 'Suffix Array',
-                'slug' => 'suffix-array',
-                'tier' => 4,
-                'description' => 'Ordenar todos los sufijos de un texto para buscar y comparar subcadenas.',
-                'sort_order' => 11,
+                'id' => 83,
+                'pattern_name' => 'XOR Basis',
+                'slug' => 'xor-basis',
+                'tier' => 5,
+                'track' => 'competitive',
+                'description' => 'Guardar una base de números independientes en XOR para saber qué valores se pueden formar.',
+                'sort_order' => 18,
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
@@ -151,6 +154,7 @@ class AdminPatternController extends Controller
                 'pattern_name' => 'Binary Search',
                 'slug' => 'binary-search',
                 'tier' => 1,
+                'track' => 'both',
                 'description' => 'Búsqueda en datos ordenados partiendo el espacio a la mitad.',
                 'sort_order' => 4,
                 'problems_per_pattern' => 2,
@@ -185,7 +189,8 @@ class AdminPatternController extends Controller
     )]
     #[PathParameter('pattern', 'ID o slug del patrón.', type: 'string', example: 5)]
     #[BodyParameter('pattern_name', 'Nuevo nombre.', required: false, example: 'Binary Search II')]
-    #[BodyParameter('tier', 'Nuevo tier (1-4).', required: false, example: 1)]
+    #[BodyParameter('tier', 'Nuevo tier (1 a 5).', required: false, example: 1)]
+    #[BodyParameter('track', 'Nuevo track: interview, competitive o both.', required: false, example: 'both')]
     #[BodyParameter('description', 'Nueva descripción.', required: false)]
     #[BodyParameter('sort_order', 'Nuevo orden.', required: false, example: 4)]
     #[ScrambleResponse(
@@ -198,6 +203,7 @@ class AdminPatternController extends Controller
                 'pattern_name' => 'Binary Search II',
                 'slug' => 'binary-search-ii',
                 'tier' => 1,
+                'track' => 'both',
                 'description' => 'Búsqueda en datos ordenados partiendo el espacio a la mitad.',
                 'sort_order' => 4,
                 'created_at' => '2026-09-01T10:00:00.000000Z',
@@ -236,7 +242,7 @@ class AdminPatternController extends Controller
             'title' => 'Los datos enviados no son válidos',
             'status' => 422,
             'detail' => 'Revisa los datos enviados e inténtalo de nuevo.',
-            'errors' => ['tier' => ['El tier debe ser 1, 2, 3 o 4.']],
+            'errors' => ['tier' => ['El tier debe ser un número del 1 al 5.']],
         ], 'Error de validación')]
     )]
     public function update(UpdatePatternRequest $request, Pattern $pattern): JsonResponse

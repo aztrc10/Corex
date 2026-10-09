@@ -82,6 +82,15 @@ enum ProblemPlatform: string
         };
     }
 
+    /**
+     * Whether the judge rates its problems on a numeric scale: Codeforces officially, AtCoder through the
+     * AtCoder Problems estimates. A user may give their own rating only on these.
+     */
+    public function hasRatingScale(): bool
+    {
+        return $this === self::Codeforces || $this === self::AtCoder;
+    }
+
     public static function forHost(string $host): ?self
     {
         foreach (self::cases() as $platform) {

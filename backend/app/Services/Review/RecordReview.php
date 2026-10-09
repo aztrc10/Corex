@@ -122,6 +122,7 @@ final class RecordReview
             'problem_id' => $problem->problemId ?? $externalProblem?->problem_id,
             'external_problem_id' => $externalProblem?->id,
             'problem_title' => $problem->title,
+            'problem_rating' => $problem->rating,
             'pattern_id' => $data['pattern_id'],
             'result' => $data['result'],
             'review_duration' => $data['review_duration'] ?? null,

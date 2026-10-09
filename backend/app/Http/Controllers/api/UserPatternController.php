@@ -27,10 +27,11 @@ class UserPatternController extends Controller
 
     #[Endpoint(
         title: 'Listar patrones',
-        description: 'Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume todo el catálogo (no depende de los filtros) y su `due_this_week` excluye los vencidos.'
+        description: 'Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume el catálogo del objetivo pedido en `track` (o todo el catálogo sin él), sin depender de los demás filtros, y su `due_this_week` excluye los vencidos.'
     )]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
-    #[QueryParameter('tier', 'Filtra por tier (1, 2, 3 o 4).', required: false, example: 1)]
+    #[QueryParameter('tier', 'Filtra por tier (1 a 5).', required: false, example: 1)]
+    #[QueryParameter('track', 'Muestra los patrones de un objetivo: `interview` o `competitive`, más los de ambos y los que el usuario ya practicó.', required: false, example: 'competitive')]
     #[QueryParameter('review', 'Filtra por repaso: `overdue` (vencidos), `week` (vencen en los próximos 7 días) o `unpracticed` (sin practicar).', required: false, example: 'overdue')]
     #[QueryParameter('order', 'Orden: `catalog` (tier y orden del catálogo, por defecto) o `next_review` (próximo repaso primero; los no practicados al final).', required: false, example: 'next_review')]
     #[QueryParameter('per_page', 'Patrones por página (1 a 100, 20 por defecto).', required: false, type: 'int', example: 20)]
@@ -44,10 +45,11 @@ class UserPatternController extends Controller
                 'pattern_name' => 'HashMap / HashSet',
                 'slug' => 'hashmap-hashset',
                 'tier' => 1,
+                'track' => 'both',
                 'description' => 'Guardar datos para encontrarlos al instante...',
                 'sort_order' => 0,
                 'problems_per_pattern' => 5,
-                'problems' => [['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'easy', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+                'problems' => [['id' => 1, 'problem_name' => 'Two Sum', 'slug' => 'two-sum', 'url' => 'https://leetcode.com/problems/two-sum/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'easy', 'rating' => null, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'state' => ['id' => 7, 'pattern_id' => 1, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'step' => null, 'last_review' => '2026-09-08T10:00:00.000000Z', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.93, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-08T10:00:00.000000Z'],
                 'created_at' => '2026-09-01T10:00:00.000000Z',
                 'updated_at' => '2026-09-01T10:00:00.000000Z',
@@ -101,6 +103,7 @@ class UserPatternController extends Controller
             ->withCount('problems')
             ->when($filters['pattern_name'] ?? null, fn ($query, $name) => $query->whereRaw('LOWER(patterns.name) LIKE ?', ['%'.Str::lower($name).'%']))
             ->when($filters['tier'] ?? null, fn ($query, $tier) => $query->where('patterns.tier', $tier))
+            ->when($filters['track'] ?? null, fn ($query, $track) => $query->forTrack($track, $userId))
             ->when($filters['review'] ?? null, fn ($query, $review) => match ($review) {
                 'overdue' => $query->whereHas('states', fn ($states) => $ownStates($states)->where('next_review_due', '<', $now)),
                 'week' => $query->whereHas('states', fn ($states) => $ownStates($states)->whereBetween('next_review_due', [$now, $now->copy()->addDays(self::WEEK_DAYS)])),
@@ -115,12 +118,12 @@ class UserPatternController extends Controller
             ->orderBy('patterns.tier')
             ->orderBy('patterns.sort_order')
             ->paginate((int) ($filters['per_page'] ?? 20))
-            ->appends($request->only(['pattern_name', 'tier', 'review', 'order', 'per_page']));
+            ->appends($request->only(['pattern_name', 'tier', 'track', 'review', 'order', 'per_page']));
 
         return PatternResource::collection($patterns)
             ->additional([
                 'message' => 'Patrones obtenidos correctamente.',
-                'meta' => ['summary' => $summary->for($userId, $now, (string) config('app.display_timezone'))],
+                'meta' => ['summary' => $summary->for($userId, $now, (string) config('app.display_timezone'), $filters['track'] ?? null)],
             ]);
     }
 
@@ -136,10 +139,11 @@ class UserPatternController extends Controller
             'pattern_name' => 'Sliding Window',
             'slug' => 'sliding-window',
             'tier' => 1,
+            'track' => 'both',
             'description' => 'Revisar un tramo continuo de una lista o texto que se va agrandando o achicando...',
             'sort_order' => 2,
-            'problems' => [['id' => 31, 'problem_name' => 'Longest Substring Without Repeating Characters', 'slug' => 'longest-substring-without-repeating-characters', 'url' => 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'medium', 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
-            'prerequisites' => [['id' => 2, 'pattern_name' => 'Two Pointers', 'slug' => 'two-pointers', 'tier' => 1, 'description' => 'Recorrer una lista ordenada con dos posiciones...', 'sort_order' => 1, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+            'problems' => [['id' => 31, 'problem_name' => 'Longest Substring Without Repeating Characters', 'slug' => 'longest-substring-without-repeating-characters', 'url' => 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'platform' => 'leetcode', 'description' => null, 'difficulty' => 'medium', 'rating' => null, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+            'prerequisites' => [['id' => 2, 'pattern_name' => 'Two Pointers', 'slug' => 'two-pointers', 'tier' => 1, 'track' => 'both', 'description' => 'Recorrer una lista ordenada con dos posiciones...', 'sort_order' => 1, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
             'created_at' => '2026-09-01T10:00:00.000000Z',
             'updated_at' => '2026-09-01T10:00:00.000000Z',
         ],
@@ -167,7 +171,7 @@ class UserPatternController extends Controller
         new Example([
             'message' => 'Progreso del patrón obtenido correctamente.',
             'data' => [
-                'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
+                'pattern' => ['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'track' => 'both', 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
                 'state' => ['id' => 7, 'pattern_id' => 1, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 6.7, 'step' => null, 'last_review' => '2026-09-08T10:00:00.000000Z', 'next_review_due' => '2026-09-20T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.93, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-08T10:00:00.000000Z'],
                 'curve' => [
                     'desired_retention' => 0.9,
@@ -192,7 +196,7 @@ class UserPatternController extends Controller
         new Example([
             'message' => 'Progreso del patrón obtenido correctamente.',
             'data' => [
-                'pattern' => ['id' => 37, 'pattern_name' => 'Segment Tree', 'slug' => 'segment-tree', 'tier' => 3, 'description' => 'Un árbol que guarda la respuesta de cada tramo de un arreglo...', 'sort_order' => 13, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
+                'pattern' => ['id' => 37, 'pattern_name' => 'Segment Tree', 'slug' => 'segment-tree', 'tier' => 3, 'track' => 'both', 'description' => 'Un árbol que guarda la respuesta de cada tramo de un arreglo...', 'sort_order' => 13, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z'],
                 'state' => null,
                 'curve' => null,
                 'projection' => null,

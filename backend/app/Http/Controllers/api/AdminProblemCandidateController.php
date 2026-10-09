@@ -40,6 +40,7 @@ class AdminProblemCandidateController extends Controller
                 'external_id' => '1850A',
                 'url' => 'https://codeforces.com/problemset/problem/1850/A',
                 'suggested_name' => 'To My Critics',
+                'suggested_rating' => 800,
                 'reporters' => 4,
                 'votes' => [
                     ['pattern' => ['id' => 15, 'pattern_name' => 'Greedy', 'slug' => 'greedy', 'tier' => 2], 'votes' => 3],
@@ -80,6 +81,7 @@ class AdminProblemCandidateController extends Controller
     #[BodyParameter('problem_name', 'Título del problema en el catálogo.', required: true, example: 'To My Critics')]
     #[BodyParameter('description', 'Descripción corta.', required: false)]
     #[BodyParameter('difficulty', 'easy, medium o hard.', required: false, example: 'easy')]
+    #[BodyParameter('rating', 'Rating del juez, de 0 a 4000 (parte de la mediana que reportaron los usuarios).', required: false, example: 800)]
     #[BodyParameter('pattern_ids', 'IDs de los patrones a vincular (al menos uno).', required: true, example: [15])]
     #[ScrambleResponse(
         status: 201,
@@ -94,7 +96,8 @@ class AdminProblemCandidateController extends Controller
                 'platform' => 'codeforces',
                 'description' => null,
                 'difficulty' => 'easy',
-                'patterns' => [['id' => 15, 'pattern_name' => 'Greedy', 'slug' => 'greedy', 'tier' => 2, 'description' => 'En cada paso, tomar la opción que parece mejor en ese momento...', 'sort_order' => 4, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+                'rating' => null,
+                'patterns' => [['id' => 15, 'pattern_name' => 'Greedy', 'slug' => 'greedy', 'tier' => 2, 'track' => 'both', 'description' => 'En cada paso, tomar la opción que parece mejor en ese momento...', 'sort_order' => 4, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'created_at' => '2026-09-28T10:00:00.000000Z',
                 'updated_at' => '2026-09-28T10:00:00.000000Z',
             ],

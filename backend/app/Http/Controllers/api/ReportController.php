@@ -124,6 +124,7 @@ class ReportController extends Controller
     )]
     #[BodyParameter('problem_id', 'ID del problema del catálogo. Obligatorio si no se envía `problem_url` ni `problem_title`; no se combina con ellos.', required: false, example: 1)]
     #[BodyParameter('problem_url', 'Link al problema fuera del catálogo; solo LeetCode, Codeforces, AtCoder o CSES.', required: false, example: 'https://codeforces.com/problemset/problem/1850/A')]
+    #[BodyParameter('problem_rating', 'Rating del problema en su juez (0 a 4000). Solo para un problema de Codeforces o AtCoder fuera del catálogo.', required: false, example: 800)]
     #[BodyParameter('problem_title', 'Nombre del problema fuera del catálogo (máximo 150 caracteres). Basta solo con él si el problema no tiene link reconocido.', required: false, example: 'To My Critics')]
     #[BodyParameter('pattern_id', 'ID del patrón bajo el que se practicó (un problema del catálogo debe pertenecer a él).', required: true, example: 1)]
     #[BodyParameter('result', 'Resultado: failed, hinted, solved o easy_solved.', required: true, example: 'solved')]

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ReviewQueueResource;
 use App\Services\Fsrs\ReviewCooldown;
+use App\Services\Practice\PracticeProfile;
 use App\Services\Review\ReviewQueue;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
@@ -42,6 +43,7 @@ class UserReviewQueueController extends Controller
                                 'url' => 'https://leetcode.com/problems/container-with-most-water/',
                                 'platform' => 'leetcode',
                                 'difficulty' => 'medium',
+                                'rating' => null,
                                 'patterns' => [['id' => 2, 'pattern_name' => 'Two Pointers', 'slug' => 'two-pointers', 'tier' => 1]],
                                 'last_attempted_at' => null,
                             ],
@@ -82,7 +84,7 @@ class UserReviewQueueController extends Controller
         return (new ReviewQueueResource([
             'today' => $now->copy()->timezone((string) config('app.display_timezone'))->toDateString(),
             'horizon_hours' => ReviewCooldown::HOURS,
-            'items' => $queue->for($request->user()->id, $now),
+            'items' => $queue->for($request->user()->id, $now, PracticeProfile::of($request->user())),
         ]))
             ->additional(['message' => 'Cola de repaso obtenida correctamente.'])
             ->response();

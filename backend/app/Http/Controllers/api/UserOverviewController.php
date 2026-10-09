@@ -41,7 +41,7 @@ class UserOverviewController extends Controller
                     'retention' => 0.76,
                 ]],
                 'last_practiced' => [
-                    'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1, 'description' => 'Ventana que se desliza sobre un arreglo o cadena.', 'sort_order' => 2, 'created_at' => '2026-09-01T00:00:00.000000Z', 'updated_at' => '2026-09-01T00:00:00.000000Z'],
+                    'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1, 'track' => 'both', 'description' => 'Ventana que se desliza sobre un arreglo o cadena.', 'sort_order' => 2, 'created_at' => '2026-09-01T00:00:00.000000Z', 'updated_at' => '2026-09-01T00:00:00.000000Z'],
                     'state' => ['id' => 7, 'pattern_id' => 3, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 5.83, 'step' => null, 'last_review' => '2026-09-12T21:04:00.000000Z', 'next_review_due' => '2026-09-24T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.98, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-12T21:04:00.000000Z'],
                     'retention' => 0.98,
                     'strength' => 'growing',

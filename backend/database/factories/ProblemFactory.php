@@ -3,6 +3,8 @@
 namespace Database\Factories;
 
 use App\Models\Problem;
+use App\Services\Catalog\ProblemIdentity;
+use App\Services\Catalog\ProblemPlatform;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -27,6 +29,26 @@ class ProblemFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'difficulty' => $difficulty,
+        ]);
+    }
+
+    /**
+     * A problem of a recognized judge: the model derives its identity from the rebuilt link.
+     */
+    public function fromJudge(ProblemPlatform $platform, string $externalId): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'url' => (new ProblemIdentity($platform, $externalId))->url(),
+        ]);
+    }
+
+    /**
+     * The judge's own rating (Codeforces, or the AtCoder Problems estimate).
+     */
+    public function rated(int $rating): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'rating' => $rating,
         ]);
     }
 }

@@ -21,7 +21,8 @@ class UserPatternRequest extends FormRequest
     {
         return [
             'pattern_name' => ['nullable', 'string', 'max:100'],
-            'tier' => ['nullable', 'integer', 'between:1,4'],
+            'tier' => ['nullable', 'integer', 'between:1,5'],
+            'track' => ['nullable', 'string', 'in:interview,competitive'],
             'review' => ['nullable', 'string', 'in:overdue,week,unpracticed'],
             'order' => ['nullable', 'string', 'in:catalog,next_review'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
@@ -35,8 +36,9 @@ class UserPatternRequest extends FormRequest
     {
         return [
             'pattern_name.max' => 'El nombre no puede superar los 100 caracteres.',
-            'tier.integer' => 'El tier debe ser 1, 2, 3 o 4.',
-            'tier.between' => 'El tier debe ser 1, 2, 3 o 4.',
+            'tier.integer' => 'El tier debe ser un número del 1 al 5.',
+            'tier.between' => 'El tier debe ser un número del 1 al 5.',
+            'track.in' => 'El track debe ser interview o competitive.',
             'review.in' => 'El filtro de repaso debe ser overdue, week o unpracticed.',
             'order.in' => 'El orden debe ser catalog o next_review.',
             'per_page.integer' => 'El tamaño de página debe ser un número entre 1 y 100.',

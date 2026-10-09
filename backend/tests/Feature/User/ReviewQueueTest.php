@@ -5,6 +5,7 @@ use App\Models\PatternState;
 use App\Models\Problem;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\Catalog\ProblemPlatform;
 use App\Services\Fsrs\ReviewCooldown;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -177,6 +178,56 @@ it('names the judge of the suggested problem', function (): void {
     $this->actingAs($this->user)->getJson('/api/user/review-queue')
         ->assertOk()
         ->assertJsonPath('data.items.0.suggested_problem.platform', 'codeforces');
+});
+
+it('suggests a problem from the judges the user practises on', function (): void {
+    $user = User::factory()->practising('competitive', 'intermediate', ['codeforces'])->create();
+    [$pattern] = duePattern($user, -1, 0);
+    $leetCode = Problem::factory()->fromJudge(ProblemPlatform::LeetCode, 'two-sum')->difficulty('medium')->create();
+    $codeforces = Problem::factory()->fromJudge(ProblemPlatform::Codeforces, '4C')->difficulty('medium')->rated(1300)->create();
+    $pattern->problems()->attach([$leetCode->id, $codeforces->id]);
+
+    $this->actingAs($user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.suggested_problem.id', $codeforces->id)
+        ->assertJsonPath('data.items.0.suggested_problem.rating', 1300);
+});
+
+it('suggests the problem closest to the level of the user', function (): void {
+    $user = User::factory()->practising('interview', 'advanced', ['leetcode'])->create();
+    [$pattern] = duePattern($user, -1, 0);
+    $easy = Problem::factory()->fromJudge(ProblemPlatform::LeetCode, 'two-sum')->difficulty('easy')->create();
+    $hard = Problem::factory()->fromJudge(ProblemPlatform::LeetCode, 'median-of-two-sorted-arrays')->difficulty('hard')->create();
+    $pattern->problems()->attach([$easy->id, $hard->id]);
+
+    $this->actingAs($user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.suggested_problem.id', $hard->id);
+});
+
+it('measures the level against the rating of the user on a judge that rates its problems', function (): void {
+    $user = User::factory()->practising('competitive', 'beginner', ['codeforces'], ['codeforces' => 1700])->create();
+    [$pattern] = duePattern($user, -1, 0);
+    $belowTheBand = Problem::factory()->fromJudge(ProblemPlatform::Codeforces, '4A')->difficulty('easy')->rated(800)->create();
+    $inTheBand = Problem::factory()->fromJudge(ProblemPlatform::Codeforces, '61E')->difficulty('hard')->rated(1900)->create();
+    $pattern->problems()->attach([$belowTheBand->id, $inTheBand->id]);
+
+    $this->actingAs($user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.suggested_problem.id', $inTheBand->id);
+});
+
+it('offers a problem the user never tried before one from their judge they already tried', function (): void {
+    $user = User::factory()->practising('competitive', 'intermediate', ['codeforces'])->create();
+    [$pattern] = duePattern($user, -1, 0);
+    $tried = Problem::factory()->fromJudge(ProblemPlatform::Codeforces, '4C')->difficulty('medium')->rated(1300)->create();
+    $untried = Problem::factory()->fromJudge(ProblemPlatform::LeetCode, 'two-sum')->difficulty('medium')->create();
+    $pattern->problems()->attach([$tried->id, $untried->id]);
+    Report::factory()->create(['user_id' => $user->id, 'pattern_id' => $pattern->id, 'problem_id' => $tried->id]);
+
+    $this->actingAs($user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.suggested_problem.id', $untried->id);
 });
 
 it('returns a null suggestion when the pattern has no problems', function (): void {

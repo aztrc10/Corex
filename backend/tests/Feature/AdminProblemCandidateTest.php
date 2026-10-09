@@ -133,6 +133,30 @@ it('falls back to the judge label when no reporter gave the problem a title', fu
         ->assertJsonPath('data.0.suggested_name', 'Jump Game Vi');
 });
 
+it('suggests the median of the ratings reporters gave, counting each reporter once', function (): void {
+    $candidate = ExternalProblem::factory()->create(['platform' => 'codeforces', 'external_id' => '2275F']);
+    [$first, $second, $third] = User::factory()->count(3)->create()->all();
+    $rated = fn (User $user, int $rating, string $when) => Report::factory()->external($candidate)->withProblemRating($rating)
+        ->create(['user_id' => $user->id, 'pattern_id' => $this->pattern->id, 'created_at' => $when]);
+    $rated($first, 3500, '2026-09-01 10:00:00');
+    $rated($first, 2000, '2026-09-02 10:00:00');
+    $rated($second, 2200, '2026-09-01 11:00:00');
+    reportOutside($candidate, [$third], $this->pattern);
+
+    $this->actingAs($this->admin)->getJson('/api/admin/problem-candidates')
+        ->assertOk()
+        ->assertJsonPath('data.0.suggested_rating', 2100);
+});
+
+it('suggests no rating when no reporter gave one', function (): void {
+    $candidate = ExternalProblem::factory()->create(['platform' => 'codeforces', 'external_id' => '2275F']);
+    reportOutside($candidate, User::factory()->count(3)->create()->all(), $this->pattern);
+
+    $this->actingAs($this->admin)->getJson('/api/admin/problem-candidates')
+        ->assertOk()
+        ->assertJsonPath('data.0.suggested_rating', null);
+});
+
 /*
 |--------------------------------------------------------------------------
 | Approve and reject
@@ -166,6 +190,20 @@ it('approves a candidate into the catalog and moves every report on it to the ne
         ->and(Report::where('external_problem_id', $candidate->id)->pluck('problem_id')->unique()->all())->toBe([$problem->id]);
 
     $this->actingAs($this->admin)->getJson('/api/admin/problem-candidates')->assertJsonCount(0, 'data');
+});
+
+it('approves a candidate with the rating the admin confirms', function (): void {
+    $candidate = ExternalProblem::factory()->create(['platform' => 'codeforces', 'external_id' => '2275F']);
+    reportOutside($candidate, User::factory()->count(3)->create()->all(), $this->pattern);
+
+    $response = $this->actingAs($this->admin)->postJson("/api/admin/problem-candidates/{$candidate->id}/approve", [
+        'problem_name' => 'Hard Problem',
+        'difficulty' => 'hard',
+        'rating' => 2100,
+        'pattern_ids' => [$this->pattern->id],
+    ])->assertCreated()->assertJsonPath('data.rating', 2100);
+
+    expect(Problem::findOrFail($response->json('data.id'))->rating)->toBe(2100);
 });
 
 it('lists a candidate in every user catalog only once the admin approves it', function (): void {

@@ -24,6 +24,7 @@ final class ProblemCandidates
      *     candidate: ExternalProblem,
      *     reporters: int,
      *     suggested_name: string,
+     *     suggested_rating: int|null,
      *     votes: list<array{pattern: Pattern, votes: int}>,
      *     first_reported_at: Carbon,
      *     last_reported_at: Carbon
@@ -49,6 +50,7 @@ final class ProblemCandidates
         $ids = $page->getCollection()->pluck('id');
         $votes = $this->votes($ids);
         $titles = $this->mostUsedTitles($ids);
+        $ratings = $this->suggestedRatings($ids);
         $dates = $this->countingReports()
             ->whereIn('reports.external_problem_id', $ids)
             ->groupBy('reports.external_problem_id')
@@ -60,6 +62,7 @@ final class ProblemCandidates
             'candidate' => $candidate,
             'reporters' => (int) $candidate->getAttribute('reporters'),
             'suggested_name' => $titles[$candidate->id] ?? $candidate->identity()->label(),
+            'suggested_rating' => $ratings[$candidate->id] ?? null,
             'votes' => $votes[$candidate->id] ?? [],
             'first_reported_at' => Carbon::parse($dates[$candidate->id]->getAttribute('first_at')),
             'last_reported_at' => Carbon::parse($dates[$candidate->id]->getAttribute('last_at')),
@@ -102,6 +105,33 @@ final class ProblemCandidates
                 ->sortBy([['votes', 'desc'], fn (array $a, array $b): int => $a['pattern']->name <=> $b['pattern']->name])
                 ->values()
                 ->all())
+            ->all();
+    }
+
+    /**
+     * The median of the ratings reporters gave each candidate, counting only each reporter's latest one, so
+     * one account repeating a value cannot tip it. The admin starts from it and confirms it.
+     *
+     * @param  Collection<int, int>  $ids
+     * @return array<int, int>
+     */
+    private function suggestedRatings(Collection $ids): array
+    {
+        return $this->countingReports()
+            ->whereIn('reports.external_problem_id', $ids)
+            ->whereNotNull('reports.problem_rating')
+            ->orderBy('reports.created_at')
+            ->orderBy('reports.id')
+            ->get(['reports.external_problem_id', 'reports.user_id', 'reports.problem_rating'])
+            ->groupBy('external_problem_id')
+            ->map(function (Collection $group): int {
+                $ratings = $group->keyBy('user_id')->pluck('problem_rating')->map(fn (mixed $rating): int => (int) $rating)->sort()->values();
+                $middle = intdiv($ratings->count(), 2);
+
+                return $ratings->count() % 2 === 1
+                    ? $ratings[$middle]
+                    : (int) round(($ratings[$middle - 1] + $ratings[$middle]) / 2);
+            })
             ->all();
     }
 

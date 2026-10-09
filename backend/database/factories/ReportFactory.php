@@ -38,6 +38,16 @@ class ReportFactory extends Factory
     }
 
     /**
+     * The judge's rating the reporter gave the outside problem.
+     */
+    public function withProblemRating(int $rating): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'problem_rating' => $rating,
+        ]);
+    }
+
+    /**
      * A report that names its problem only by a title the user typed.
      */
     public function custom(string $title = 'Ejercicio del curso'): static

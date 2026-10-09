@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['problem_id', 'external_problem_id', 'problem_title', 'pattern_id', 'result', 'review_duration'])]
+#[Fillable(['problem_id', 'external_problem_id', 'problem_title', 'problem_rating', 'pattern_id', 'result', 'review_duration'])]
 class Report extends Model
 {
     /** @use HasFactory<ReportFactory> */

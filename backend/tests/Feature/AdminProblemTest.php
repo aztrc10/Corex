@@ -215,6 +215,43 @@ it('validates difficulty on store', function (): void {
     ])->assertStatus(422)->assertJsonValidationErrors(['difficulty']);
 });
 
+it('stores the rating of the judge with the problem', function (): void {
+    $pattern = Pattern::factory()->create();
+
+    $response = $this->actingAs($this->admin)->postJson('/api/admin/problems', [
+        'problem_name' => 'Holes',
+        'url' => 'https://codeforces.com/problemset/problem/13/E',
+        'difficulty' => 'hard',
+        'rating' => 2700,
+        'pattern_ids' => [$pattern->id],
+    ]);
+
+    $response->assertCreated()->assertJsonPath('data.rating', 2700);
+    $this->assertDatabaseHas('problems', ['id' => $response->json('data.id'), 'rating' => 2700]);
+});
+
+it('rejects a rating outside 0 to 4000 with 422', function (): void {
+    $pattern = Pattern::factory()->create();
+
+    $this->actingAs($this->admin)->postJson('/api/admin/problems', [
+        'problem_name' => 'Holes',
+        'rating' => 5000,
+        'pattern_ids' => [$pattern->id],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['rating' => 'El rating debe ser un número entre 0 y 4000.']);
+
+    $this->assertDatabaseMissing('problems', ['title' => 'Holes']);
+});
+
+it('clears the rating of a problem on update', function (): void {
+    $problem = Problem::factory()->create(['rating' => 1800]);
+
+    $this->actingAs($this->admin)->patchJson("/api/admin/problems/{$problem->id}", ['rating' => null])
+        ->assertOk()
+        ->assertJsonPath('data.rating', null);
+
+    expect($problem->fresh()->rating)->toBeNull();
+});
+
 /*
 |--------------------------------------------------------------------------
 | Judge identity

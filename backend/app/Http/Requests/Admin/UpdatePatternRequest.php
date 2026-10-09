@@ -29,7 +29,8 @@ class UpdatePatternRequest extends FormRequest
                 'sometimes', 'required', 'string', 'max:100',
                 Rule::unique(Pattern::class, 'name')->ignore($this->route('pattern')),
             ],
-            'tier' => ['sometimes', 'required', 'integer', 'between:1,4'],
+            'tier' => ['sometimes', 'required', 'integer', 'between:1,5'],
+            'track' => ['sometimes', 'required', 'string', Rule::in(Pattern::TRACKS)],
             'description' => ['sometimes', 'nullable', 'string'],
             'sort_order' => ['sometimes', 'nullable', 'integer', 'min:0'],
         ];
@@ -62,7 +63,9 @@ class UpdatePatternRequest extends FormRequest
         return [
             'pattern_name.unique' => 'Ya existe un patrón con ese nombre.',
             'pattern_name.max' => 'El nombre no puede superar los 100 caracteres.',
-            'tier.between' => 'El tier debe ser 1, 2, 3 o 4.',
+            'tier.between' => 'El tier debe ser un número del 1 al 5.',
+            'track.required' => 'El track no puede quedar vacío.',
+            'track.in' => 'El track debe ser interview, competitive o both.',
         ];
     }
 }

@@ -27,7 +27,7 @@ class RoadmapResource extends JsonResource
         $states = $this->resource['states'];
         $now = $this->resource['now'];
 
-        /** @var list<array{id: int, name: string, slug: string, tier: int, sort_order: int, description: string|null, problems_count: int, state: array{strength: 'building'|'fragile'|'growing'|'solid', retention: float|null, next_review_due: CarbonInterface|null, is_overdue: bool}|null}> $nodes */
+        /** @var list<array{id: int, name: string, slug: string, tier: int, track: 'interview'|'competitive'|'both', sort_order: int, description: string|null, problems_count: int, state: array{strength: 'building'|'fragile'|'growing'|'solid', retention: float|null, next_review_due: CarbonInterface|null, is_overdue: bool}|null}> $nodes */
         $nodes = $patterns->map(function (Pattern $pattern) use ($states, $now): array {
             $state = $states->get($pattern->id);
 
@@ -36,6 +36,7 @@ class RoadmapResource extends JsonResource
                 'name' => $pattern->name,
                 'slug' => $pattern->slug,
                 'tier' => $pattern->tier,
+                'track' => $pattern->track,
                 'sort_order' => $pattern->sort_order,
                 'description' => $pattern->description,
                 'problems_count' => $pattern->problems_count,
@@ -52,7 +53,7 @@ class RoadmapResource extends JsonResource
         )->values()->all();
 
         return [
-            /** @var list<array{id: int, name: string, slug: string, tier: int, sort_order: int, description: string|null, problems_count: int, state: array{strength: 'building'|'fragile'|'growing'|'solid', retention: float|null, next_review_due: CarbonInterface|null, is_overdue: bool}|null}> */
+            /** @var list<array{id: int, name: string, slug: string, tier: int, track: 'interview'|'competitive'|'both', sort_order: int, description: string|null, problems_count: int, state: array{strength: 'building'|'fragile'|'growing'|'solid', retention: float|null, next_review_due: CarbonInterface|null, is_overdue: bool}|null}> */
             'nodes' => $nodes,
             /** @var list<array{pattern_id: int, prerequisite_pattern_id: int}> */
             'edges' => $edges,

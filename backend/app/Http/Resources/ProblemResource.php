@@ -23,6 +23,7 @@ class ProblemResource extends JsonResource
             'platform' => $this->platform?->value,
             'description' => $this->description,
             'difficulty' => $this->difficulty,
+            'rating' => $this->rating,
             'patterns' => PatternResource::collection($this->whenLoaded('patterns')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

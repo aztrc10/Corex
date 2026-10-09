@@ -26,6 +26,7 @@ class UpdateProblemRequest extends FormRequest
             'url' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
             'difficulty' => ['sometimes', 'nullable', 'in:easy,medium,hard'],
+            'rating' => ['sometimes', 'nullable', 'integer', 'between:0,4000'],
         ];
     }
 
@@ -47,6 +48,8 @@ class UpdateProblemRequest extends FormRequest
             'problem_name.max' => 'El título no puede superar los 150 caracteres.',
             'url.url' => 'La URL no es válida.',
             'difficulty.in' => 'La dificultad debe ser easy, medium o hard.',
+            'rating.integer' => 'El rating debe ser un número entre 0 y 4000.',
+            'rating.between' => 'El rating debe ser un número entre 0 y 4000.',
         ];
     }
 }

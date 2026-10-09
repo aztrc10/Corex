@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 /**
  * @property ProblemPlatform|null $platform
  */
-#[Fillable(['title', 'slug', 'url', 'platform', 'external_id', 'description', 'difficulty'])]
+#[Fillable(['title', 'slug', 'url', 'platform', 'external_id', 'description', 'difficulty', 'rating'])]
 class Problem extends Model
 {
     /** @use HasFactory<ProblemFactory> */
@@ -108,6 +108,7 @@ class Problem extends Model
     {
         return [
             'platform' => ProblemPlatform::class,
+            'rating' => 'integer',
         ];
     }
 

@@ -47,6 +47,40 @@ it('filters the pattern list by tier', function (): void {
         ->assertJsonPath('data.0.tier', 4);
 });
 
+it('lists the patterns of a goal, the shared ones and any the user already practised', function (): void {
+    $linkedList = Pattern::factory()->tier(1)->interviewOnly()->create();
+    $sorting = Pattern::factory()->tier(1)->create();
+    $segmentTree = Pattern::factory()->tier(4)->competitiveOnly()->create();
+    $fenwick = Pattern::factory()->tier(4)->competitiveOnly()->create();
+    PatternState::factory()->create(['user_id' => $this->user->id, 'pattern_id' => $fenwick->id]);
+
+    $ids = $this->actingAs($this->user)->getJson('/api/user/patterns?track=interview')
+        ->assertOk()
+        ->json('data.*.id');
+
+    expect($ids)->toEqualCanonicalizing([$linkedList->id, $sorting->id, $fenwick->id])
+        ->not->toContain($segmentTree->id);
+});
+
+it('summarizes the catalog of the goal asked for', function (): void {
+    Pattern::factory()->interviewOnly()->create();
+    $sorting = Pattern::factory()->create();
+    Pattern::factory()->competitiveOnly()->create();
+    PatternState::factory()->create(['user_id' => $this->user->id, 'pattern_id' => $sorting->id]);
+
+    $this->actingAs($this->user)->getJson('/api/user/patterns?track=interview')
+        ->assertOk()
+        ->assertJsonPath('meta.summary.total', 2)
+        ->assertJsonPath('meta.summary.started', 1)
+        ->assertJsonPath('meta.summary.unpracticed', 1);
+});
+
+it('rejects a track other than interview or competitive with 422', function (): void {
+    $this->actingAs($this->user)->getJson('/api/user/patterns?track=both')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['track' => 'El track debe ser interview o competitive.']);
+});
+
 /*
 |--------------------------------------------------------------------------
 | Catalog detail

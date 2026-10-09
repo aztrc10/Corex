@@ -107,9 +107,10 @@ it('creates a pattern and derives the slug', function (): void {
     $response->assertStatus(201)
         ->assertJsonPath('data.pattern_name', 'Union Find')
         ->assertJsonPath('data.slug', 'union-find')
-        ->assertJsonPath('data.tier', 3);
+        ->assertJsonPath('data.tier', 3)
+        ->assertJsonPath('data.track', 'both');
 
-    $this->assertDatabaseHas('patterns', ['slug' => 'union-find', 'tier' => 3]);
+    $this->assertDatabaseHas('patterns', ['slug' => 'union-find', 'tier' => 3, 'track' => 'both']);
 });
 
 it('validates pattern creation', function (): void {
@@ -122,14 +123,25 @@ it('validates pattern creation', function (): void {
     $this->actingAs($admin)->postJson('/api/admin/patterns', ['pattern_name' => 'Greedy', 'tier' => 2])
         ->assertStatus(422)->assertJsonValidationErrors(['pattern_name']);
 
-    $this->actingAs($admin)->postJson('/api/admin/patterns', ['pattern_name' => 'X', 'tier' => 5])
-        ->assertStatus(422)->assertJsonValidationErrors(['tier']);
+    $this->actingAs($admin)->postJson('/api/admin/patterns', ['pattern_name' => 'X', 'tier' => 6])
+        ->assertStatus(422)->assertJsonValidationErrors(['tier' => 'El tier debe ser un número del 1 al 5.']);
 });
 
-it('creates a competitive pattern in tier 4', function (): void {
-    $this->actingAs($this->admin)->postJson('/api/admin/patterns', ['pattern_name' => 'Digit DP', 'tier' => 4])
+it('creates a competitive pattern in tier 5', function (): void {
+    $this->actingAs($this->admin)->postJson('/api/admin/patterns', ['pattern_name' => 'XOR Basis', 'tier' => 5, 'track' => 'competitive'])
         ->assertCreated()
-        ->assertJsonPath('data.tier', 4);
+        ->assertJsonPath('data.tier', 5)
+        ->assertJsonPath('data.track', 'competitive');
+
+    $this->assertDatabaseHas('patterns', ['slug' => 'xor-basis', 'tier' => 5, 'track' => 'competitive']);
+});
+
+it('rejects a track other than interview, competitive or both with 422', function (): void {
+    $this->actingAs($this->admin)->postJson('/api/admin/patterns', ['pattern_name' => 'XOR Basis', 'tier' => 5, 'track' => 'olympiad'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['track' => 'El track debe ser interview, competitive o both.']);
+
+    $this->assertDatabaseMissing('patterns', ['slug' => 'xor-basis']);
 });
 
 it('rejects a different name that collides on the derived slug', function (): void {
@@ -196,6 +208,16 @@ it('updates a pattern partially and keeps name unique', function (): void {
 
     $this->actingAs($admin)->patchJson('/api/admin/patterns/999999', ['pattern_name' => 'Z'])
         ->assertStatus(404);
+});
+
+it('moves a pattern to another track', function (): void {
+    $pattern = Pattern::factory()->competitiveOnly()->create();
+
+    $this->actingAs($this->admin)->patchJson("/api/admin/patterns/{$pattern->id}", ['track' => 'interview'])
+        ->assertOk()
+        ->assertJsonPath('data.track', 'interview');
+
+    expect($pattern->fresh()->track)->toBe('interview');
 });
 
 it('treats a null sort order on update as no explicit order', function (): void {

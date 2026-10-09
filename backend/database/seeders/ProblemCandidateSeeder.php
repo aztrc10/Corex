@@ -40,8 +40,8 @@ class ProblemCandidateSeeder extends Seeder
         [
             'url' => 'https://leetcode.com/problems/jump-game-vi/description/',
             'reports' => [
-                ['candidato1', 'dynamic-programming'],
-                ['candidato2', 'dynamic-programming'],
+                ['candidato1', '1-d-dp'],
+                ['candidato2', '1-d-dp'],
                 ['candidato5', 'sliding-window'],
             ],
         ],
@@ -49,10 +49,10 @@ class ProblemCandidateSeeder extends Seeder
         [
             'url' => 'https://atcoder.jp/contests/dp/tasks/dp_b',
             'reports' => [
-                ['candidato3', 'dynamic-programming', 'Frog 2'],
-                ['candidato3', 'dynamic-programming'],
-                ['candidato4', 'dynamic-programming'],
-                ['candidato5', 'dynamic-programming', 'Frog 2'],
+                ['candidato3', '1-d-dp', 'Frog 2'],
+                ['candidato3', '1-d-dp'],
+                ['candidato4', '1-d-dp'],
+                ['candidato5', '1-d-dp', 'Frog 2'],
             ],
         ],
         // Not a candidate: only 2 reporters.

@@ -27,6 +27,7 @@ class StoreProblemRequest extends FormRequest
             'url' => ['nullable', 'url:http,https', 'max:255'],
             'description' => ['nullable', 'string'],
             'difficulty' => ['nullable', 'in:easy,medium,hard'],
+            'rating' => ['nullable', 'integer', 'between:0,4000'],
             'pattern_ids' => ['required', 'array', 'min:1'],
             'pattern_ids.*' => ['integer', 'distinct', Rule::exists('patterns', 'id')],
         ];
@@ -50,6 +51,8 @@ class StoreProblemRequest extends FormRequest
             'problem_name.max' => 'El título no puede superar los 150 caracteres.',
             'url.url' => 'La URL no es válida.',
             'difficulty.in' => 'La dificultad debe ser easy, medium o hard.',
+            'rating.integer' => 'El rating debe ser un número entre 0 y 4000.',
+            'rating.between' => 'El rating debe ser un número entre 0 y 4000.',
             'pattern_ids.required' => 'Debes vincular el problema al menos a un patrón.',
             'pattern_ids.array' => 'Los patrones deben enviarse como una lista.',
             'pattern_ids.min' => 'Debes vincular el problema al menos a un patrón.',

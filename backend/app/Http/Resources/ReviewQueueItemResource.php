@@ -59,6 +59,7 @@ class ReviewQueueItemResource extends JsonResource
                 /** @var 'leetcode'|'codeforces'|'atcoder'|'cses'|'other'|null */
                 'platform' => $problem->platform,
                 'difficulty' => $problem->difficulty,
+                'rating' => $problem->rating === null ? null : (int) $problem->rating,
                 // The pattern of this step, shaped like the catalogue so the report form can
                 // consume the suggestion without a second request.
                 'patterns' => [[

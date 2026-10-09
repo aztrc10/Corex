@@ -39,6 +39,8 @@ class ProblemCandidateResource extends JsonResource
             'external_id' => $identity->externalId,
             'url' => $identity->url(),
             'suggested_name' => (string) $this->resource['suggested_name'],
+            /** @var int|null */
+            'suggested_rating' => $this->resource['suggested_rating'],
             /** @var int */
             'reporters' => $this->resource['reporters'],
             /** @var list<array{pattern: array{id: int, pattern_name: string, slug: string, tier: int}, votes: int}> */

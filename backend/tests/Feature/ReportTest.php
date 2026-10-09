@@ -275,6 +275,70 @@ it('records a judge problem outside the catalog under any pattern and moves that
     Http::assertSentCount(1);
 });
 
+it('keeps the rating a reporter gives a Codeforces problem outside the catalog', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://codeforces.com/problemset/problem/2275/F',
+        'problem_rating' => 2100,
+        'pattern_id' => $pattern->id,
+        'result' => 'hinted',
+    ])->assertCreated();
+
+    $this->assertDatabaseHas('reports', ['user_id' => $user->id, 'problem_rating' => 2100]);
+});
+
+it('rejects a rating on a judge that does not rate its problems with 422', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://leetcode.com/problems/jump-game-vi/',
+        'problem_rating' => 1900,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['problem_rating' => 'Solo los problemas de Codeforces o AtCoder llevan rating.']);
+
+    $this->assertDatabaseCount('reports', 0);
+    Http::assertNothingSent();
+});
+
+it('rejects a reported rating outside 0 to 4000 with 422', function (): void {
+    $user = User::factory()->create();
+    $pattern = Pattern::factory()->create();
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://codeforces.com/problemset/problem/2275/F',
+        'problem_rating' => 5000,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['problem_rating' => 'El rating debe ser un número entre 0 y 4000.']);
+
+    $this->assertDatabaseCount('reports', 0);
+});
+
+it('drops the rating a reporter gives a problem that is already in the catalog', function (): void {
+    Http::fake(['*/review' => Http::response(fsrsResponse())]);
+    [$user, $pattern] = reportFixtures();
+    $problem = Problem::factory()->fromJudge(ProblemPlatform::Codeforces, '13E')->rated(2700)->create();
+    $pattern->problems()->attach($problem);
+
+    $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_url' => 'https://codeforces.com/problemset/problem/13/E',
+        'problem_rating' => 1500,
+        'pattern_id' => $pattern->id,
+        'result' => 'solved',
+    ])->assertCreated();
+
+    $this->assertDatabaseHas('reports', ['problem_id' => $problem->id, 'problem_rating' => null]);
+    expect($problem->fresh()->rating)->toBe(2700);
+});
+
 it('files every spelling of the same judge problem under one row', function (): void {
     Http::fake(['*/review' => Http::response(fsrsResponse())]);
     $pattern = Pattern::factory()->create();

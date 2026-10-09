@@ -22,6 +22,8 @@ class UserResource extends JsonResource
             'role' => $this->role,
             'status' => $this->isActive() ? 'active' : 'inactive',
             'has_completed_onboarding' => $this->has_completed_onboarding,
+            /** @var array{goal: 'interview'|'competitive'|'both', level: 'beginner'|'intermediate'|'advanced', platforms: list<string>, ratings: array<string, int>, known_pattern_ids: list<int>}|null */
+            'practice' => $this->practice,
             'email_verified_at' => $this->email_verified_at,
             'last_login_at' => $this->last_login_at,
             'created_at' => $this->created_at,
