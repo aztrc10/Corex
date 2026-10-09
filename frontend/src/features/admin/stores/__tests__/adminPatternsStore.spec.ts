@@ -29,6 +29,7 @@ const pattern: Pattern = {
   pattern_name: 'Binary Search',
   slug: 'binary-search',
   tier: 1,
+  track: 'both',
   description: null,
   sort_order: 4,
   problems_per_pattern: 2,

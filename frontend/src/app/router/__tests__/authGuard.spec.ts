@@ -10,9 +10,9 @@ import type { User } from '@/features/auth/services/authService'
 
 type Meta = { requiresAuth?: boolean; guestOnly?: boolean; role?: User['role'] }
 
-// Minimal `to` route stub: the guard only reads `matched[].meta`, `fullPath`.
-function route(meta: Meta, fullPath = '/app'): RouteLocationNormalized {
-  return { matched: [{ meta }], meta, fullPath } as unknown as RouteLocationNormalized
+// Minimal `to` route stub: the guard only reads `matched[].meta`, `fullPath` and `name`.
+function route(meta: Meta, fullPath = '/app', name?: string): RouteLocationNormalized {
+  return { matched: [{ meta }], meta, fullPath, name } as unknown as RouteLocationNormalized
 }
 
 function user(role: User['role']): User {
@@ -23,6 +23,7 @@ function user(role: User['role']): User {
     email: 'ada@corex.app',
     role,
     has_completed_onboarding: true,
+    practice: { goal: 'both', level: 'beginner', platforms: ['leetcode'], ratings: {}, known_pattern_ids: [] },
     last_login_at: null,
     created_at: '2026-01-01T00:00:00.000000Z',
   }
@@ -135,5 +136,40 @@ describe('authGuard on the real auth routes', () => {
     ]) {
       expect(authGuard(resolve(path))).toEqual({ name: 'dashboard' })
     }
+  })
+})
+
+describe('authGuard (practice setup)', () => {
+  function signInWithoutProfile() {
+    signIn('user')
+    useAuthStore().user!.practice = null
+  }
+
+  it('takes a user who has not set up their practice to the setup first, keeping where they were going', () => {
+    signInWithoutProfile()
+
+    expect(authGuard(route(userShell, '/app/roadmap', 'roadmap'))).toEqual({
+      name: 'practice.setup',
+      query: { redirect: '/app/roadmap' },
+    })
+  })
+
+  it('sends the dashboard to the setup without a redirect, since it is where the setup ends', () => {
+    signInWithoutProfile()
+
+    expect(authGuard(route(userShell, '/app', 'dashboard'))).toEqual({ name: 'practice.setup', query: {} })
+  })
+
+  it('lets that user open the setup itself', () => {
+    signInWithoutProfile()
+
+    expect(authGuard(route(userShell, '/app/setup', 'practice.setup'))).toBe(true)
+  })
+
+  it('never sends an admin to the setup', () => {
+    signIn('admin')
+    useAuthStore().user!.practice = null
+
+    expect(authGuard(route(adminShell, '/admin', 'admin.dashboard'))).toBe(true)
   })
 })

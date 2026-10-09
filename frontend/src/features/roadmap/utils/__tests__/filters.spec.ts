@@ -14,6 +14,7 @@ function node(id: number, name: string, overrides: Partial<RoadmapNode> = {}): R
     name,
     slug: `pattern-${id}`,
     tier: 1,
+    track: 'both',
     sort_order: 0,
     description: '',
     problems_count: 0,

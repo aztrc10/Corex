@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
+import { inGoal } from '@/shared/utils/practice'
 import { isKnownEmpty, queryKey } from '@/shared/utils/query'
-import { buildGraph, isBlocked, type RoadmapGraph } from '@/features/roadmap/utils/graph'
+import { buildGraph, isBlocked, isMet, type RoadmapGraph } from '@/features/roadmap/utils/graph'
 import {
   filterCounts,
   matchesFilter,
@@ -10,7 +11,12 @@ import {
 } from '@/features/roadmap/utils/filters'
 import type { NeighbourCounts } from '@/features/roadmap/utils/labels'
 import * as roadmapService from '@/features/roadmap/services/roadmapService'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import type { RoadmapEdge, RoadmapNode } from '@/features/roadmap/types/roadmap'
+import type { PracticeGoal } from 'types/practice'
+
+/** `mine`: the patterns of the user's goal; `all`: the whole catalogue. */
+export type RoadmapScope = 'mine' | 'all'
 
 type Status = 'idle' | 'loading' | 'ok' | 'error'
 
@@ -30,8 +36,37 @@ export const useRoadmapStore = defineStore('roadmap', {
     filter: 'all' as RoadmapFilterKey,
     /** Which tier the phone is showing. The board shows every tier at once and ignores it. */
     tier: null as number | null,
+    scope: 'mine' as RoadmapScope,
   }),
   getters: {
+    goal(): PracticeGoal | null {
+      return useAuthStore().user?.practice?.goal ?? null
+    },
+    /** Patterns the caller declared they already know. */
+    knownIds(): Set<number> {
+      return new Set(useAuthStore().user?.practice?.known_pattern_ids ?? [])
+    },
+    /** Only a goal narrower than the whole catalogue gives a choice of scope. */
+    hasScopeChoice(): boolean {
+      return this.goal === 'interview' || this.goal === 'competitive'
+    },
+    /**
+     * The patterns on screen: the goal's, plus any the caller already practiced or declared — a
+     * memory they have is never hidden by the goal they chose.
+     */
+    scopedNodes(): RoadmapNode[] {
+      if (this.scope === 'all' || !this.hasScopeChoice) return this.nodes
+
+      return this.nodes.filter(
+        (node) => inGoal(node.track, this.goal) || isMet(node, this.knownIds),
+      )
+    },
+    /** Declared but not yet practiced, in learning order: what is waiting to be checked. */
+    pendingChecks(): RoadmapNode[] {
+      return this.nodes
+        .filter((node) => node.state === null && this.knownIds.has(node.id))
+        .sort((a, b) => a.tier - b.tier || a.sort_order - b.sort_order)
+    },
     byId(): Map<number, RoadmapNode> {
       return new Map(this.nodes.map((node) => [node.id, node]))
     },
@@ -41,13 +76,16 @@ export const useRoadmapStore = defineStore('roadmap', {
     blockedIds(): Set<number> {
       const graph = this.graph
       const byId = this.byId
+      const known = this.knownIds
 
       return new Set(
-        this.nodes.filter((node) => isBlocked(node, graph, byId)).map((node) => node.id),
+        this.scopedNodes
+          .filter((node) => isBlocked(node, graph, byId, known))
+          .map((node) => node.id),
       )
     },
     tiers(): number[] {
-      return [...new Set(this.nodes.map((node) => node.tier))].sort((a, b) => a - b)
+      return [...new Set(this.scopedNodes.map((node) => node.tier))].sort((a, b) => a - b)
     },
     /** The phone's tier, corrected to one that exists — the catalogue decides, not the state. */
     activeTier(): number | null {
@@ -57,7 +95,7 @@ export const useRoadmapStore = defineStore('roadmap', {
       return this.tier !== null && tiers.includes(this.tier) ? this.tier : (tiers[0] ?? null)
     },
     visibleNodes(): RoadmapNode[] {
-      return this.nodes.filter((node) => matchesFilter(node, this.filter))
+      return this.scopedNodes.filter((node) => matchesFilter(node, this.filter))
     },
     /** Visible patterns of the tier the phone is on. */
     visibleInTier(): RoadmapNode[] {
@@ -66,7 +104,7 @@ export const useRoadmapStore = defineStore('roadmap', {
       return tier === null ? [] : this.visibleNodes.filter((node) => node.tier === tier)
     },
     counts(): Record<RoadmapFilterKey, number> {
-      return filterCounts(this.nodes)
+      return filterCounts(this.scopedNodes)
     },
     selectedNode(): RoadmapNode | null {
       return this.selectedId === null ? null : (this.byId.get(this.selectedId) ?? null)
@@ -96,6 +134,7 @@ export const useRoadmapStore = defineStore('roadmap', {
     neighbours(): (id: number) => NeighbourCounts {
       const graph = this.graph
       const byId = this.byId
+      const known = this.knownIds
 
       return (id: number) => {
         const prerequisites = graph.prerequisites.get(id) ?? []
@@ -103,8 +142,9 @@ export const useRoadmapStore = defineStore('roadmap', {
         return {
           prerequisites: prerequisites.length,
           dependents: (graph.dependents.get(id) ?? []).length,
-          unmet: prerequisites.filter((prerequisiteId) => byId.get(prerequisiteId)?.state === null)
-            .length,
+          unmet: prerequisites.filter(
+            (prerequisiteId) => byId.has(prerequisiteId) && !isMet(byId.get(prerequisiteId), known),
+          ).length,
         }
       }
     },
@@ -115,10 +155,10 @@ export const useRoadmapStore = defineStore('roadmap', {
       )
     },
     practicedCount(): number {
-      return this.nodes.filter((node) => node.state !== null).length
+      return this.scopedNodes.filter((node) => node.state !== null).length
     },
     overdueCount(): number {
-      return this.nodes.filter((node) => node.state?.is_overdue).length
+      return this.scopedNodes.filter((node) => node.state?.is_overdue).length
     },
   },
   actions: {
@@ -163,6 +203,13 @@ export const useRoadmapStore = defineStore('roadmap', {
       this.tier = tier
     },
 
+    /** Narrowing the scope drops a selection it now hides, like a filter does. */
+    setScope(scope: RoadmapScope) {
+      this.scope = scope
+      if (this.selectedId === null) return
+      if (!this.scopedNodes.some((node) => node.id === this.selectedId)) this.selectedId = null
+    },
+
     resetFilters() {
       this.filter = 'all'
     },
@@ -176,6 +223,7 @@ export const useRoadmapStore = defineStore('roadmap', {
       const target = this.byId.get(id)
       if (!target) return
 
+      if (!this.scopedNodes.some((node) => node.id === id)) this.scope = 'all'
       this.resetFilters()
       this.tier = target.tier
       this.selectedId = id

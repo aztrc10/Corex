@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import * as roadmapService from '@/features/roadmap/services/roadmapService'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useRoadmapStore } from '@/features/roadmap/stores/roadmapStore'
 import type { Roadmap, RoadmapNode } from '@/features/roadmap/types/roadmap'
 
@@ -13,6 +14,7 @@ function node(id: number, overrides: Partial<RoadmapNode> = {}): RoadmapNode {
     name: `Pattern ${id}`,
     slug: `pattern-${id}`,
     tier: 1,
+    track: 'both',
     sort_order: 0,
     description: '',
     problems_count: 0,
@@ -40,6 +42,106 @@ const overdue: RoadmapNode['state'] = { ...practiced, is_overdue: true }
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.clearAllMocks()
+})
+
+/** Signs in a user whose practice profile has this goal and these declared patterns. */
+function practising(goal: 'interview' | 'competitive' | 'both', known: number[] = []) {
+  useAuthStore().user = {
+    id: 1,
+    name: 'Ada Lovelace',
+    username: null,
+    email: 'ada@corex.app',
+    role: 'user',
+    has_completed_onboarding: true,
+    practice: { goal, level: 'advanced', platforms: ['codeforces'], ratings: {}, known_pattern_ids: known },
+    last_login_at: null,
+    created_at: '2026-01-01T00:00:00.000000Z',
+  }
+}
+
+describe('roadmapStore (practice goal)', () => {
+  it('shows the patterns of the goal, plus any already practiced or declared known', async () => {
+    practising('interview', [4])
+    respondWith({
+      nodes: [
+        node(1, { track: 'interview' }),
+        node(2, { track: 'both' }),
+        node(3, { track: 'competitive', state: practiced }),
+        node(4, { track: 'competitive' }),
+        node(5, { track: 'competitive' }),
+      ],
+      edges: [],
+    })
+    const store = useRoadmapStore()
+
+    await store.load()
+
+    expect(store.hasScopeChoice).toBe(true)
+    expect(store.scopedNodes.map((item) => item.id)).toEqual([1, 2, 3, 4])
+  })
+
+  it('shows the whole catalogue once the scope is widened, or for a goal of both tracks', async () => {
+    practising('competitive')
+    respondWith({ nodes: [node(1, { track: 'interview' }), node(2, { track: 'competitive' })], edges: [] })
+    const store = useRoadmapStore()
+    await store.load()
+
+    store.setScope('all')
+
+    expect(store.scopedNodes.map((item) => item.id)).toEqual([1, 2])
+
+    practising('both')
+    store.setScope('mine')
+
+    expect(store.hasScopeChoice).toBe(false)
+    expect(store.scopedNodes.map((item) => item.id)).toEqual([1, 2])
+  })
+
+  it('unlocks the patterns that depend on one declared known', async () => {
+    practising('both', [1])
+    respondWith({
+      nodes: [node(1), node(2), node(3)],
+      edges: [
+        { pattern_id: 2, prerequisite_pattern_id: 1 },
+        { pattern_id: 3, prerequisite_pattern_id: 2 },
+      ],
+    })
+    const store = useRoadmapStore()
+
+    await store.load()
+
+    expect([...store.blockedIds]).toEqual([3])
+    expect(store.neighbours(2).unmet).toBe(0)
+  })
+
+  it('lists the declared patterns still to be checked in learning order', async () => {
+    practising('both', [3, 1, 2])
+    respondWith({
+      nodes: [
+        node(1, { tier: 2, sort_order: 0 }),
+        node(2, { tier: 1, sort_order: 5, state: practiced }),
+        node(3, { tier: 1, sort_order: 1 }),
+      ],
+      edges: [],
+    })
+    const store = useRoadmapStore()
+
+    await store.load()
+
+    expect(store.pendingChecks.map((item) => item.id)).toEqual([3, 1])
+  })
+
+  it('widens the scope when a jump lands on a pattern outside the goal', async () => {
+    practising('interview')
+    respondWith({ nodes: [node(1, { track: 'interview' }), node(2, { track: 'competitive' })], edges: [] })
+    const store = useRoadmapStore()
+    await store.load()
+
+    store.jumpTo(2)
+
+    expect(store.scope).toBe('all')
+    expect(store.selectedId).toBe(2)
+  })
 })
 
 describe('roadmapStore', () => {

@@ -23,6 +23,8 @@ const props = defineProps<{
   selectedId: number | null
   nearIds: Set<number>
   blockedIds: Set<number>
+  /** Patterns the caller declared they know. */
+  knownIds?: ReadonlySet<number>
   prerequisiteIds: number[]
   dependentIds: number[]
 }>()
@@ -162,6 +164,7 @@ watch(
         :near="nearIds.has(node.id)"
         :dimmed="selectedId !== null && !nearIds.has(node.id)"
         :blocked="blockedIds.has(node.id)"
+        :known="knownIds?.has(node.id) ?? false"
         @pick="emit('pick', node.id)"
       />
 

@@ -2,6 +2,8 @@ import type {
   MemoryStrength,
   PatternState,
   PatternSummary,
+  PatternTier,
+  PatternTrack,
   ReportResult,
   RetentionCurve,
 } from 'types/memory'
@@ -22,7 +24,8 @@ export type OverviewPattern = {
   id: number
   pattern_name: string
   slug: string
-  tier: 1 | 2 | 3 | 4
+  tier: PatternTier
+  track: PatternTrack
   description: string | null
   sort_order: number | null
   created_at: string

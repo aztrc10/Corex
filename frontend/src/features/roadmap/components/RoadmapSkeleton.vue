@@ -9,8 +9,8 @@ import { BOARD_FILTERS, LIST_FILTERS } from '@/features/roadmap/utils/filters'
 // the page draws, on the board's own geometry, so the answer lands in place instead of reflowing.
 defineProps<{ board: boolean }>()
 
-/** Patterns per tier, as docs/pattern-catalog.md sizes the four tiers of the catalogue. */
-const COLUMNS = [10, 12, 17, 11]
+/** Patterns per tier of the whole catalogue, as the pattern seeder sizes its five tiers. */
+const COLUMNS = [9, 17, 19, 19, 18]
 const BOARD_HEIGHT = HEAD_H + Math.max(...COLUMNS) * (ROW_H + ROW_GAP)
 /** Columns negotiate their width like the board's: between its bounds, scrolling (here, clipping) below. */
 const BOARD_COLUMNS = `repeat(${COLUMNS.length}, minmax(${COL_W_MIN}px, ${COL_W_MAX}px))`

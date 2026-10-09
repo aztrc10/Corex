@@ -4,6 +4,7 @@ import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
 import AccountProfileCard from '@/features/auth/components/AccountProfileCard.vue'
 import ChangePasswordForm from '@/features/auth/components/ChangePasswordForm.vue'
+import PracticeProfileCard from '@/features/practice/components/PracticeProfileCard.vue'
 
 const store = useAuthStore()
 </script>
@@ -19,6 +20,8 @@ const store = useAuthStore()
         <h2 class="mb-4 text-base font-semibold text-on-surface">Cambiar contraseña</h2>
         <ChangePasswordForm />
       </BaseCard>
+
+      <PracticeProfileCard v-if="store.user?.role === 'user'" />
     </div>
   </section>
 </template>

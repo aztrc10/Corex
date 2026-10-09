@@ -24,6 +24,8 @@ const FALLBACK_BOX = { x: 100, y: 100, width: 300, height: 100 }
 /** The curve card keeps growing for this many reads, like a card whose data is still landing. */
 const CURVE_GROWING_READS = 10
 let curveReads = 0
+/** Height the summary gains on top of its box, like a page title whose subtitle lands late. */
+let summaryGrowth = 0
 
 /**
  * jsdom lays nothing out. Every `data-tour` element gets a box from the table above and counts as
@@ -48,6 +50,7 @@ function stubLayout() {
       curveReads += 1
       box.height = 100 + curveReads * 10
     }
+    if (name === 'summary') box.height += summaryGrowth
 
     return {
       ...box,
@@ -131,6 +134,7 @@ async function mountTour() {
     email: 'ada@corex.app',
     role: 'user',
     has_completed_onboarding: false,
+    practice: null,
     last_login_at: null,
     created_at: '2026-01-01T00:00:00.000000Z',
   }
@@ -175,6 +179,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
   curveReads = CURVE_GROWING_READS
+  summaryGrowth = 0
   stubLayout()
   vi.mocked(onboardingService.complete).mockResolvedValue(
     {} as Awaited<ReturnType<typeof onboardingService.complete>>,
@@ -238,6 +243,32 @@ describe('OnboardingTour', () => {
     await new Promise((resolve) => setTimeout(resolve, 500))
     expect(ring()?.style.transform).toBe(ringAt('catalogue'))
     expect(store.step?.id).toBe('catalogue')
+  })
+
+  // While the hole opens it is drawn toward the box measured before, not the live one, so a
+  // target that grows mid-animation has to be picked up once the animation ends.
+  it('takes the box the target grew to while the hole was opening', async () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          addEventListener: vi.fn<() => void>(),
+          removeEventListener: vi.fn<() => void>(),
+        }) as unknown as MediaQueryList,
+    )
+    await mountTour()
+    await vi.waitFor(() => expect(ring()?.style.transform).toBe(ringAt('summary')), {
+      timeout: 3000,
+      interval: 10,
+    })
+    expect(isShown()).toBe(false)
+
+    summaryGrowth = 28
+    window.dispatchEvent(new Event('resize'))
+
+    await shownOn('summary')
+    expect(ring()?.style.height).toBe(`${BOXES.summary!.height + 28 + 2 * 8}px`)
   })
 
   it('makes the user press the real button on the interactive step, then follows them', async () => {

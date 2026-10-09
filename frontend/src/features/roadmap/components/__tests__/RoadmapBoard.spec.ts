@@ -4,13 +4,15 @@ import { mount } from '@vue/test-utils'
 import RoadmapBoard from '@/features/roadmap/components/RoadmapBoard.vue'
 import { PANEL_RESERVE } from '@/features/roadmap/utils/board'
 import type { RoadmapNode } from '@/features/roadmap/types/roadmap'
+import type { PatternTier } from 'types/memory'
 
-function node(id: number, tier: number, overrides: Partial<RoadmapNode> = {}): RoadmapNode {
+function node(id: number, tier: PatternTier, overrides: Partial<RoadmapNode> = {}): RoadmapNode {
   return {
     id,
     name: `Pattern ${id}`,
     slug: `pattern-${id}`,
     tier,
+    track: 'both',
     sort_order: 0,
     description: '',
     problems_count: 0,

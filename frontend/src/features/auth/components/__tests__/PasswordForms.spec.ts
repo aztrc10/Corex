@@ -169,6 +169,7 @@ describe('ChangePasswordForm', () => {
       email: 'learner@example.test',
       role: 'user',
       has_completed_onboarding: true,
+      practice: null,
       last_login_at: null,
       created_at: '2026-09-01T10:00:00Z',
     });

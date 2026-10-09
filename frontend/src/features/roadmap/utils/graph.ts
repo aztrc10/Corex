@@ -26,17 +26,27 @@ export function buildGraph(nodes: RoadmapNode[], edges: RoadmapEdge[]): RoadmapG
 }
 
 /**
+ * Whether the caller has a pattern behind them: practiced it, or declared they already know it.
+ * A declared pattern still has to be proved with a report, but it no longer holds others back.
+ */
+export function isMet(node: RoadmapNode | undefined, known: ReadonlySet<number>): boolean {
+  return node !== undefined && (node.state !== null || known.has(node.id))
+}
+
+/**
  * A node is blocked when the caller has not practiced it yet AND at least one of its
- * prerequisites has not been practiced either — a locked node, not merely an unpracticed one.
+ * prerequisites is not met either — a locked node, not merely an unpracticed one. A prerequisite
+ * missing from `byId` (outside the patterns on screen) never blocks.
  */
 export function isBlocked(
   node: RoadmapNode,
   graph: RoadmapGraph,
   byId: Map<number, RoadmapNode>,
+  known: ReadonlySet<number> = new Set(),
 ): boolean {
-  if (node.state !== null) return false
+  if (isMet(node, known)) return false
 
   const prerequisites = graph.prerequisites.get(node.id) ?? []
 
-  return prerequisites.some((id) => byId.get(id)?.state === null)
+  return prerequisites.some((id) => byId.has(id) && !isMet(byId.get(id), known))
 }

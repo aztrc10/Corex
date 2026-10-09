@@ -127,6 +127,8 @@ const outside = ref(false);
 const outsideUrl = ref('');
 /** Only what the user typed; the name a recognized link gives is a placeholder, never sent. */
 const outsideTitle = ref('');
+/** Typed as text; sent only for a Codeforces or AtCoder problem outside the catalog. */
+const outsideRating = ref('');
 const outsidePatternId = ref<number | null>(null);
 const LOOKUP_DELAY_MS = 400;
 let lookupTimer: ReturnType<typeof setTimeout> | undefined;
@@ -150,6 +152,7 @@ function backToCatalog() {
   outside.value = false;
   outsideUrl.value = '';
   outsideTitle.value = '';
+  outsideRating.value = '';
   forgetLookup();
 }
 
@@ -283,12 +286,43 @@ const problemPlatform = computed(() =>
   outside.value ? lookup.result?.platform : problem.value?.platform,
 );
 
+/** The rating field shows, and counts, only for a judge that rates problems and one outside the catalog. */
+const ratingAsked = computed(
+  () =>
+    outside.value &&
+    lookup.status === 'ok' &&
+    !lookup.result?.problem &&
+    (lookup.result?.platform === 'codeforces' || lookup.result?.platform === 'atcoder'),
+);
+
+/** The rating typed, as a number, when the field is shown and filled; 'invalid' when it is not one. */
+const outsideRatingValue = computed<number | null | 'invalid'>(() => {
+  const raw = outsideRating.value.trim();
+  if (!ratingAsked.value || raw === '') return null;
+
+  const value = Number(raw);
+
+  return Number.isInteger(value) && value >= 0 && value <= 4000 ? value : 'invalid';
+});
+
 /** Names the judge when there is one; a link to any other site just opens the problem. */
 const openText = computed(() =>
   problemPlatform.value && problemPlatform.value !== 'other'
     ? `Abrir en ${PLATFORM_LABEL[problemPlatform.value]}`
     : 'Abrir problema',
 );
+
+/** The summary's difficulty: the catalog's, with the judge's rating, or the rating typed for one outside. */
+const difficultySummary = computed(() => {
+  if (outside.value) {
+    return typeof outsideRatingValue.value === 'number' ? `Rating ${outsideRatingValue.value}` : '—';
+  }
+  if (!problem.value?.difficulty) return '—';
+
+  const label = DIFFICULTY_LABEL[problem.value.difficulty];
+
+  return problem.value.rating ? `${label} · ${problem.value.rating}` : label;
+});
 
 const durationProblem = computed(() => durationError(seconds.value));
 
@@ -299,6 +333,7 @@ const reviewDuration = computed(() =>
 const canSubmit = computed(
   () =>
     (outside.value ? outsideProblemReady.value : problem.value !== null) &&
+    outsideRatingValue.value !== 'invalid' &&
     selectedPattern.value !== null &&
     result.value !== null &&
     !durationProblem.value,
@@ -309,6 +344,7 @@ const errorHint = computed<Record<string, string>>(() => ({
   problem_id: 'Revisa el problema elegido en el paso 01.',
   problem_url: 'Revisa el link del paso 01.',
   problem_title: 'Revisa el nombre del problema del paso 01.',
+  problem_rating: 'Revisa el rating del problema del paso 01.',
   pattern_id: `Elige uno de los patrones del paso ${steps.value.pattern ?? '02'}.`,
   result: `Marca cómo te fue en el paso ${steps.value.result}.`,
   review_duration: `Revisa la duración del paso ${steps.value.duration}.`,
@@ -334,14 +370,19 @@ function fieldError(field: string): string {
  * A catalog problem goes by id; one outside it by the link the API rebuilt (never the one typed)
  * and/or the name the user wrote.
  */
-function problemFields(): Pick<ReportPayload, 'problem_id' | 'problem_url' | 'problem_title'> {
+function problemFields(): Pick<
+  ReportPayload,
+  'problem_id' | 'problem_url' | 'problem_title' | 'problem_rating'
+> {
   if (!outside.value) return { problem_id: problem.value?.id };
 
   const title = outsideTitle.value.trim();
+  const rating = outsideRatingValue.value;
 
   return {
     ...(lookup.result ? { problem_url: lookup.result.url } : {}),
     ...(title ? { problem_title: title } : {}),
+    ...(typeof rating === 'number' ? { problem_rating: rating } : {}),
   };
 }
 
@@ -394,8 +435,15 @@ function submit() {
         :lookup-error="lookup.error"
         :url-error="fieldError('problem_url')"
         :title-error="fieldError('problem_title')"
+        :rating="outsideRating"
+        :rating-error="
+          outsideRatingValue === 'invalid'
+            ? 'Escribe un número entero entre 0 y 4000.'
+            : fieldError('problem_rating')
+        "
         @update:url="outsideUrl = $event"
         @update:title="outsideTitle = $event"
+        @update:rating="outsideRating = $event"
         @catalog="backToCatalog"
         @use-catalog-problem="useCatalogProblem"
       />
@@ -656,9 +704,7 @@ function submit() {
           </div>
           <div class="flex justify-between gap-3">
             <dt class="text-on-surface-variant">Dificultad</dt>
-            <dd>
-              {{ !outside && problem?.difficulty ? DIFFICULTY_LABEL[problem.difficulty] : '—' }}
-            </dd>
+            <dd class="tabular">{{ difficultySummary }}</dd>
           </div>
           <div class="flex justify-between gap-3">
             <dt class="text-on-surface-variant">Patrón</dt>

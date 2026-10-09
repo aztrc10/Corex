@@ -60,6 +60,7 @@ function practicedWith(nextReviewDue: string, spanDays: number): LastPracticed {
       pattern_name: 'BFS / DFS',
       slug: 'bfs-dfs',
       tier: 1,
+      track: 'both',
       description: null,
       sort_order: null,
       created_at: NOW,

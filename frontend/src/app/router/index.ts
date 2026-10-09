@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { authGuard } from '@/app/router/guards';
 import AuthLayout from '@/app/layouts/AuthLayout.vue';
 import AppLayout from '@/app/layouts/AppLayout.vue';
+import FocusLayout from '@/app/layouts/FocusLayout.vue';
 
 const routes = [
   {
@@ -70,6 +71,19 @@ const routes = [
         path: 'verify-email',
         name: 'verify-email',
         component: () => import('@/features/auth/pages/VerifyEmailPage.vue'),
+      },
+    ],
+  },
+  {
+    // First-run setup: outside AppLayout, so neither the navigation nor the tour sits on top of it.
+    path: '/app/setup',
+    component: FocusLayout,
+    meta: { requiresAuth: true, role: 'user' },
+    children: [
+      {
+        path: '',
+        name: 'practice.setup',
+        component: () => import('@/features/practice/pages/PracticeSetupPage.vue'),
       },
     ],
   },

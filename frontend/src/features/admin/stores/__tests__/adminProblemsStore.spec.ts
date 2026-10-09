@@ -35,6 +35,7 @@ const pattern: Pattern = {
   pattern_name: 'HashMap / HashSet',
   slug: 'hashmap-hashset',
   tier: 1,
+  track: 'both',
   description: null,
   sort_order: 1,
   problems_per_pattern: 1,

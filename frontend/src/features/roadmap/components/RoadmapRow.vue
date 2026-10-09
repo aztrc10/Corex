@@ -8,14 +8,16 @@ import type { RoadmapNode } from '@/features/roadmap/types/roadmap'
 const props = defineProps<{
   node: RoadmapNode
   blocked: boolean
+  /** Declared known by the caller and not practiced yet: it asks to be checked. */
+  known?: boolean
   counts: NeighbourCounts
   now: Date
 }>()
 
 defineEmits<{ pick: [] }>()
 
-const meta = computed(() => metaLabel(props.node, props.blocked, 'Bloq.'))
-const sub = computed(() => subLabel(props.node, props.counts, props.now))
+const meta = computed(() => metaLabel(props.node, props.blocked, 'Bloq.', props.known))
+const sub = computed(() => subLabel(props.node, props.counts, props.now, props.known))
 const overdue = computed(() => props.node.state?.is_overdue === true)
 </script>
 

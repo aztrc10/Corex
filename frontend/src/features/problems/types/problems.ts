@@ -12,6 +12,8 @@ export type CatalogProblem = {
   platform: ProblemPlatform | null
   description: string | null
   difficulty: ProblemDifficulty | null
+  /** The judge's own rating (Codeforces, or the AtCoder Problems estimate). */
+  rating: number | null
   patterns: ProblemPattern[]
 }
 

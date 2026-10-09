@@ -13,6 +13,7 @@ vi.mock('@/features/patterns/services/patternService', () => ({
 
 import * as patternService from '@/features/patterns/services/patternService'
 import { usePatternsStore } from '@/features/patterns/stores/patternsStore'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 
 const list = patternService.list as unknown as Mock<AnyMockFn>
 
@@ -87,6 +88,29 @@ describe('patternsStore', () => {
       order: undefined,
       page: 1,
     })
+  })
+
+  it('narrows the list to the goal of the user unless the whole catalogue is asked for', async () => {
+    list.mockResolvedValue(page())
+    useAuthStore().user = {
+      id: 1,
+      name: 'Ada Lovelace',
+      username: null,
+      email: 'ada@corex.app',
+      role: 'user',
+      has_completed_onboarding: true,
+      practice: { goal: 'competitive', level: 'advanced', platforms: ['codeforces'], ratings: {}, known_pattern_ids: [] },
+      last_login_at: null,
+      created_at: '2026-01-01T00:00:00.000000Z',
+    }
+    const store = usePatternsStore()
+
+    await store.load()
+    await store.setFilters({ scope: 'all' })
+
+    expect(store.hasScopeChoice).toBe(true)
+    expect(list).toHaveBeenNthCalledWith(1, expect.objectContaining({ track: 'competitive' }))
+    expect(list).toHaveBeenNthCalledWith(2, expect.objectContaining({ track: undefined }))
   })
 
   it('keeps the page when only the page changes and sends a non-default order', async () => {

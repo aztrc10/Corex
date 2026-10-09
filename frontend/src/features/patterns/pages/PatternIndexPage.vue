@@ -7,6 +7,9 @@ import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
 import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
+import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
+import { TRACK_LABEL } from '@/shared/utils/track'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import PatternCardList from '@/features/patterns/components/PatternCardList.vue'
 import PatternFilters from '@/features/patterns/components/PatternFilters.vue'
 import PatternSummaryCards from '@/features/patterns/components/PatternSummaryCards.vue'
@@ -58,11 +61,34 @@ const showSkeleton = computed(
     !store.isEmpty,
 )
 const refreshing = computed(() => store.status === 'loading' && store.items.length > 0)
+
+const auth = useAuthStore()
+
+/** The user's goal or the whole catalogue, as on the roadmap; only offered when the goal narrows it. */
+const scopeOptions = computed(() => {
+  const goal = auth.user?.practice?.goal
+
+  return [
+    { value: 'mine', label: goal ? TRACK_LABEL[goal] : 'Mi objetivo' },
+    { value: 'all', label: 'Todo el catálogo' },
+  ]
+})
 </script>
 
 <template>
   <section class="flex flex-col gap-4">
     <AppPageHeader title="Patrones" :subtitle="subtitle" />
+
+    <BaseSegmented
+      v-if="store.hasScopeChoice"
+      plain
+      hide-label
+      label="Patrones que ves"
+      class="sm:w-[22rem] sm:self-start"
+      :options="scopeOptions"
+      :model-value="store.filters.scope"
+      @update:model-value="store.setFilters({ scope: $event === 'all' ? 'all' : 'mine' })"
+    />
 
     <PatternSummaryCards v-if="store.summary" :summary="store.summary" :now="now" />
 

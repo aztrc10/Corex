@@ -11,6 +11,7 @@ function node(overrides: Partial<RoadmapNode> = {}): RoadmapNode {
     name: 'Sliding Window',
     slug: 'sliding-window',
     tier: 1,
+    track: 'both',
     sort_order: 0,
     description: '',
     problems_count: 0,
@@ -92,5 +93,23 @@ describe('subLabel', () => {
     expect(subLabel(practiced, { prerequisites: 0, dependents: 2, unmet: 0 }, NOW)).toBe(
       'Repaso en 4 d · abre 2',
     )
+  })
+})
+
+describe('a pattern declared known', () => {
+  const now = new Date('2026-09-28T12:00:00Z')
+  const counts = { prerequisites: 1, dependents: 2, unmet: 1 }
+
+  it('asks to be checked instead of reading as new or blocked', () => {
+    expect(metaLabel(node(), true, 'Bloq.', true)).toBe('Comprobar')
+    expect(subLabel(node(), counts, now, true)).toBe('Ya lo dominas')
+  })
+
+  it('shows its retention once a report proved it', () => {
+    const proved = node({
+      state: { strength: 'solid', retention: 0.92, next_review_due: null, is_overdue: false },
+    })
+
+    expect(metaLabel(proved, false, '—', true)).toBe('92%')
   })
 })

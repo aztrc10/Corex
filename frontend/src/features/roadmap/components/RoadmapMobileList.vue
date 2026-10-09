@@ -14,6 +14,8 @@ const props = defineProps<{
   tier: number | null
   rows: RoadmapNode[]
   blockedIds: Set<number>
+  /** Patterns the caller declared they know. */
+  knownIds?: ReadonlySet<number>
   neighbours: (id: number) => NeighbourCounts
   now: Date
 }>()
@@ -49,6 +51,7 @@ const nextTier = computed(() => {
       :key="node.id"
       :node="node"
       :blocked="blockedIds.has(node.id)"
+      :known="knownIds?.has(node.id) ?? false"
       :counts="neighbours(node.id)"
       :now="now"
       @pick="$emit('pick', node.id)"

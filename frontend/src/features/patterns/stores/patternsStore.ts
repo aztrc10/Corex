@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { normalizeApiError } from '@/shared/utils/http'
 import { isKnownEmpty, queryKey } from '@/shared/utils/query'
 import * as patternService from '@/features/patterns/services/patternService'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import type { PatternListParams } from '@/features/patterns/services/patternService'
 import type {
   CatalogSummary,
@@ -15,6 +16,7 @@ import type { ValidationErrors } from 'types/api'
 type Status = 'idle' | 'loading' | 'ok' | 'error'
 
 const emptyFilters = (): PatternFilters => ({
+  scope: 'mine',
   pattern_name: '',
   tier: '',
   review: '',
@@ -22,9 +24,17 @@ const emptyFilters = (): PatternFilters => ({
   page: 1,
 })
 
+/** The goal that narrows the list, when the user has one narrower than the whole catalogue. */
+function narrowGoal(): 'interview' | 'competitive' | undefined {
+  const goal = useAuthStore().user?.practice?.goal
+
+  return goal === 'interview' || goal === 'competitive' ? goal : undefined
+}
+
 /** Only the filters the user actually set reach the API; `catalog` is its default order. */
 function toParams(filters: PatternFilters): PatternListParams {
   return {
+    track: filters.scope === 'mine' ? narrowGoal() : undefined,
     pattern_name: filters.pattern_name || undefined,
     tier: filters.tier || undefined,
     review: filters.review || undefined,
@@ -49,6 +59,7 @@ export const usePatternsStore = defineStore('patterns', {
   }),
   getters: {
     summary: (state): CatalogSummary | null => state.meta?.summary ?? null,
+    hasScopeChoice: (): boolean => narrowGoal() !== undefined,
     isEmpty: (state): boolean => isKnownEmpty(state, queryKey(toParams(state.filters))),
     hasFilters: (state): boolean =>
       Boolean(state.filters.pattern_name || state.filters.tier || state.filters.review),

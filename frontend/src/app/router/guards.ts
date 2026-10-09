@@ -13,7 +13,8 @@ export function homeRouteFor(role: UserRole | null): RouteLocationRaw {
  * Centralized access guard. A visitor is authenticated only with a stored token
  * AND a resolved user (main.ts awaits the session bootstrap before installing the
  * router). `requiresAuth` routes need that session; `guestOnly` routes send it to
- * its role home; a route whose `meta.role` differs from the user's role does too.
+ * its role home; a route whose `meta.role` differs from the user's role does too. A user who
+ * has not answered the practice setup is taken there first, since it decides what they see.
  */
 export function authGuard(to: RouteLocationNormalized) {
   const store = useAuthStore()
@@ -36,6 +37,9 @@ export function authGuard(to: RouteLocationNormalized) {
   if (requiredRole && requiredRole !== role) {
     store.setAccessNotice('No tienes permisos para acceder a esa sección.');
     return homeRouteFor(role)
+  }
+  if (requiredRole === 'user' && store.user?.practice === null && to.name !== 'practice.setup') {
+    return { name: 'practice.setup', query: to.name === 'dashboard' ? {} : { redirect: to.fullPath } }
   }
   return true
 }

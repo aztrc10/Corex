@@ -14,6 +14,7 @@ const learner: User = {
   email: 'user@corex.test',
   role: 'user',
   has_completed_onboarding: true,
+  practice: null,
   last_login_at: '2026-09-16T10:00:00.000000Z',
   created_at: '2026-09-02T12:00:00.000000Z',
 }

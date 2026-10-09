@@ -15,11 +15,15 @@ const props = defineProps<{
   lookupError: string
   urlError?: string
   titleError?: string
+  /** The judge's rating, asked only for a Codeforces or AtCoder problem outside the catalog. */
+  rating: string
+  ratingError?: string
 }>()
 
 const emit = defineEmits<{
   'update:url': [value: string]
   'update:title': [value: string]
+  'update:rating': [value: string]
   /** Back to the catalog search. */
   catalog: []
   /** The link turned out to be a catalog problem, and the user chose to report it as such. */
@@ -29,6 +33,21 @@ const emit = defineEmits<{
 /** The name a recognized link gives the problem; it stands in for an empty name field. */
 const linkName = computed(() =>
   props.lookupStatus === 'ok' ? (props.lookup?.suggested_name ?? '') : '',
+)
+
+/** The judge of a recognized link outside the catalog, when it rates its problems. */
+const ratedJudge = computed(() => {
+  const platform = props.lookupStatus === 'ok' && !props.lookup?.problem ? props.lookup?.platform : null
+
+  return platform === 'codeforces' || platform === 'atcoder' ? platform : null
+})
+
+// Codeforces prints the rating on the problem; AtCoder has none, so its estimate comes from
+// AtCoder Problems.
+const ratingHint = computed(() =>
+  ratedJudge.value === 'atcoder'
+    ? 'Opcional · la dificultad que estima AtCoder Problems.'
+    : 'Opcional · el que muestra Codeforces en el problema.',
 )
 
 // The hint names the fallback too: screen readers do not reliably announce a placeholder.
@@ -116,6 +135,24 @@ const titleHint = computed(() => {
         :error="titleError"
         :hint="titleHint"
         @update:model-value="emit('update:title', $event)"
+      />
+
+      <BaseInput
+        v-if="ratedJudge"
+        id="report-problem-rating"
+        label="Rating del problema"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="4000"
+        step="1"
+        mono
+        :placeholder="ratedJudge === 'atcoder' ? '1200' : '1600'"
+        :model-value="rating"
+        :error="ratingError"
+        :hint="ratingHint"
+        class="sm:max-w-[16rem]"
+        @update:model-value="emit('update:rating', $event)"
       />
     </div>
   </section>

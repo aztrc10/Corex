@@ -17,6 +17,8 @@ const props = withDefaults(
     prerequisites: RoadmapNode[]
     dependents: RoadmapNode[]
     blockedIds: Set<number>
+    /** Patterns the caller declared they know. */
+    knownIds?: ReadonlySet<number>
     /** Tightens every row for the 17.5rem panel, where a pointer does the aiming. */
     dense?: boolean
   }>(),
@@ -59,11 +61,11 @@ const sections = computed(() => [
               </span>
               <span v-if="!dense" class="tabular font-mono text-xs text-on-surface-variant">
                 Tier {{ related.tier }} ·
-                {{ metaLabel(related, blockedIds.has(related.id), 'Bloq.') }}
+                {{ metaLabel(related, blockedIds.has(related.id), 'Bloq.', knownIds?.has(related.id)) }}
               </span>
             </span>
             <span v-if="dense" class="tabular shrink-0 font-mono text-xs text-on-surface-variant">
-              {{ metaLabel(related, blockedIds.has(related.id)) }}
+              {{ metaLabel(related, blockedIds.has(related.id), '—', knownIds?.has(related.id)) }}
             </span>
             <i
               v-else

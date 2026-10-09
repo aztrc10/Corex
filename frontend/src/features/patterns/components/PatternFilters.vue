@@ -5,12 +5,15 @@ import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
 import type { SelectOption } from '@/shared/components/ui/types'
 import { tierLabel } from '@/shared/utils/tier'
 import type { PatternFilters, PatternReviewFilter } from '@/features/patterns/types/patterns'
+import type { PatternTier } from 'types/memory'
 
 defineProps<{ filters: PatternFilters; hasFilters: boolean }>()
 
 const emit = defineEmits<{ update: [partial: Partial<PatternFilters>]; clear: [] }>()
 
-const TIER_OPTIONS: SelectOption[] = [1, 2, 3, 4].map((tier) => ({
+const TIERS: PatternTier[] = [1, 2, 3, 4, 5]
+
+const TIER_OPTIONS: SelectOption[] = TIERS.map((tier) => ({
   value: tier,
   label: tierLabel(tier),
 }))
@@ -27,8 +30,8 @@ const ORDER_OPTIONS: SelectOption[] = [
 ]
 
 function setTier(value: string) {
-  const tier = Number(value)
-  emit('update', { tier: tier === 1 || tier === 2 || tier === 3 || tier === 4 ? tier : '' })
+  const tier = TIERS.find((candidate) => candidate === Number(value))
+  emit('update', { tier: tier ?? '' })
 }
 
 function setReview(value: string) {

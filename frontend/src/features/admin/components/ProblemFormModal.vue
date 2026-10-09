@@ -36,12 +36,13 @@ const props = withDefaults(
 
 const emit = defineEmits<{ submit: [payload: ProblemPayload]; close: [] }>()
 
-const FIELDS = ['problem_name', 'pattern_ids', 'difficulty', 'url', 'description'] as const
+const FIELDS = ['problem_name', 'pattern_ids', 'difficulty', 'rating', 'url', 'description'] as const
 
 const form = reactive({
   problem_name: '',
   pattern_ids: [] as number[],
   difficulty: null as Difficulty | null,
+  rating: '',
   url: '',
   description: '',
 })
@@ -80,6 +81,7 @@ function reset() {
   form.problem_name = props.model?.problem_name ?? ''
   form.pattern_ids = props.model?.patterns?.map((pattern) => pattern.id) ?? []
   form.difficulty = props.model?.difficulty ?? null
+  form.rating = props.model?.rating == null ? '' : String(props.model.rating)
   form.url = toDisplayUrl(props.model?.url)
   form.description = props.model?.description ?? ''
   localError.value = ''
@@ -116,6 +118,7 @@ function currentValues(): ProblemFormValues {
     url: toApiUrl(form.url),
     description: form.description.trim() || null,
     difficulty: form.difficulty,
+    rating: form.rating.trim() === '' ? null : Number(form.rating),
   }
 }
 
@@ -149,6 +152,7 @@ function submit() {
   if (values.description !== (original.description ?? null))
     payload.description = values.description
   if (values.difficulty !== (original.difficulty ?? null)) payload.difficulty = values.difficulty
+  if (values.rating !== (original.rating ?? null)) payload.rating = values.rating
 
   if (Object.keys(payload).length === 0) {
     emit('close')
@@ -237,6 +241,22 @@ function submit() {
         placeholder="leetcode.com/problems/valid-parentheses/"
         :error="fieldError('url')"
         @update:model-value="touch('url')"
+      />
+
+      <BaseInput
+        id="problem-rating"
+        v-model="form.rating"
+        label="Rating del juez"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="4000"
+        step="1"
+        mono
+        placeholder="1600"
+        hint="Opcional · el rating de Codeforces o la estimación de AtCoder Problems"
+        :error="fieldError('rating')"
+        @update:model-value="touch('rating')"
       />
 
       <BaseTextarea

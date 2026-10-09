@@ -7,9 +7,10 @@ import BaseInput from '@/shared/components/ui/BaseInput.vue'
 import BaseModal from '@/shared/components/ui/BaseModal.vue'
 import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
 import BaseTextarea from '@/shared/components/ui/BaseTextarea.vue'
-import { TIER_SEGMENTS } from '@/features/admin/types/admin'
+import { TIER_SEGMENTS, TRACK_SEGMENTS } from '@/features/admin/types/admin'
 import type { Pattern, PatternPayload, Tier } from '@/features/admin/types/admin'
 import type { ValidationErrors } from 'types/api'
+import type { PatternTrack } from 'types/memory'
 
 const props = withDefaults(
   defineProps<{
@@ -25,11 +26,12 @@ const props = withDefaults(
 
 const emit = defineEmits<{ submit: [payload: PatternPayload]; close: [] }>()
 
-const FIELDS = ['pattern_name', 'tier', 'description', 'sort_order'] as const
+const FIELDS = ['pattern_name', 'tier', 'track', 'description', 'sort_order'] as const
 
 const form = reactive({
   pattern_name: '',
   tier: null as Tier | null,
+  track: 'both' as PatternTrack,
   description: '',
   sort_order: '',
 })
@@ -63,6 +65,7 @@ function touch(field: string) {
 function reset() {
   form.pattern_name = props.model?.pattern_name ?? ''
   form.tier = props.model?.tier ?? null
+  form.track = props.model?.track ?? 'both'
   form.description = props.model?.description ?? ''
   form.sort_order = props.model?.sort_order == null ? '' : String(props.model.sort_order)
   localError.value = ''
@@ -85,10 +88,16 @@ function setTier(value: string | number | null) {
   touch('tier')
 }
 
+function setTrack(value: string | number | null) {
+  form.track = (value ?? 'both') as PatternTrack
+  touch('track')
+}
+
 function currentValues(): Required<PatternPayload> {
   return {
     pattern_name: form.pattern_name.trim(),
     tier: (form.tier ?? 1) as Tier,
+    track: form.track,
     description: form.description.trim() || null,
     sort_order: form.sort_order.trim() === '' ? null : Number(form.sort_order),
   }
@@ -121,6 +130,7 @@ function submit() {
   const payload: PatternPayload = {}
   if (values.pattern_name !== original.pattern_name) payload.pattern_name = values.pattern_name
   if (values.tier !== original.tier) payload.tier = values.tier
+  if (values.track !== original.track) payload.track = values.track
   if (values.description !== (original.description ?? null))
     payload.description = values.description
   if (values.sort_order !== (original.sort_order ?? null)) payload.sort_order = values.sort_order
@@ -182,6 +192,15 @@ function submit() {
           @update:model-value="touch('sort_order')"
         />
       </div>
+
+      <BaseSegmented
+        label="Track"
+        hint="Define a quién se le muestra según su objetivo."
+        :options="TRACK_SEGMENTS"
+        :model-value="form.track"
+        :error="fieldError('track')"
+        @update:model-value="setTrack"
+      />
 
       <BaseTextarea
         id="pattern-description"

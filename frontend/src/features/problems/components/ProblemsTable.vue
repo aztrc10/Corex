@@ -37,7 +37,12 @@ const LINK =
       </span>
     </template>
     <template #cell-difficulty="{ row }">
-      <DifficultyBadge v-if="row.difficulty" :difficulty="row.difficulty" shape="pill" />
+      <DifficultyBadge
+        v-if="row.difficulty"
+        :difficulty="row.difficulty"
+        :rating="row.rating"
+        shape="pill"
+      />
       <span v-else class="text-on-surface-variant">—</span>
     </template>
     <template #cell-patterns="{ row }">

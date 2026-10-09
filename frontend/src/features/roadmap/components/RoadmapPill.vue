@@ -17,14 +17,20 @@ const props = defineProps<{
   /** Something else is selected and this pattern is not next to it. */
   dimmed: boolean
   blocked: boolean
+  /** Declared known by the caller and not practiced yet: it asks to be checked. */
+  known?: boolean
 }>()
 
 defineEmits<{ pick: [] }>()
 
-const meta = computed(() => metaLabel(props.node, props.blocked))
+const meta = computed(() => metaLabel(props.node, props.blocked, '—', props.known))
+
+/** On the tight board a declared pattern speaks through its check icon; the word stays in its name. */
+const showMeta = computed(() => !(props.known && props.node.state === null))
 
 const statusIcon = computed(() => {
   if (props.node.state?.is_overdue) return 'bi-record-circle'
+  if (props.known && props.node.state === null) return 'bi-check2-circle'
 
   return props.blocked ? 'bi-lock-fill' : ''
 })
@@ -66,6 +72,7 @@ const statusIcon = computed(() => {
       aria-hidden="true"
     />
     <span
+      v-if="showMeta"
       class="tabular shrink-0 font-mono text-micro font-semibold whitespace-nowrap"
       :class="node.state?.is_overdue ? 'text-danger' : 'text-on-surface-variant'"
     >

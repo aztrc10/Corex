@@ -14,6 +14,7 @@ export function withCurveDemo(overview: UserOverview, now: Date): UserOverview {
     pattern_name: 'Two Pointers',
     slug: 'two-pointers',
     tier: 1 as const,
+    track: 'both' as const,
     description: null,
     sort_order: 0,
     created_at: state.created_at,

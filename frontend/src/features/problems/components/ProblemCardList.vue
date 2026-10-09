@@ -28,7 +28,12 @@ defineProps<{ problems: CatalogProblem[] }>()
 
       <span class="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
         <span v-if="problem.platform">{{ PLATFORM_LABEL[problem.platform] }}</span>
-        <DifficultyBadge v-if="problem.difficulty" :difficulty="problem.difficulty" shape="pill" />
+        <DifficultyBadge
+          v-if="problem.difficulty"
+          :difficulty="problem.difficulty"
+          :rating="problem.rating"
+          shape="pill"
+        />
       </span>
 
       <span v-if="problem.patterns.length" class="flex flex-wrap items-center gap-2">

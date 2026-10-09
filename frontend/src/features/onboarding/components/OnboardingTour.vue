@@ -84,7 +84,7 @@ async function openHole(to: Hole) {
   hole.value = { ...to }
   await wait(MOVE_MS)
   holeMs.value = 0
-  following.value = true
+  catchUp()
 }
 
 async function glideHole(to: Hole) {
@@ -93,7 +93,16 @@ async function glideHole(to: Hole) {
   hole.value = { ...to }
   await wait(MOVE_MS)
   holeMs.value = 0
+  catchUp()
+}
+
+/**
+ * Back to following the live target. Whatever it did during the animation — a page title gaining
+ * its subtitle as the summary loads — was measured but not drawn, so the hole takes the latest box.
+ */
+function catchUp() {
   following.value = true
+  if (spot.hole.value) hole.value = { ...spot.hole.value }
 }
 
 async function hideCard() {

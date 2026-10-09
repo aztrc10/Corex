@@ -4,7 +4,9 @@ import { computed, ref } from 'vue'
 import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
 import DifficultyBadge from '@/shared/components/ui/DifficultyBadge.vue'
 import type { SegmentedOption } from '@/shared/components/ui/types'
-import { DIFFICULTY_LABEL, openProblemLabel } from '@/shared/utils/memory'
+import { DIFFICULTY_LABEL, PLATFORM_LABEL, openProblemLabel } from '@/shared/utils/memory'
+import { orderForPractice } from '@/shared/utils/practice'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import type { PatternProblem } from '@/features/patterns/types/patterns'
 import type { ProblemDifficulty } from 'types/memory'
 
@@ -20,10 +22,15 @@ const OPTIONS: SegmentedOption[] = [
   })),
 ]
 
+const auth = useAuthStore()
+
+// A ladder for this user: their judges first, then easy to hard.
+const ordered = computed(() => orderForPractice(props.problems, auth.user?.practice))
+
 const visible = computed(() =>
   difficulty.value === ''
-    ? props.problems
-    : props.problems.filter((problem) => problem.difficulty === difficulty.value),
+    ? ordered.value
+    : ordered.value.filter((problem) => problem.difficulty === difficulty.value),
 )
 
 function setDifficulty(value: string | number | null) {
@@ -68,8 +75,18 @@ function setDifficulty(value: string | number | null) {
         :key="problem.id"
         class="grid min-h-11 grid-cols-[1fr_auto_4.5rem] items-center gap-3 border-t border-hairline px-4 py-3 sm:min-h-0 sm:gap-4"
       >
-        <span class="min-w-0 truncate text-ui">{{ problem.problem_name }}</span>
-        <DifficultyBadge v-if="problem.difficulty" :difficulty="problem.difficulty" shape="pill" />
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate text-ui" :title="problem.problem_name">{{ problem.problem_name }}</span>
+          <span v-if="problem.platform" class="text-xs text-on-surface-variant">
+            {{ PLATFORM_LABEL[problem.platform] }}
+          </span>
+        </span>
+        <DifficultyBadge
+          v-if="problem.difficulty"
+          :difficulty="problem.difficulty"
+          :rating="problem.rating"
+          shape="pill"
+        />
         <span v-else class="text-xs text-on-surface-variant">—</span>
         <a
           v-if="problem.url"

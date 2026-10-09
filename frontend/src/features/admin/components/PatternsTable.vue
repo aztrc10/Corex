@@ -6,6 +6,7 @@ import type { TableColumn } from '@/shared/components/data/types'
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import type { Pattern } from '@/features/admin/types/admin'
+import { TRACK_LABEL } from '@/shared/utils/track'
 
 defineProps<{ patterns: Pattern[] }>()
 
@@ -16,6 +17,7 @@ const router = useRouter()
 const columns: TableColumn[] = [
   { key: 'pattern_name', label: 'Nombre' },
   { key: 'tier', label: 'Tier' },
+  { key: 'track', label: 'Track', muted: true },
   { key: 'description', label: 'Descripción', muted: true, truncate: true, maxWidth: '18.125rem' },
   { key: 'problems_per_pattern', label: 'Problemas', align: 'right', mono: true },
   { key: 'sort_order', label: 'Orden', align: 'right', mono: true, muted: true },
@@ -40,6 +42,8 @@ const columns: TableColumn[] = [
     <template #cell-tier="{ row }">
       <BaseBadge mono>T{{ row.tier }}</BaseBadge>
     </template>
+
+    <template #cell-track="{ row }">{{ TRACK_LABEL[row.track] }}</template>
 
     <template #cell-problems_per_pattern="{ row }">{{ row.problems_per_pattern ?? 0 }}</template>
 

@@ -18,6 +18,7 @@ function signedInAs(overrides: Partial<User> = {}) {
     email: 'ada@corex.app',
     role: 'user',
     has_completed_onboarding: false,
+    practice: null,
     last_login_at: null,
     created_at: '2026-01-01T00:00:00.000000Z',
     ...overrides,

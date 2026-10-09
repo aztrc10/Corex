@@ -1,8 +1,9 @@
 const TIER_NOTE: Record<number, string> = {
   1: 'Fundamentos',
-  2: 'Estructuras',
-  3: 'Avanzados',
-  4: 'Competitivo',
+  2: 'Núcleo',
+  3: 'Intermedio',
+  4: 'Avanzado',
+  5: 'Especialista',
 }
 
 /** What each tier is for, in one word. Unknown tiers simply get no note. */

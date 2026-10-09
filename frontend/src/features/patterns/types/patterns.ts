@@ -2,6 +2,8 @@ import type { PaginationMeta } from 'types/api'
 import type {
   PatternState,
   PatternSummary,
+  PatternTier,
+  PatternTrack,
   ProblemDifficulty,
   ProblemPlatform,
   ReportResult,
@@ -21,10 +23,13 @@ export type PatternProblem = {
   platform: ProblemPlatform | null
   description: string | null
   difficulty: ProblemDifficulty | null
+  /** The judge's own rating (Codeforces, or the AtCoder Problems estimate). */
+  rating: number | null
 }
 
 /** A pattern of the catalog with its problems and the user's memory of it. */
 export type PatternCatalogItem = PatternSummary & {
+  track: PatternTrack
   description: string | null
   sort_order: number
   problems_per_pattern: number
@@ -48,6 +53,7 @@ export type CatalogSummary = {
 export type PatternListMeta = PaginationMeta & { summary: CatalogSummary }
 
 export type PatternDetail = PatternSummary & {
+  track: PatternTrack
   description: string | null
   sort_order: number
   problems: PatternProblem[]
@@ -89,8 +95,10 @@ export type PatternAttempt = {
 }
 
 export type PatternFilters = {
+  /** `mine`: the patterns of the user's goal (and any they practised); `all`: the whole catalogue. */
+  scope: 'mine' | 'all'
   pattern_name: string
-  tier: 1 | 2 | 3 | 4 | ''
+  tier: PatternTier | ''
   review: PatternReviewFilter | ''
   order: PatternOrder
   page: number

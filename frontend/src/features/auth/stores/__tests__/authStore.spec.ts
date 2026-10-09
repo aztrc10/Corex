@@ -14,6 +14,7 @@ const user = {
   email: 'jane@example.com',
   role: 'user' as const,
   has_completed_onboarding: true,
+  practice: null,
   last_login_at: null,
   created_at: '2026-01-01T00:00:00Z',
 }

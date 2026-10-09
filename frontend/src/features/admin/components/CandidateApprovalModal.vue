@@ -36,9 +36,21 @@ const form = reactive({
   problem_name: '',
   pattern_ids: [] as number[],
   difficulty: null as Difficulty | null,
+  rating: '',
   description: '',
 })
 const localError = ref('')
+
+/** Only Codeforces and AtCoder rate their problems. */
+const ratedJudge = computed(
+  () => props.candidate?.platform === 'codeforces' || props.candidate?.platform === 'atcoder',
+)
+
+const ratingHint = computed(() =>
+  props.candidate?.suggested_rating == null
+    ? 'Opcional · nadie lo reportó; puedes escribirlo tú.'
+    : `Opcional · mediana de lo que reportaron los usuarios: ${props.candidate.suggested_rating}. Confírmalo en el juez.`,
+)
 
 /** Votes per pattern id, to show next to every option. */
 const votes = computed(
@@ -75,6 +87,7 @@ function reset() {
   form.pattern_ids =
     props.candidate?.votes.filter((vote) => vote.votes === top).map((vote) => vote.pattern.id) ?? []
   form.difficulty = null
+  form.rating = props.candidate?.suggested_rating == null ? '' : String(props.candidate.suggested_rating)
   form.description = ''
   localError.value = ''
 }
@@ -101,11 +114,17 @@ function submit() {
     localError.value = 'Selecciona al menos un patrón.'
     return
   }
+  const rating = form.rating.trim() === '' ? null : Number(form.rating)
+  if (rating !== null && !(Number.isInteger(rating) && rating >= 0 && rating <= 4000)) {
+    localError.value = 'El rating debe ser un número entero entre 0 y 4000.'
+    return
+  }
 
   emit('submit', {
     problem_name: form.problem_name.trim(),
     pattern_ids: form.pattern_ids,
     difficulty: form.difficulty,
+    rating,
     description: form.description.trim() || null,
   })
 }
@@ -193,6 +212,22 @@ function submit() {
         @update:model-value="
           form.difficulty = $event === null ? null : (String($event) as Difficulty)
         "
+      />
+
+      <BaseInput
+        v-if="ratedJudge"
+        id="candidate-rating"
+        v-model="form.rating"
+        label="Rating del juez"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="4000"
+        step="1"
+        mono
+        placeholder="1600"
+        :hint="ratingHint"
+        :error="fieldError('rating')"
       />
 
       <BaseTextarea

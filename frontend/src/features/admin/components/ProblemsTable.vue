@@ -40,7 +40,7 @@ const columns = computed<TableColumn[]>(() => [
     </template>
 
     <template #cell-difficulty="{ row }">
-      <DifficultyBadge v-if="row.difficulty" :difficulty="row.difficulty" />
+      <DifficultyBadge v-if="row.difficulty" :difficulty="row.difficulty" :rating="row.rating" />
       <span v-else class="text-on-surface-variant">—</span>
     </template>
 
