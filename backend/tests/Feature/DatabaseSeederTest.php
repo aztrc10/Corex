@@ -6,7 +6,6 @@ use App\Models\Problem;
 use App\Models\Report;
 use App\Models\User;
 use App\Services\Catalog\PrerequisiteGraph;
-use App\Services\Catalog\ProblemCandidates;
 use App\Services\Catalog\ProblemIdentity;
 use App\Services\Catalog\ProblemPlatform;
 use Database\Seeders\DatabaseSeeder;
@@ -132,53 +131,11 @@ it('seeds the catalog again without duplicating anything', function (): void {
     expect($counts())->toBe($first);
 });
 
-it('seeds problem candidates in local that exercise every inbox rule, without duplicates on a rerun', function (): void {
-    $this->app['env'] = 'local';
-    config(['app.candidate_min_reporters' => 3]);
-    $seed = fn () => app(DatabaseSeeder::class)->setContainer(app())->__invoke();
-
-    $seed();
-    $reports = Report::count();
-    $seed();
-
-    $inbox = collect(app(ProblemCandidates::class)->paginate()->items())
-        ->map(fn (array $item): array => [$item['candidate']->identity()->label(), $item['reporters']])
-        ->all();
-
-    expect($inbox)->toBe([
-        ['Codeforces 1850A', 4],
-        ['Jump Game Vi', 3],
-        ['AtCoder dp_b', 3],
-    ])->and(Report::count())->toBe($reports);
-});
-
-it('seeds problem candidates only for problems outside the catalog', function (): void {
+it('seeds no reports nor problem candidates, only the catalog and the demo accounts', function (): void {
     $this->app['env'] = 'local';
 
     app(DatabaseSeeder::class)->setContainer(app())->__invoke();
 
-    $inCatalog = ExternalProblem::query()->get()->filter(
-        fn (ExternalProblem $candidate): bool => Problem::query()->withIdentity($candidate->identity())->exists(),
-    );
-
-    expect(ExternalProblem::count())->toBeGreaterThan(0)
-        ->and($inCatalog->map->identity()->map->label()->values()->all())->toBe([]);
-});
-
-it('keeps what the admin reviewed when the seeder runs again', function (): void {
-    $this->app['env'] = 'local';
-    $seed = fn () => app(DatabaseSeeder::class)->setContainer(app())->__invoke();
-    $seed();
-    $candidate = ExternalProblem::where(['platform' => 'codeforces', 'external_id' => '1850A'])->sole();
-    $admin = User::where('email', 'admin@corex.test')->sole();
-    $this->actingAs($admin)->postJson("/api/admin/problem-candidates/{$candidate->id}/approve", [
-        'problem_name' => 'To My Critics',
-        'pattern_ids' => [Report::where('external_problem_id', $candidate->id)->value('pattern_id')],
-    ])->assertCreated();
-    $reports = Report::count();
-
-    $seed();
-
-    expect($candidate->fresh()->status)->toBe(ExternalProblem::APPROVED)
-        ->and(Report::count())->toBe($reports);
+    expect(Report::count())->toBe(0)
+        ->and(ExternalProblem::count())->toBe(0);
 });
