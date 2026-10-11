@@ -4,6 +4,8 @@ namespace App\Services\Review;
 
 use App\Models\PatternState;
 use App\Services\Fsrs\ReviewCooldown;
+use App\Services\Practice\PracticeProfile;
+use App\Services\Practice\ProblemFit;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,10 +19,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReviewQueue
 {
+    public function __construct(private ProblemFit $fit) {}
+
     /**
      * @return list<array{state: PatternState, suggested_problem: object|null}>
      */
-    public function for(int $userId, CarbonInterface $now): array
+    public function for(int $userId, CarbonInterface $now, ?PracticeProfile $profile = null): array
     {
         $states = $this->dueStates($userId, $now);
 
@@ -28,7 +32,7 @@ final class ReviewQueue
             return [];
         }
 
-        $problems = $this->suggestedProblems($userId, $states->pluck('pattern_id')->all());
+        $problems = $this->suggestedProblems($userId, $states->pluck('pattern_id')->all(), $profile);
 
         return $states
             ->map(fn (PatternState $state): array => [
@@ -60,7 +64,8 @@ final class ReviewQueue
     }
 
     /**
-     * One problem per pattern: the one the user has not touched in longest, never-attempted first.
+     * One problem per pattern, the best fit for the user: never attempted first, then from their judges and
+     * closest to their level, then the one they touched longest ago (see `ProblemFit`).
      *
      * Resolved in a single grouped query and reduced in PHP — no window functions, so the same
      * query runs on PostgreSQL and on the SQLite the test suite uses.
@@ -68,7 +73,7 @@ final class ReviewQueue
      * @param  list<int>  $patternIds
      * @return array<int, object> keyed by pattern id
      */
-    private function suggestedProblems(int $userId, array $patternIds): array
+    private function suggestedProblems(int $userId, array $patternIds, ?PracticeProfile $profile): array
     {
         $candidates = DB::table('pattern_problem as pp')
             ->join('problems as p', 'p.id', '=', 'pp.problem_id')
@@ -80,27 +85,13 @@ final class ReviewQueue
                     ->where('r.user_id', $userId);
             })
             ->whereIn('pp.pattern_id', $patternIds)
-            ->groupBy('pp.pattern_id', 'p.id', 'p.title', 'p.slug', 'p.url', 'p.platform', 'p.difficulty')
-            ->selectRaw('pp.pattern_id, p.id, p.title, p.slug, p.url, p.platform, p.difficulty, MAX(r.created_at) as last_attempt')
+            ->groupBy('pp.pattern_id', 'p.id', 'p.title', 'p.slug', 'p.url', 'p.platform', 'p.difficulty', 'p.rating')
+            ->selectRaw('pp.pattern_id, p.id, p.title, p.slug, p.url, p.platform, p.difficulty, p.rating, MAX(r.created_at) as last_attempt')
             ->get();
 
         return $candidates
             ->groupBy('pattern_id')
-            ->map(fn (Collection $group): object => $group->sortBy($this->rotationKey(...))->first())
+            ->map(fn (Collection $group): object => $group->sortBy(fn (object $row): string => $this->fit->key($profile, $row))->first())
             ->all();
-    }
-
-    /**
-     * Composite sort key: never attempted first, then oldest attempt, then id as a unique
-     * tie-breaker. Timestamps sort correctly as text, and the padded id keeps ties stable.
-     */
-    private function rotationKey(object $row): string
-    {
-        return sprintf(
-            '%d|%s|%010d',
-            $row->last_attempt === null ? 0 : 1,
-            (string) $row->last_attempt,
-            (int) $row->id,
-        );
     }
 }

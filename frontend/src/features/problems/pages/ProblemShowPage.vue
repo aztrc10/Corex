@@ -89,6 +89,7 @@ const ACTION =
             <DifficultyBadge
               v-if="store.problem.difficulty"
               :difficulty="store.problem.difficulty"
+              :rating="store.problem.rating"
               shape="pill"
             />
           </div>

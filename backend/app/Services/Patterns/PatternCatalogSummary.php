@@ -12,16 +12,18 @@ final class PatternCatalogSummary
     private const WEEK_DAYS = 7;
 
     /**
-     * Review counts over the user's whole catalog, independent of the list filters.
+     * Review counts over the user's catalog, independent of the list filters: the whole catalog, or the
+     * patterns of one goal when `track` is given, up to `maxTier` when the goal has a target (every started pattern
+     * counts either way).
      *
      * @return array{total: int, started: int, unpracticed: int, overdue: int, oldest_overdue_due: string|null, due_this_week: int, due_tomorrow: int, average_retention: float|null}
      */
-    public function for(int $userId, CarbonInterface $now, string $timezone): array
+    public function for(int $userId, CarbonInterface $now, string $timezone, ?string $track = null, ?int $maxTier = null): array
     {
         $weekAhead = $now->copy()->addDays(self::WEEK_DAYS);
         $tomorrow = $now->copy()->timezone($timezone)->addDay()->toDateString();
 
-        $total = Pattern::count();
+        $total = Pattern::query()->when($track, fn ($query) => $query->forTrack($track, $userId, $maxTier))->count();
         $states = PatternState::where('user_id', $userId)->get();
 
         $overdue = $states

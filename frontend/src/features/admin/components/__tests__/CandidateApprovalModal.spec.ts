@@ -10,6 +10,7 @@ function pattern(id: number, name: string): Pattern {
     pattern_name: name,
     slug: name.toLowerCase(),
     tier: 1,
+    track: 'both',
     description: null,
     sort_order: id,
     created_at: '2026-09-01T10:00:00.000000Z',
@@ -33,6 +34,7 @@ const candidate: ProblemCandidate = {
   external_id: '1850A',
   url: 'https://codeforces.com/problemset/problem/1850/A',
   suggested_name: 'To My Critics',
+  suggested_rating: null,
   reporters: 5,
   votes: [vote(greedy, 2), vote(sorting, 2), vote(hashing, 1)],
   first_reported_at: '2026-09-20T18:04:00.000000Z',
@@ -72,5 +74,31 @@ describe('CandidateApprovalModal', () => {
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({ pattern_ids: [greedy.id] })
+  })
+
+  it('starts the rating from the median reporters gave and sends it', async () => {
+    const wrapper = mount(CandidateApprovalModal, {
+      props: { open: true, candidate: { ...candidate, suggested_rating: 800 }, patternOptions: [greedy] },
+      global: { stubs: { teleport: true } },
+    })
+
+    expect((wrapper.get('#candidate-rating').element as HTMLInputElement).value).toBe('800')
+    await wrapper.get('#candidate-rating').setValue('900')
+    await wrapper.find('form').trigger('submit')
+
+    expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({ rating: 900 })
+  })
+
+  it('asks no rating for a judge that has none', () => {
+    const wrapper = mount(CandidateApprovalModal, {
+      props: {
+        open: true,
+        candidate: { ...candidate, platform: 'leetcode', external_id: 'jump-game-vi' },
+        patternOptions: [greedy],
+      },
+      global: { stubs: { teleport: true } },
+    })
+
+    expect(wrapper.find('#candidate-rating').exists()).toBe(false)
   })
 })

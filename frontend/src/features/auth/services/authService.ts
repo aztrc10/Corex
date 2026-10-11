@@ -1,6 +1,7 @@
 import { apiClient } from '@/shared/services/apiClient'
 import type { ApiResourceResponse } from 'types/api'
 import { segment } from '@/shared/utils/path'
+import type { PracticeProfile } from 'types/practice'
 
 export interface User {
   id: number
@@ -10,6 +11,8 @@ export interface User {
   role: UserRole
   /** False until the welcome tour is finished or skipped; it only ever runs while this is false. */
   has_completed_onboarding: boolean
+  /** Null until the user answers the practice setup; it scopes what they see and what is suggested. */
+  practice: PracticeProfile | null
   last_login_at: string | null
   created_at: string
 }

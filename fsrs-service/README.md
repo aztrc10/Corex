@@ -54,7 +54,8 @@ Request (`state` is `null` the first time a pattern is practiced):
     "difficulty": 6.8,
     "due": "2026-09-06T10:00:00Z",
     "last_review": "2026-09-01T10:00:00Z"
-  }
+  },
+  "due_cap": "2026-09-15T06:00:00Z"
 }
 ```
 Response:
@@ -66,9 +67,16 @@ Response:
   "difficulty": 6.7,
   "next_review_due": "2026-09-18T10:00:00Z",
   "last_review": "2026-09-06T10:00:00Z",
-  "retrievability": 1.0
+  "retrievability": 1.0,
+  "retrievability_before": 0.87,
+  "natural_due": null
 }
 ```
+
+`due_cap` is optional: the latest moment the next review may land (Laravel sends it before a user's
+interview). When FSRS schedules past it, `next_review_due` becomes `due_cap` and `natural_due` carries
+the date FSRS gave, so the caller can restore it later; otherwise `natural_due` is `null`. A cap at or
+before `reviewed_at` is ignored. Stability and difficulty never change because of the cap.
 
 `result` maps to an FSRS rating **inside this service**:
 `failed→Again(1)`, `hinted→Hard(2)`, `solved→Good(3)`, `easy_solved→Easy(4)`.

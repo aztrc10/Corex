@@ -1,5 +1,6 @@
 import { apiClient } from '@/shared/services/apiClient'
 import type { ApiPaginatedResponse, ApiResourceResponse, Id } from 'types/api'
+import type { PatternTier } from 'types/memory'
 import type {
   PatternAttempt,
   PatternCatalogItem,
@@ -12,7 +13,11 @@ import { segment } from '@/shared/utils/path'
 
 export interface PatternListParams {
   pattern_name?: string
-  tier?: 1 | 2 | 3 | 4
+  tier?: PatternTier
+  /** The patterns of one goal, plus the shared ones and any the user practised. */
+  track?: 'interview' | 'competitive'
+  /** With `track`: the highest tier of the goal's target. */
+  max_tier?: number
   review?: PatternReviewFilter
   order?: PatternOrder
   page?: number

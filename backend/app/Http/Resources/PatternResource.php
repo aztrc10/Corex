@@ -19,6 +19,8 @@ class PatternResource extends JsonResource
             'pattern_name' => $this->name,
             'slug' => $this->slug,
             'tier' => $this->tier,
+            /** @var 'interview'|'competitive'|'both' */
+            'track' => $this->track,
             'description' => $this->description,
             'sort_order' => $this->sort_order,
             'problems_per_pattern' => $this->whenCounted('problems'),

@@ -87,6 +87,7 @@ function setRole(role: 'user' | 'admin') {
     email: 'learner@example.test',
     role,
     has_completed_onboarding: true,
+    practice: null,
     last_login_at: null,
     created_at: '2026-09-01',
   });

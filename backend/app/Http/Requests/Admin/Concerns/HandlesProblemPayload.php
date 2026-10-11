@@ -28,7 +28,7 @@ trait HandlesProblemPayload
             $data['title'] = $data['problem_name'];
         }
 
-        return Arr::only($data, ['title', 'url', 'description', 'difficulty']);
+        return Arr::only($data, ['title', 'url', 'description', 'difficulty', 'rating']);
     }
 
     /**

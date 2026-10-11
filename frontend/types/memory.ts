@@ -8,6 +8,12 @@ export type PatternStateName = 'learning' | 'review' | 'relearning'
 
 export type ProblemDifficulty = 'easy' | 'medium' | 'hard'
 
+/** Learning order of a pattern, from the foundations (1) to the specialist techniques (5). */
+export type PatternTier = 1 | 2 | 3 | 4 | 5
+
+/** Who practises a pattern: interview prep, competitive programming, or both. */
+export type PatternTrack = 'interview' | 'competitive' | 'both'
+
 /** Where a problem lives: a recognized judge, or any other site (catalog problems only). */
 export type ProblemPlatform = 'leetcode' | 'codeforces' | 'atcoder' | 'cses' | 'other'
 
@@ -22,7 +28,7 @@ export type PatternSummary = {
   id: number
   pattern_name: string
   slug: string
-  tier: 1 | 2 | 3
+  tier: PatternTier
 }
 
 /** PatternStateResource: the user's FSRS memory state for one pattern. */

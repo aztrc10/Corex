@@ -47,6 +47,60 @@ it('filters the pattern list by tier', function (): void {
         ->assertJsonPath('data.0.tier', 4);
 });
 
+it('lists the patterns of a goal, the shared ones and any the user already practised', function (): void {
+    $linkedList = Pattern::factory()->tier(1)->interviewOnly()->create();
+    $sorting = Pattern::factory()->tier(1)->create();
+    $segmentTree = Pattern::factory()->tier(4)->competitiveOnly()->create();
+    $fenwick = Pattern::factory()->tier(4)->competitiveOnly()->create();
+    PatternState::factory()->create(['user_id' => $this->user->id, 'pattern_id' => $fenwick->id]);
+
+    $ids = $this->actingAs($this->user)->getJson('/api/user/patterns?track=interview')
+        ->assertOk()
+        ->json('data.*.id');
+
+    expect($ids)->toEqualCanonicalizing([$linkedList->id, $sorting->id, $fenwick->id])
+        ->not->toContain($segmentTree->id);
+});
+
+it('summarizes the catalog of the goal asked for', function (): void {
+    Pattern::factory()->interviewOnly()->create();
+    $sorting = Pattern::factory()->create();
+    Pattern::factory()->competitiveOnly()->create();
+    PatternState::factory()->create(['user_id' => $this->user->id, 'pattern_id' => $sorting->id]);
+
+    $this->actingAs($this->user)->getJson('/api/user/patterns?track=interview')
+        ->assertOk()
+        ->assertJsonPath('meta.summary.total', 2)
+        ->assertJsonPath('meta.summary.started', 1)
+        ->assertJsonPath('meta.summary.unpracticed', 1);
+});
+
+it('stops a goal at its target tier, still listing the patterns above it the user practised', function (): void {
+    $greedy = Pattern::factory()->tier(2)->create();
+    $dijkstra = Pattern::factory()->tier(3)->competitiveOnly()->create();
+    $segmentTree = Pattern::factory()->tier(4)->competitiveOnly()->create();
+    $flow = Pattern::factory()->tier(5)->competitiveOnly()->create();
+    PatternState::factory()->create(['user_id' => $this->user->id, 'pattern_id' => $flow->id]);
+
+    $response = $this->actingAs($this->user)->getJson('/api/user/patterns?track=competitive&max_tier=3')->assertOk();
+
+    expect($response->json('data.*.id'))->toEqualCanonicalizing([$greedy->id, $dijkstra->id, $flow->id])
+        ->not->toContain($segmentTree->id)
+        ->and($response->json('meta.summary.total'))->toBe(3);
+});
+
+it('rejects a max tier outside 1 to 5 with 422', function (): void {
+    $this->actingAs($this->user)->getJson('/api/user/patterns?track=competitive&max_tier=6')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['max_tier' => 'El tier máximo debe ser un número del 1 al 5.']);
+});
+
+it('rejects a track other than interview or competitive with 422', function (): void {
+    $this->actingAs($this->user)->getJson('/api/user/patterns?track=both')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['track' => 'El track debe ser interview o competitive.']);
+});
+
 /*
 |--------------------------------------------------------------------------
 | Catalog detail

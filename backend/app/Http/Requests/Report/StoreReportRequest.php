@@ -39,6 +39,7 @@ class StoreReportRequest extends FormRequest
             ],
             'problem_url' => ['nullable', 'string', 'max:2048', new SupportedProblemLink],
             'problem_title' => ['nullable', 'string', 'max:150'],
+            'problem_rating' => ['nullable', 'integer', 'between:0,4000'],
             'pattern_id' => ['required', 'integer', Rule::exists('patterns', 'id')],
             'result' => ['required', 'in:failed,hinted,solved,easy_solved'],
             'review_duration' => ['nullable', 'integer', 'min:0', 'max:59999000'],
@@ -66,12 +67,16 @@ class StoreReportRequest extends FormRequest
             if ($catalogProblem !== null && ! $this->isLinked($catalogProblem->id)) {
                 $validator->errors()->add('problem_url', 'Ese problema ya está en el catálogo y no pertenece a ese patrón.');
             }
+
+            if ($this->filled('problem_rating') && $this->identity()?->platform->hasRatingScale() !== true) {
+                $validator->errors()->add('problem_rating', 'Solo los problemas de Codeforces o AtCoder llevan rating.');
+            }
         });
     }
 
     /**
      * The validated problem reference. A link to a judge problem that is already in the catalog counts as
-     * that catalog problem.
+     * that catalog problem, which keeps its own rating: the one the user gave is only for problems outside.
      */
     public function reportedProblem(): ReportedProblem
     {
@@ -88,8 +93,10 @@ class StoreReportRequest extends FormRequest
 
         $catalogProblem = $this->linkedCatalogProblem();
 
+        $rating = $this->validated('problem_rating');
+
         return $catalogProblem === null
-            ? ReportedProblem::external($identity, $title)
+            ? ReportedProblem::external($identity, $title, $rating === null ? null : (int) $rating)
             : ReportedProblem::catalog($catalogProblem->id);
     }
 
@@ -115,6 +122,8 @@ class StoreReportRequest extends FormRequest
             'problem_url.max' => 'El link es demasiado largo.',
             'problem_title.string' => 'El nombre del problema debe ser texto.',
             'problem_title.max' => 'El nombre del problema no puede superar los 150 caracteres.',
+            'problem_rating.integer' => 'El rating debe ser un número entre 0 y 4000.',
+            'problem_rating.between' => 'El rating debe ser un número entre 0 y 4000.',
             'pattern_id.required' => 'El patrón es obligatorio.',
             'pattern_id.integer' => 'El patrón debe ser un identificador numérico.',
             'pattern_id.exists' => 'El patrón seleccionado no existe.',

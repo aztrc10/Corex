@@ -2,10 +2,13 @@ import type {
   MemoryStrength,
   PatternState,
   PatternSummary,
+  PatternTier,
+  PatternTrack,
   ReportResult,
   RetentionCurve,
 } from 'types/memory'
 import type { ReportProblem } from '@/features/reports/types/reports'
+import type { RatingReminder } from 'types/practice'
 
 export type AdminOverview = {
   active_users: number
@@ -22,7 +25,8 @@ export type OverviewPattern = {
   id: number
   pattern_name: string
   slug: string
-  tier: 1 | 2 | 3 | 4
+  tier: PatternTier
+  track: PatternTrack
   description: string | null
   sort_order: number | null
   created_at: string
@@ -82,4 +86,6 @@ export type UserOverview = {
   review_queue: ReviewQueueItem[]
   last_practiced: LastPracticed | null
   last_report: LastReport | null
+  /** Competitive only: judges whose typed rating looks behind. */
+  rating_check: RatingReminder[]
 }

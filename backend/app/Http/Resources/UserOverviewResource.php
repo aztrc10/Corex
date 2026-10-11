@@ -78,6 +78,13 @@ class UserOverviewResource extends JsonResource
                 'curve' => $lastPracticed['curve'],
             ],
             'last_report' => $lastReport ? new ReportResource($lastReport) : null,
+            /**
+             * Competitive only: each judge whose typed rating looks behind: `solved_above` distinct problems rated
+             * `above` or more were solved since the profile was last saved.
+             *
+             * @var list<array{platform: string, rating: int, above: int, solved_above: int}>
+             */
+            'rating_check' => $overview['rating_check'] ?? [],
         ];
     }
 

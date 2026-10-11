@@ -30,6 +30,15 @@ const problemSlug = computed(() => queryString('problem'));
 /** `?url=<judge link>`, set by the catalog's link lookup for a problem outside the catalog. */
 const presetUrl = computed(() => queryString('url'));
 
+/** `?from=dashboard`, set by the dashboard's "Por comprobar": backing out returns there. */
+const fromDashboard = computed(() => queryString('from') === 'dashboard');
+
+const breadcrumbs = computed(() =>
+  fromDashboard.value
+    ? [{ label: 'Resumen', to: { name: 'dashboard' } }, { label: 'Registrar intento' }]
+    : [],
+);
+
 /**
  * The pattern the roadmap sent us to practise. It resolves once the options land, and settles
  * step 02 so the form never asks for a pattern the user already chose on the map.
@@ -50,6 +59,10 @@ onMounted(() => {
 function goToHistory() {
   router.push({ name: 'reports' });
 }
+
+function leave() {
+  router.push(fromDashboard.value ? { name: 'dashboard' } : { name: 'reports' });
+}
 </script>
 
 <template>
@@ -65,6 +78,7 @@ function goToHistory() {
       <AppPageHeader
         title="Registrar intento"
         subtitle="Elige el patrón y tu resultado. Corex ajusta tu próximo repaso."
+        :breadcrumbs="breadcrumbs"
       >
         <template #actions>
           <BaseButton
@@ -82,7 +96,7 @@ function goToHistory() {
         :locked-pattern="lockedPattern"
         :suggested-problem="form.presetProblem"
         :preset-url="presetUrl"
-        @cancel="goToHistory"
+        @cancel="leave"
       />
     </section>
   </Transition>

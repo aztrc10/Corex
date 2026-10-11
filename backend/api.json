@@ -48,6 +48,10 @@
             "description": "Tutorial de bienvenida: se muestra una sola vez, en el primer inicio de sesi\u00f3n."
         },
         {
+            "name": "Pr\u00e1ctica",
+            "description": "Perfil de pr\u00e1ctica: para qu\u00e9 practica el usuario, su nivel, sus jueces y los patrones que ya domina."
+        },
+        {
             "name": "Admin \u00b7 Overview",
             "description": "Panel del administrador. Requiere rol admin activo."
         },
@@ -221,14 +225,14 @@
                     {
                         "name": "tier",
                         "in": "query",
-                        "description": "Filtra por tier (1, 2, 3 o 4).",
+                        "description": "Filtra por tier (1 a 5).",
                         "schema": {
                             "type": [
                                 "integer",
                                 "null"
                             ],
                             "minimum": 1,
-                            "maximum": 4
+                            "maximum": 5
                         },
                         "example": 1
                     },
@@ -271,6 +275,7 @@
                                                     "pattern_name": "Binary Search",
                                                     "slug": "binary-search",
                                                     "tier": 1,
+                                                    "track": "both",
                                                     "description": "B\u00fasqueda en datos ordenados partiendo el espacio a la mitad.",
                                                     "sort_order": 4,
                                                     "problems_per_pattern": 2,
@@ -531,19 +536,31 @@
                                                 "type": "string",
                                                 "description": "Nombre del patr\u00f3n (\u00fanico).",
                                                 "examples": [
-                                                    "Suffix Array"
+                                                    "XOR Basis"
                                                 ],
                                                 "minLength": 8,
                                                 "maxLength": 100
                                             },
                                             "tier": {
                                                 "type": "integer",
-                                                "description": "Tier del patr\u00f3n (1, 2, 3 o 4).",
+                                                "description": "Tier del patr\u00f3n (1 a 5).",
                                                 "examples": [
-                                                    4
+                                                    5
                                                 ],
                                                 "minimum": 1,
-                                                "maximum": 4
+                                                "maximum": 5
+                                            },
+                                            "track": {
+                                                "type": "string",
+                                                "description": "Qui\u00e9n lo practica: interview, competitive o both (por defecto).",
+                                                "enum": [
+                                                    "interview",
+                                                    "competitive",
+                                                    "both"
+                                                ],
+                                                "examples": [
+                                                    "competitive"
+                                                ]
                                             },
                                             "description": {
                                                 "type": [
@@ -552,7 +569,7 @@
                                                 ],
                                                 "description": "Descripci\u00f3n del patr\u00f3n.",
                                                 "examples": [
-                                                    "Ordenar todos los sufijos de un texto para buscar y comparar subcadenas."
+                                                    "Guardar una base de n\u00fameros independientes en XOR para saber qu\u00e9 valores se pueden formar."
                                                 ]
                                             },
                                             "sort_order": {
@@ -562,7 +579,7 @@
                                                 ],
                                                 "description": "Orden dentro del tier.",
                                                 "examples": [
-                                                    11
+                                                    18
                                                 ],
                                                 "minimum": 0
                                             }
@@ -588,12 +605,13 @@
                                         {
                                             "message": "Patr\u00f3n creado correctamente.",
                                             "data": {
-                                                "id": 52,
-                                                "pattern_name": "Suffix Array",
-                                                "slug": "suffix-array",
-                                                "tier": 4,
-                                                "description": "Ordenar todos los sufijos de un texto para buscar y comparar subcadenas.",
-                                                "sort_order": 11,
+                                                "id": 83,
+                                                "pattern_name": "XOR Basis",
+                                                "slug": "xor-basis",
+                                                "tier": 5,
+                                                "track": "competitive",
+                                                "description": "Guardar una base de n\u00fameros independientes en XOR para saber qu\u00e9 valores se pueden formar.",
+                                                "sort_order": 18,
                                                 "created_at": "2026-09-05T00:00:00.000000Z",
                                                 "updated_at": "2026-09-05T00:00:00.000000Z"
                                             }
@@ -745,6 +763,7 @@
                                                 "pattern_name": "Binary Search",
                                                 "slug": "binary-search",
                                                 "tier": 1,
+                                                "track": "both",
                                                 "description": "B\u00fasqueda en datos ordenados partiendo el espacio a la mitad.",
                                                 "sort_order": 4,
                                                 "problems_per_pattern": 2,
@@ -880,12 +899,24 @@
                                             },
                                             "tier": {
                                                 "type": "integer",
-                                                "description": "Nuevo tier (1-4).",
+                                                "description": "Nuevo tier (1 a 5).",
                                                 "examples": [
                                                     1
                                                 ],
                                                 "minimum": 1,
-                                                "maximum": 4
+                                                "maximum": 5
+                                            },
+                                            "track": {
+                                                "type": "string",
+                                                "description": "Nuevo track: interview, competitive o both.",
+                                                "enum": [
+                                                    "interview",
+                                                    "competitive",
+                                                    "both"
+                                                ],
+                                                "examples": [
+                                                    "both"
+                                                ]
                                             },
                                             "description": {
                                                 "type": [
@@ -927,6 +958,7 @@
                                                 "pattern_name": "Binary Search II",
                                                 "slug": "binary-search-ii",
                                                 "tier": 1,
+                                                "track": "both",
                                                 "description": "B\u00fasqueda en datos ordenados partiendo el espacio a la mitad.",
                                                 "sort_order": 4,
                                                 "created_at": "2026-09-01T10:00:00.000000Z",
@@ -967,7 +999,7 @@
                                             "detail": "Revisa los datos enviados e int\u00e9ntalo de nuevo.",
                                             "errors": {
                                                 "tier": [
-                                                    "El tier debe ser 1, 2, 3 o 4."
+                                                    "El tier debe ser un n\u00famero del 1 al 5."
                                                 ]
                                             }
                                         }
@@ -1230,6 +1262,7 @@
                                                     "pattern_name": "Sorting",
                                                     "slug": "sorting",
                                                     "tier": 1,
+                                                    "track": "both",
                                                     "description": "Ordenar los datos primero, porque con el orden correcto la soluci\u00f3n se vuelve un simple recorrido...",
                                                     "sort_order": 7,
                                                     "created_at": "2026-09-01T10:00:00.000000Z",
@@ -1391,6 +1424,7 @@
                                                 "pattern_name": "HashMap / HashSet",
                                                 "slug": "hashmap-hashset",
                                                 "tier": 1,
+                                                "track": "both",
                                                 "description": "Guardar datos para encontrarlos al instante...",
                                                 "sort_order": 0,
                                                 "created_at": "2026-09-01T10:00:00.000000Z",
@@ -1600,6 +1634,7 @@
                                                 "pattern_name": "Sliding Window",
                                                 "slug": "sliding-window",
                                                 "tier": 1,
+                                                "track": "both",
                                                 "description": "Mantener una ventana que se desliza sobre la lista.",
                                                 "sort_order": 2,
                                                 "created_at": "2026-09-01T10:00:00.000000Z",
@@ -1895,6 +1930,7 @@
                                                     "external_id": "1850A",
                                                     "url": "https://codeforces.com/problemset/problem/1850/A",
                                                     "suggested_name": "To My Critics",
+                                                    "suggested_rating": 800,
                                                     "reporters": 4,
                                                     "votes": [
                                                         {
@@ -2211,6 +2247,18 @@
                                                     "easy"
                                                 ]
                                             },
+                                            "rating": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Rating del juez, de 0 a 4000 (parte de la mediana que reportaron los usuarios).",
+                                                "examples": [
+                                                    800
+                                                ],
+                                                "minimum": 0,
+                                                "maximum": 4000
+                                            },
                                             "pattern_ids": {
                                                 "type": "array",
                                                 "description": "IDs de los patrones a vincular (al menos uno).",
@@ -2254,12 +2302,14 @@
                                                 "platform": "codeforces",
                                                 "description": null,
                                                 "difficulty": "easy",
+                                                "rating": null,
                                                 "patterns": [
                                                     {
                                                         "id": 15,
                                                         "pattern_name": "Greedy",
                                                         "slug": "greedy",
                                                         "tier": 2,
+                                                        "track": "both",
                                                         "description": "En cada paso, tomar la opci\u00f3n que parece mejor en ese momento...",
                                                         "sort_order": 4,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
@@ -2631,12 +2681,14 @@
                                                     "platform": "leetcode",
                                                     "description": "Dado un arreglo, encuentra dos n\u00fameros que sumen el objetivo.",
                                                     "difficulty": "easy",
+                                                    "rating": null,
                                                     "patterns": [
                                                         {
                                                             "id": 1,
                                                             "pattern_name": "HashMap / HashSet",
                                                             "slug": "hashmap-hashset",
                                                             "tier": 1,
+                                                            "track": "both",
                                                             "description": "Guardar datos para encontrarlos al instante...",
                                                             "sort_order": 0,
                                                             "created_at": "2026-09-01T10:00:00.000000Z",
@@ -2972,6 +3024,18 @@
                                                 "examples": [
                                                     "medium"
                                                 ]
+                                            },
+                                            "rating": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Rating propio del juez (Codeforces o la estimaci\u00f3n de AtCoder Problems), de 0 a 4000.",
+                                                "examples": [
+                                                    1600
+                                                ],
+                                                "minimum": 0,
+                                                "maximum": 4000
                                             }
                                         },
                                         "required": [
@@ -3002,14 +3066,16 @@
                                                 "platform": "leetcode",
                                                 "description": "Maximizar el puntaje al saltar entre posiciones de un arreglo.",
                                                 "difficulty": "medium",
+                                                "rating": null,
                                                 "patterns": [
                                                     {
-                                                        "id": 6,
-                                                        "pattern_name": "Dynamic Programming",
-                                                        "slug": "dynamic-programming",
-                                                        "tier": 1,
-                                                        "description": "Resolver un problema guardando la respuesta de cada paso...",
-                                                        "sort_order": 5,
+                                                        "id": 22,
+                                                        "pattern_name": "1-D DP",
+                                                        "slug": "1-d-dp",
+                                                        "tier": 2,
+                                                        "track": "both",
+                                                        "description": "Programaci\u00f3n din\u00e1mica con un solo \u00edndice...",
+                                                        "sort_order": 12,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
                                                         "updated_at": "2026-09-01T10:00:00.000000Z"
                                                     },
@@ -3018,6 +3084,7 @@
                                                         "pattern_name": "Sliding Window",
                                                         "slug": "sliding-window",
                                                         "tier": 1,
+                                                        "track": "both",
                                                         "description": "Revisar un tramo continuo de una lista o texto...",
                                                         "sort_order": 2,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
@@ -3191,12 +3258,14 @@
                                                 "platform": "leetcode",
                                                 "description": "Dado un arreglo, encuentra dos n\u00fameros que sumen el objetivo.",
                                                 "difficulty": "easy",
+                                                "rating": null,
                                                 "patterns": [
                                                     {
                                                         "id": 1,
                                                         "pattern_name": "HashMap / HashSet",
                                                         "slug": "hashmap-hashset",
                                                         "tier": 1,
+                                                        "track": "both",
                                                         "description": "Guardar datos para encontrarlos al instante...",
                                                         "sort_order": 0,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
@@ -3374,6 +3443,18 @@
                                                 "examples": [
                                                     "medium"
                                                 ]
+                                            },
+                                            "rating": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Nuevo rating del juez, de 0 a 4000, o null para quitarlo.",
+                                                "examples": [
+                                                    1600
+                                                ],
+                                                "minimum": 0,
+                                                "maximum": 4000
                                             }
                                         }
                                     }
@@ -3400,12 +3481,14 @@
                                                 "platform": "leetcode",
                                                 "description": "Dado un arreglo, encuentra dos n\u00fameros que sumen el objetivo.",
                                                 "difficulty": "medium",
+                                                "rating": null,
                                                 "patterns": [
                                                     {
                                                         "id": 1,
                                                         "pattern_name": "HashMap / HashSet",
                                                         "slug": "hashmap-hashset",
                                                         "tier": 1,
+                                                        "track": "both",
                                                         "description": "Guardar datos para encontrarlos al instante...",
                                                         "sort_order": 0,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
@@ -3966,6 +4049,7 @@
                                                 "role": "user",
                                                 "status": "active",
                                                 "has_completed_onboarding": false,
+                                                "practice": null,
                                                 "email_verified_at": "2026-09-02T00:05:00.000000Z",
                                                 "last_login_at": "2026-09-02T08:00:00.000000Z",
                                                 "created_at": "2026-09-02T00:00:00.000000Z",
@@ -4928,6 +5012,7 @@
                                                 "role": "user",
                                                 "status": "active",
                                                 "has_completed_onboarding": false,
+                                                "practice": null,
                                                 "email_verified_at": "2026-09-02T00:05:00.000000Z",
                                                 "last_login_at": "2026-09-02T08:00:00.000000Z",
                                                 "created_at": "2026-09-02T00:00:00.000000Z",
@@ -4944,6 +5029,7 @@
                                                 "role": "admin",
                                                 "status": "active",
                                                 "has_completed_onboarding": false,
+                                                "practice": null,
                                                 "email_verified_at": "2026-09-02T00:05:00.000000Z",
                                                 "last_login_at": "2026-09-02T08:00:00.000000Z",
                                                 "created_at": "2026-09-02T00:00:00.000000Z",
@@ -5294,6 +5380,7 @@
                                                 "role": "user",
                                                 "status": "active",
                                                 "has_completed_onboarding": true,
+                                                "practice": null,
                                                 "email_verified_at": "2026-09-24T03:05:00.000000Z",
                                                 "last_login_at": "2026-09-24T03:10:00.000000Z",
                                                 "created_at": "2026-09-24T03:00:00.000000Z",
@@ -5437,6 +5524,7 @@
                                                         "pattern_name": "Sliding Window",
                                                         "slug": "sliding-window",
                                                         "tier": 1,
+                                                        "track": "both",
                                                         "description": "Ventana que se desliza sobre un arreglo o cadena.",
                                                         "sort_order": 2,
                                                         "created_at": "2026-09-01T00:00:00.000000Z",
@@ -5490,7 +5578,15 @@
                                                         "slug": "sliding-window",
                                                         "tier": 1
                                                     }
-                                                }
+                                                },
+                                                "rating_check": [
+                                                    {
+                                                        "platform": "codeforces",
+                                                        "rating": 1400,
+                                                        "above": 1600,
+                                                        "solved_above": 4
+                                                    }
+                                                ]
                                             }
                                         }
                                     ],
@@ -5567,7 +5663,7 @@
         "/user/patterns": {
             "get": {
                 "operationId": "userPattern.index",
-                "description": "Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume todo el cat\u00e1logo (no depende de los filtros) y su `due_this_week` excluye los vencidos.",
+                "description": "Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume el cat\u00e1logo del objetivo pedido en `track` y `max_tier` (o todo el cat\u00e1logo sin ellos), sin depender de los dem\u00e1s filtros, y su `due_this_week` excluye los vencidos.",
                 "summary": "Listar patrones",
                 "tags": [
                     "Patterns"
@@ -5589,16 +5685,47 @@
                     {
                         "name": "tier",
                         "in": "query",
-                        "description": "Filtra por tier (1, 2, 3 o 4).",
+                        "description": "Filtra por tier (1 a 5).",
                         "schema": {
                             "type": [
                                 "integer",
                                 "null"
                             ],
                             "minimum": 1,
-                            "maximum": 4
+                            "maximum": 5
                         },
                         "example": 1
+                    },
+                    {
+                        "name": "track",
+                        "in": "query",
+                        "description": "Muestra los patrones de un objetivo: `interview` (tambi\u00e9n para quien mejora su l\u00f3gica) o `competitive`, m\u00e1s los de ambos y los que el usuario ya practic\u00f3.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "interview",
+                                "competitive",
+                                null
+                            ]
+                        },
+                        "example": "competitive"
+                    },
+                    {
+                        "name": "max_tier",
+                        "in": "query",
+                        "description": "Junto con `track`: hasta qu\u00e9 tier llega la meta del objetivo (1 a 5). Los patrones que el usuario ya practic\u00f3 se muestran aunque est\u00e9n por encima.",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 5
+                        },
+                        "example": 3
                     },
                     {
                         "name": "review",
@@ -5674,6 +5801,7 @@
                                                     "pattern_name": "HashMap / HashSet",
                                                     "slug": "hashmap-hashset",
                                                     "tier": 1,
+                                                    "track": "both",
                                                     "description": "Guardar datos para encontrarlos al instante...",
                                                     "sort_order": 0,
                                                     "problems_per_pattern": 5,
@@ -5686,6 +5814,7 @@
                                                             "platform": "leetcode",
                                                             "description": null,
                                                             "difficulty": "easy",
+                                                            "rating": null,
                                                             "created_at": "2026-09-01T10:00:00.000000Z",
                                                             "updated_at": "2026-09-01T10:00:00.000000Z"
                                                         }
@@ -6072,6 +6201,7 @@
                                                 "pattern_name": "Sliding Window",
                                                 "slug": "sliding-window",
                                                 "tier": 1,
+                                                "track": "both",
                                                 "description": "Revisar un tramo continuo de una lista o texto que se va agrandando o achicando...",
                                                 "sort_order": 2,
                                                 "problems": [
@@ -6083,6 +6213,7 @@
                                                         "platform": "leetcode",
                                                         "description": null,
                                                         "difficulty": "medium",
+                                                        "rating": null,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
                                                         "updated_at": "2026-09-01T10:00:00.000000Z"
                                                     }
@@ -6093,6 +6224,7 @@
                                                         "pattern_name": "Two Pointers",
                                                         "slug": "two-pointers",
                                                         "tier": 1,
+                                                        "track": "both",
                                                         "description": "Recorrer una lista ordenada con dos posiciones...",
                                                         "sort_order": 1,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
@@ -6239,6 +6371,7 @@
                                                     "pattern_name": "HashMap / HashSet",
                                                     "slug": "hashmap-hashset",
                                                     "tier": 1,
+                                                    "track": "both",
                                                     "description": "Guardar datos para encontrarlos al instante...",
                                                     "sort_order": 0,
                                                     "created_at": "2026-09-01T10:00:00.000000Z",
@@ -6307,6 +6440,7 @@
                                                     "pattern_name": "Segment Tree",
                                                     "slug": "segment-tree",
                                                     "tier": 3,
+                                                    "track": "both",
                                                     "description": "Un \u00e1rbol que guarda la respuesta de cada tramo de un arreglo...",
                                                     "sort_order": 13,
                                                     "created_at": "2026-09-01T10:00:00.000000Z",
@@ -6520,12 +6654,14 @@
                                                     "platform": "leetcode",
                                                     "description": "Dado un arreglo, encuentra dos n\u00fameros que sumen el objetivo.",
                                                     "difficulty": "easy",
+                                                    "rating": null,
                                                     "patterns": [
                                                         {
                                                             "id": 1,
                                                             "pattern_name": "HashMap / HashSet",
                                                             "slug": "hashmap-hashset",
                                                             "tier": 1,
+                                                            "track": "both",
                                                             "description": "Guardar datos para encontrarlos al instante...",
                                                             "sort_order": 0,
                                                             "created_at": "2026-09-01T10:00:00.000000Z",
@@ -6832,12 +6968,14 @@
                                                     "platform": "leetcode",
                                                     "description": null,
                                                     "difficulty": "easy",
+                                                    "rating": null,
                                                     "patterns": [
                                                         {
                                                             "id": 1,
                                                             "pattern_name": "HashMap / HashSet",
                                                             "slug": "hashmap-hashset",
                                                             "tier": 1,
+                                                            "track": "both",
                                                             "description": "Guardar datos para encontrarlos al instante...",
                                                             "sort_order": 0,
                                                             "created_at": "2026-09-01T10:00:00.000000Z",
@@ -6981,12 +7119,14 @@
                                                 "platform": "leetcode",
                                                 "description": "Dado un arreglo, encuentra dos n\u00fameros que sumen el objetivo.",
                                                 "difficulty": "easy",
+                                                "rating": null,
                                                 "patterns": [
                                                     {
                                                         "id": 1,
                                                         "pattern_name": "HashMap / HashSet",
                                                         "slug": "hashmap-hashset",
                                                         "tier": 1,
+                                                        "track": "both",
                                                         "description": "Guardar datos para encontrarlos al instante...",
                                                         "sort_order": 0,
                                                         "created_at": "2026-09-01T10:00:00.000000Z",
@@ -7043,6 +7183,283 @@
                                         }
                                     ],
                                     "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "La cuenta no puede acceder: rol incorrecto, desactivada o correo sin confirmar.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "L\u00edmite de solicitudes excedido.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitProblem"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Segundos que faltan para poder reintentar; coincide con `retry_after`.",
+                                "required": true,
+                                "schema": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Error inesperado del servidor; la respuesta no incluye detalles internos.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "examples": [
+                                        {
+                                            "type": "https://corex.app/problems/server-error",
+                                            "title": "Error interno",
+                                            "status": 500,
+                                            "detail": "Ocurri\u00f3 un error inesperado. Int\u00e9ntalo de nuevo m\u00e1s tarde."
+                                        }
+                                    ],
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/user/practice": {
+            "put": {
+                "operationId": "userPractice.update",
+                "description": "Reemplaza el perfil completo. La app lo usa para mostrar los patrones de su objetivo y sugerir problemas de sus jueces y su nivel. Con el objetivo `interview` y una fecha de entrevista, los repasos de sus patrones que FSRS agende despu\u00e9s de la v\u00edspera se adelantan a la \u00faltima semana antes de ella; al cambiar o quitar la fecha, o al salir de ese objetivo, vuelven a la fecha que dio FSRS. La memoria FSRS y el historial nunca cambian.",
+                "summary": "Guardar el perfil de pr\u00e1ctica",
+                "tags": [
+                    "Pr\u00e1ctica"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/UpdatePracticeRequest"
+                                    },
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "goal": {
+                                                "type": "string",
+                                                "description": "Para qu\u00e9 practica: interview (entrevistas), competitive (programaci\u00f3n competitiva) o general (mejorar su l\u00f3gica con los patrones cl\u00e1sicos).",
+                                                "enum": [
+                                                    "interview",
+                                                    "competitive",
+                                                    "general"
+                                                ],
+                                                "examples": [
+                                                    "competitive"
+                                                ]
+                                            },
+                                            "level": {
+                                                "type": "string",
+                                                "description": "Su nivel: beginner, intermediate o advanced.",
+                                                "enum": [
+                                                    "beginner",
+                                                    "intermediate",
+                                                    "advanced"
+                                                ],
+                                                "examples": [
+                                                    "advanced"
+                                                ]
+                                            },
+                                            "platforms": {
+                                                "type": "array",
+                                                "description": "Jueces en los que practica: leetcode, codeforces, atcoder o cses (al menos uno).",
+                                                "examples": [
+                                                    [
+                                                        "codeforces",
+                                                        "cses"
+                                                    ]
+                                                ],
+                                                "items": {
+                                                    "type": "string"
+                                                },
+                                                "minItems": 1,
+                                                "uniqueItems": true
+                                            },
+                                            "ratings": {
+                                                "type": "object",
+                                                "description": "Rating opcional en los jueces que califican sus problemas (codeforces, atcoder), de 0 a 4000.",
+                                                "examples": [
+                                                    {
+                                                        "codeforces": 1700
+                                                    }
+                                                ],
+                                                "properties": {
+                                                    "codeforces": {
+                                                        "type": "string"
+                                                    },
+                                                    "atcoder": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "codeforces",
+                                                    "atcoder"
+                                                ]
+                                            },
+                                            "known_pattern_ids": {
+                                                "type": "array",
+                                                "description": "Patrones que ya domina, para comprobarlos poco a poco (m\u00e1ximo 100). Solo se eligen en el primer guardado: despu\u00e9s la lista puede quedarse igual, pero no ganar patrones nuevos.",
+                                                "examples": [
+                                                    [
+                                                        1,
+                                                        2,
+                                                        6
+                                                    ]
+                                                ],
+                                                "items": {
+                                                    "type": "string"
+                                                },
+                                                "maxItems": 100,
+                                                "uniqueItems": true
+                                            },
+                                            "target_tier": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Solo con el objetivo competitive: hasta qu\u00e9 tier quiere llegar (2 a 5). Su objetivo muestra los patrones hasta ese tier. Con otro objetivo se descarta.",
+                                                "examples": [
+                                                    3
+                                                ],
+                                                "minimum": 2,
+                                                "maximum": 5
+                                            },
+                                            "interview_date": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "format": "date",
+                                                "description": "Solo con el objetivo interview: la fecha de su entrevista (AAAA-MM-DD), posterior a hoy y a no m\u00e1s de un a\u00f1o. Con otro objetivo se descarta.",
+                                                "examples": [
+                                                    "2026-11-12"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "goal",
+                                            "level",
+                                            "platforms"
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Perfil guardado.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "examples": [
+                                        {
+                                            "message": "Perfil de pr\u00e1ctica guardado.",
+                                            "data": {
+                                                "id": 2,
+                                                "name": "User Demo",
+                                                "username": "userdemo",
+                                                "email": "user@corex.test",
+                                                "role": "user",
+                                                "status": "active",
+                                                "has_completed_onboarding": false,
+                                                "practice": {
+                                                    "goal": "competitive",
+                                                    "level": "advanced",
+                                                    "platforms": [
+                                                        "codeforces",
+                                                        "cses"
+                                                    ],
+                                                    "ratings": {
+                                                        "codeforces": 1700
+                                                    },
+                                                    "known_pattern_ids": [
+                                                        1,
+                                                        2,
+                                                        6
+                                                    ],
+                                                    "target_tier": 4,
+                                                    "ratings_checked_at": "2026-09-24T03:12:00+00:00"
+                                                },
+                                                "email_verified_at": "2026-09-24T03:05:00.000000Z",
+                                                "last_login_at": "2026-09-24T03:10:00.000000Z",
+                                                "created_at": "2026-09-24T03:00:00.000000Z",
+                                                "updated_at": "2026-09-24T03:12:00.000000Z"
+                                            }
+                                        }
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Perfil de pr\u00e1ctica guardado."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "Perfil inv\u00e1lido.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "examples": [
+                                        {
+                                            "type": "https://corex.app/problems/validation-error",
+                                            "title": "Los datos enviados no son v\u00e1lidos",
+                                            "status": 422,
+                                            "detail": "Revisa los datos enviados e int\u00e9ntalo de nuevo.",
+                                            "errors": {
+                                                "platforms": [
+                                                    "Elige al menos un juez en el que practicas."
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "type": "https://corex.app/problems/validation-error",
+                                            "title": "Los datos enviados no son v\u00e1lidos",
+                                            "status": 422,
+                                            "detail": "Revisa los datos enviados e int\u00e9ntalo de nuevo.",
+                                            "errors": {
+                                                "interview_date": [
+                                                    "La fecha de la entrevista debe ser posterior a hoy."
+                                                ]
+                                            }
+                                        }
+                                    ],
+                                    "$ref": "#/components/schemas/ValidationProblem"
                                 }
                             }
                         }
@@ -7510,6 +7927,18 @@
                                                     "https://codeforces.com/problemset/problem/1850/A"
                                                 ],
                                                 "maxLength": 2048
+                                            },
+                                            "problem_rating": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Rating del problema en su juez (0 a 4000). Solo para un problema de Codeforces o AtCoder fuera del cat\u00e1logo.",
+                                                "examples": [
+                                                    800
+                                                ],
+                                                "minimum": 0,
+                                                "maximum": 4000
                                             },
                                             "problem_title": {
                                                 "type": [
@@ -8022,6 +8451,7 @@
                                                             "url": "https://leetcode.com/problems/container-with-most-water/",
                                                             "platform": "leetcode",
                                                             "difficulty": "medium",
+                                                            "rating": null,
                                                             "patterns": [
                                                                 {
                                                                     "id": 2,
@@ -8169,6 +8599,7 @@
                                                         "name": "Two Pointers",
                                                         "slug": "two-pointers",
                                                         "tier": 1,
+                                                        "track": "both",
                                                         "sort_order": 1,
                                                         "description": "Recorrer una lista ordenada con dos posiciones que se mueven una hacia la otra.",
                                                         "problems_count": 5,
@@ -8184,6 +8615,7 @@
                                                         "name": "Sliding Window",
                                                         "slug": "sliding-window",
                                                         "tier": 1,
+                                                        "track": "both",
                                                         "sort_order": 2,
                                                         "description": "Revisar un tramo continuo de una lista o texto que se va agrandando o achicando.",
                                                         "problems_count": 4,
@@ -8425,6 +8857,14 @@
                             null
                         ]
                     },
+                    "rating": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 4000
+                    },
                     "pattern_ids": {
                         "type": "array",
                         "items": {
@@ -8649,6 +9089,14 @@
                     "tier": {
                         "type": "integer"
                     },
+                    "track": {
+                        "type": "string",
+                        "enum": [
+                            "interview",
+                            "competitive",
+                            "both"
+                        ]
+                    },
                     "description": {
                         "type": [
                             "string",
@@ -8704,6 +9152,7 @@
                     "pattern_name",
                     "slug",
                     "tier",
+                    "track",
                     "description",
                     "sort_order",
                     "created_at",
@@ -8864,6 +9313,12 @@
                     "suggested_name": {
                         "type": "string"
                     },
+                    "suggested_rating": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "reporters": {
                         "type": "integer"
                     },
@@ -8920,6 +9375,7 @@
                     "external_id",
                     "url",
                     "suggested_name",
+                    "suggested_rating",
                     "reporters",
                     "votes",
                     "first_reported_at",
@@ -9024,6 +9480,12 @@
                             "null"
                         ]
                     },
+                    "rating": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "patterns": {
                         "type": "array",
                         "items": {
@@ -9053,6 +9515,7 @@
                     "platform",
                     "description",
                     "difficulty",
+                    "rating",
                     "created_at",
                     "updated_at"
                 ],
@@ -9440,6 +9903,12 @@
                             "difficulty": {
                                 "type": "string"
                             },
+                            "rating": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
                             "patterns": {
                                 "type": "array",
                                 "description": "The pattern of this step, shaped like the catalogue so the report form can\nconsume the suggestion without a second request.",
@@ -9485,6 +9954,7 @@
                             "url",
                             "platform",
                             "difficulty",
+                            "rating",
                             "patterns",
                             "last_attempted_at"
                         ]
@@ -9541,6 +10011,14 @@
                                 },
                                 "tier": {
                                     "type": "integer"
+                                },
+                                "track": {
+                                    "type": "string",
+                                    "enum": [
+                                        "interview",
+                                        "competitive",
+                                        "both"
+                                    ]
                                 },
                                 "sort_order": {
                                     "type": "integer"
@@ -9599,6 +10077,7 @@
                                 "name",
                                 "slug",
                                 "tier",
+                                "track",
                                 "sort_order",
                                 "description",
                                 "problems_count",
@@ -9720,7 +10199,15 @@
                     "tier": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 4
+                        "maximum": 5
+                    },
+                    "track": {
+                        "type": "string",
+                        "enum": [
+                            "interview",
+                            "competitive",
+                            "both"
+                        ]
                     },
                     "description": {
                         "type": [
@@ -9787,6 +10274,14 @@
                             null
                         ]
                     },
+                    "rating": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 4000
+                    },
                     "pattern_ids": {
                         "type": "array",
                         "items": {
@@ -9824,6 +10319,14 @@
                             "null"
                         ],
                         "maxLength": 150
+                    },
+                    "problem_rating": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 4000
                     },
                     "pattern_id": {
                         "type": "integer"
@@ -9882,7 +10385,15 @@
                     "tier": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 4
+                        "maximum": 5
+                    },
+                    "track": {
+                        "type": "string",
+                        "enum": [
+                            "interview",
+                            "competitive",
+                            "both"
+                        ]
                     },
                     "description": {
                         "type": [
@@ -9899,6 +10410,96 @@
                     }
                 },
                 "title": "UpdatePatternRequest"
+            },
+            "UpdatePracticeRequest": {
+                "type": "object",
+                "properties": {
+                    "goal": {
+                        "type": "string",
+                        "enum": [
+                            "interview",
+                            "competitive",
+                            "general"
+                        ]
+                    },
+                    "level": {
+                        "type": "string",
+                        "enum": [
+                            "beginner",
+                            "intermediate",
+                            "advanced"
+                        ]
+                    },
+                    "platforms": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "leetcode",
+                                "codeforces",
+                                "atcoder",
+                                "cses"
+                            ]
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true
+                    },
+                    "ratings": {
+                        "type": "object",
+                        "properties": {
+                            "codeforces": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 4000
+                            },
+                            "atcoder": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 4000
+                            }
+                        },
+                        "required": [
+                            "codeforces",
+                            "atcoder"
+                        ]
+                    },
+                    "known_pattern_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 100,
+                        "uniqueItems": true
+                    },
+                    "target_tier": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Each extra belongs to one goal: under any other goal it is dropped, never stored.",
+                        "minimum": 2,
+                        "maximum": 5
+                    },
+                    "interview_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "goal",
+                    "level",
+                    "platforms"
+                ],
+                "title": "UpdatePracticeRequest"
             },
             "UpdatePrerequisiteRequest": {
                 "type": "object",
@@ -9944,6 +10545,14 @@
                             "hard",
                             null
                         ]
+                    },
+                    "rating": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 4000
                     }
                 },
                 "title": "UpdateProblemRequest"
@@ -10198,6 +10807,33 @@
                                 "type": "null"
                             }
                         ]
+                    },
+                    "rating_check": {
+                        "type": "array",
+                        "description": "Competitive only: each judge whose typed rating looks behind: `solved_above` distinct problems rated\n`above` or more were solved since the profile was last saved.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "platform": {
+                                    "type": "string"
+                                },
+                                "rating": {
+                                    "type": "integer"
+                                },
+                                "above": {
+                                    "type": "integer"
+                                },
+                                "solved_above": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "platform",
+                                "rating",
+                                "above",
+                                "solved_above"
+                            ]
+                        }
                     }
                 },
                 "required": [
@@ -10208,7 +10844,8 @@
                     "activity",
                     "review_queue",
                     "last_practiced",
-                    "last_report"
+                    "last_report",
+                    "rating_check"
                 ],
                 "title": "UserOverviewResource"
             },
@@ -10239,6 +10876,55 @@
                     },
                     "has_completed_onboarding": {
                         "type": "boolean"
+                    },
+                    "practice": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "goal": {
+                                "type": "string",
+                                "enum": [
+                                    "interview",
+                                    "competitive",
+                                    "both"
+                                ]
+                            },
+                            "level": {
+                                "type": "string",
+                                "enum": [
+                                    "beginner",
+                                    "intermediate",
+                                    "advanced"
+                                ]
+                            },
+                            "platforms": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "ratings": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "integer"
+                                }
+                            },
+                            "known_pattern_ids": {
+                                "type": "array",
+                                "items": {
+                                    "type": "integer"
+                                }
+                            }
+                        },
+                        "required": [
+                            "goal",
+                            "level",
+                            "platforms",
+                            "ratings",
+                            "known_pattern_ids"
+                        ]
                     },
                     "email_verified_at": {
                         "type": [
@@ -10277,6 +10963,7 @@
                     "role",
                     "status",
                     "has_completed_onboarding",
+                    "practice",
                     "email_verified_at",
                     "last_login_at",
                     "created_at",

@@ -64,5 +64,17 @@ export function useTourNavigation() {
     removeHook = null
   }
 
-  return { ensureRoute, attach, detach }
+  /**
+   * Moves the tour on. On the last step it closes the tour, and takes the user to the page that step
+   * names, if any; skipping the tour leaves them where they are.
+   */
+  function next() {
+    const finishRoute = store.isLast ? store.step?.finishRoute : undefined
+
+    store.next()
+    // The router keeps the scroll on purpose; a tour that ends on another page starts it at the top.
+    if (finishRoute) void router.push({ name: finishRoute }).then(() => window.scrollTo({ top: 0 }))
+  }
+
+  return { ensureRoute, attach, detach, next }
 }

@@ -54,3 +54,23 @@ function something()
 {
     // ..
 }
+
+/**
+ * A canned FSRS microservice response (matches the /review contract).
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function fsrsResponse(array $overrides = []): array
+{
+    return array_merge([
+        'state' => 'review',
+        'step' => null,
+        'stability' => 12.4,
+        'difficulty' => 6.7,
+        'next_review_due' => '2026-09-18T10:00:00Z',
+        'last_review' => '2026-09-06T10:00:00Z',
+        'retrievability' => 1.0,
+        'retrievability_before' => 0.87,
+    ], $overrides);
+}

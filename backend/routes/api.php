@@ -14,6 +14,7 @@ use App\Http\Controllers\api\RoadmapController;
 use App\Http\Controllers\api\UserOnboardingController;
 use App\Http\Controllers\api\UserOverviewController;
 use App\Http\Controllers\api\UserPatternController;
+use App\Http\Controllers\api\UserPracticeController;
 use App\Http\Controllers\api\UserProblemController;
 use App\Http\Controllers\api\UserReviewQueueController;
 use App\Http\Controllers\api\UserScheduleController;
@@ -63,6 +64,7 @@ Route::middleware(['auth:sanctum', 'throttle:api-private', 'role:user'])->prefix
     Route::get('/problems/{problem}', [UserProblemController::class, 'show']);
 
     Route::post('/onboarding/complete', [UserOnboardingController::class, 'complete']);
+    Route::put('/practice', [UserPracticeController::class, 'update']);
 });
 
 // === Admin Zone ===

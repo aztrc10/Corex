@@ -46,11 +46,13 @@ class AdminProblemController extends Controller
                 'platform' => 'leetcode',
                 'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'easy',
+                'rating' => null,
                 'patterns' => [[
                     'id' => 1,
                     'pattern_name' => 'HashMap / HashSet',
                     'slug' => 'hashmap-hashset',
                     'tier' => 1,
+                    'track' => 'both',
                     'description' => 'Guardar datos para encontrarlos al instante...',
                     'sort_order' => 0,
                     'created_at' => '2026-09-01T10:00:00.000000Z',
@@ -114,6 +116,7 @@ class AdminProblemController extends Controller
     #[BodyParameter('url', 'Enlace al problema. Un problema de una plataforma reconocida solo puede estar una vez en el catálogo.', required: false, example: 'https://leetcode.com/problems/jump-game-vi/')]
     #[BodyParameter('description', 'Descripción del problema.', required: false, example: 'Maximizar el puntaje al saltar entre posiciones de un arreglo.')]
     #[BodyParameter('difficulty', 'Dificultad: easy, medium o hard.', required: false, example: 'medium')]
+    #[BodyParameter('rating', 'Rating propio del juez (Codeforces o la estimación de AtCoder Problems), de 0 a 4000.', required: false, example: 1600)]
     #[ScrambleResponse(
         status: 201,
         description: 'Problema creado y vinculado.',
@@ -127,13 +130,15 @@ class AdminProblemController extends Controller
                 'platform' => 'leetcode',
                 'description' => 'Maximizar el puntaje al saltar entre posiciones de un arreglo.',
                 'difficulty' => 'medium',
+                'rating' => null,
                 'patterns' => [[
-                    'id' => 6,
-                    'pattern_name' => 'Dynamic Programming',
-                    'slug' => 'dynamic-programming',
-                    'tier' => 1,
-                    'description' => 'Resolver un problema guardando la respuesta de cada paso...',
-                    'sort_order' => 5,
+                    'id' => 22,
+                    'pattern_name' => '1-D DP',
+                    'slug' => '1-d-dp',
+                    'tier' => 2,
+                    'track' => 'both',
+                    'description' => 'Programación dinámica con un solo índice...',
+                    'sort_order' => 12,
                     'created_at' => '2026-09-01T10:00:00.000000Z',
                     'updated_at' => '2026-09-01T10:00:00.000000Z',
                 ], [
@@ -141,6 +146,7 @@ class AdminProblemController extends Controller
                     'pattern_name' => 'Sliding Window',
                     'slug' => 'sliding-window',
                     'tier' => 1,
+                    'track' => 'both',
                     'description' => 'Revisar un tramo continuo de una lista o texto...',
                     'sort_order' => 2,
                     'created_at' => '2026-09-01T10:00:00.000000Z',
@@ -213,7 +219,8 @@ class AdminProblemController extends Controller
                 'platform' => 'leetcode',
                 'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'easy',
-                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+                'rating' => null,
+                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'track' => 'both', 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-05T00:00:00.000000Z',
             ],
@@ -249,6 +256,7 @@ class AdminProblemController extends Controller
     #[BodyParameter('url', 'Nuevo enlace.', required: false)]
     #[BodyParameter('description', 'Nueva descripción.', required: false)]
     #[BodyParameter('difficulty', 'Nueva dificultad: easy, medium o hard.', required: false, example: 'medium')]
+    #[BodyParameter('rating', 'Nuevo rating del juez, de 0 a 4000, o null para quitarlo.', required: false, example: 1600)]
     #[ScrambleResponse(
         status: 200,
         description: 'Problema actualizado.',
@@ -262,7 +270,8 @@ class AdminProblemController extends Controller
                 'platform' => 'leetcode',
                 'description' => 'Dado un arreglo, encuentra dos números que sumen el objetivo.',
                 'difficulty' => 'medium',
-                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
+                'rating' => null,
+                'patterns' => [['id' => 1, 'pattern_name' => 'HashMap / HashSet', 'slug' => 'hashmap-hashset', 'tier' => 1, 'track' => 'both', 'description' => 'Guardar datos para encontrarlos al instante...', 'sort_order' => 0, 'created_at' => '2026-09-01T10:00:00.000000Z', 'updated_at' => '2026-09-01T10:00:00.000000Z']],
                 'created_at' => '2026-09-05T00:00:00.000000Z',
                 'updated_at' => '2026-09-29T00:00:00.000000Z',
             ],

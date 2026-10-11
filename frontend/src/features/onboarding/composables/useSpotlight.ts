@@ -5,6 +5,18 @@ import type { Viewport } from '@/features/onboarding/utils/placement'
 
 /** Breathing room between the spotlit element and the edge of the hole, on the 4px grid. */
 export const PAD = 8
+/**
+ * A target with no surface of its own (a page title, bare text) has no edge to keep clear of, so a
+ * hole drawn 8px out hugs its letters; it gets twice the room.
+ */
+export const TEXT_PAD = 16
+
+export function paddingFor(style: Pick<CSSStyleDeclaration, 'backgroundColor' | 'borderTopWidth' | 'boxShadow'>): number {
+  const transparent = style.backgroundColor === 'rgba(0, 0, 0, 0)' || style.backgroundColor === 'transparent'
+  const borderless = parseFloat(style.borderTopWidth) === 0 && style.boxShadow === 'none'
+
+  return transparent && borderless ? TEXT_PAD : PAD
+}
 /** How long a step waits for its target to render — a lazy route plus a data fetch. */
 const RESOLVE_TIMEOUT_MS = 5000
 /** Frames a rect must hold still to count as settled, and the most frames spent waiting for it. */
@@ -66,13 +78,15 @@ export function useSpotlight() {
     if (!target) return
 
     const box = target.getBoundingClientRect()
+    const style = getComputedStyle(target)
+    const pad = paddingFor(style)
     const { width, height } = viewport.value
-    const x = clamp(box.left - PAD, 0, width)
-    const y = clamp(box.top - PAD, 0, height)
-    const right = clamp(box.right + PAD, 0, width)
-    const bottom = clamp(box.bottom + PAD, 0, height)
+    const x = clamp(box.left - pad, 0, width)
+    const y = clamp(box.top - pad, 0, height)
+    const right = clamp(box.right + pad, 0, width)
+    const bottom = clamp(box.bottom + pad, 0, height)
     // Concentric with the element: its own radius plus the padding around it.
-    const radius = (parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0) + PAD
+    const radius = (parseFloat(style.borderTopLeftRadius) || 0) + pad
 
     hole.value = { x, y, width: right - x, height: bottom - y, radius }
   }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserOverviewResource;
 use App\Services\Overview\UserOverview;
+use App\Services\Practice\RatingCheck;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
@@ -41,7 +42,7 @@ class UserOverviewController extends Controller
                     'retention' => 0.76,
                 ]],
                 'last_practiced' => [
-                    'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1, 'description' => 'Ventana que se desliza sobre un arreglo o cadena.', 'sort_order' => 2, 'created_at' => '2026-09-01T00:00:00.000000Z', 'updated_at' => '2026-09-01T00:00:00.000000Z'],
+                    'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1, 'track' => 'both', 'description' => 'Ventana que se desliza sobre un arreglo o cadena.', 'sort_order' => 2, 'created_at' => '2026-09-01T00:00:00.000000Z', 'updated_at' => '2026-09-01T00:00:00.000000Z'],
                     'state' => ['id' => 7, 'pattern_id' => 3, 'state' => 'review', 'stability' => 12.4, 'difficulty' => 5.83, 'step' => null, 'last_review' => '2026-09-12T21:04:00.000000Z', 'next_review_due' => '2026-09-24T10:00:00.000000Z', 'retrievability' => 1.0, 'retention' => 0.98, 'strength' => 'growing', 'created_at' => '2026-09-02T18:30:00.000000Z', 'updated_at' => '2026-09-12T21:04:00.000000Z'],
                     'retention' => 0.98,
                     'strength' => 'growing',
@@ -59,16 +60,16 @@ class UserOverviewController extends Controller
                     'problem' => ['id' => 31, 'problem_name' => 'Longest Substring Without Repeating Characters', 'slug' => 'longest-substring-without-repeating-characters', 'url' => 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'difficulty' => 'medium', 'platform' => 'leetcode', 'source' => 'catalog'],
                     'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1],
                 ],
+                'rating_check' => [['platform' => 'codeforces', 'rating' => 1400, 'above' => 1600, 'solved_above' => 4]],
             ],
         ], 'Overview del usuario')]
     )]
-    public function userOverview(Request $request, UserOverview $overview): JsonResponse
+    public function userOverview(Request $request, UserOverview $overview, RatingCheck $ratingCheck): JsonResponse
     {
-        return (new UserOverviewResource($overview->for(
-            $request->user()->id,
-            now(),
-            (string) config('app.display_timezone'),
-        )))
+        return (new UserOverviewResource([
+            ...$overview->for($request->user()->id, now(), (string) config('app.display_timezone')),
+            'rating_check' => $ratingCheck->for($request->user()),
+        ]))
             ->additional(['message' => 'Resumen del usuario obtenido correctamente.'])
             ->response();
     }

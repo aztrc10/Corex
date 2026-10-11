@@ -19,7 +19,26 @@ final readonly class FsrsResultData
         public ?Carbon $lastReview,
         public float $retrievability,
         public ?float $retrievabilityBefore,
+        public ?Carbon $naturalDue = null,
     ) {}
+
+    /**
+     * The same result scheduled on another date, keeping the date FSRS gave.
+     */
+    public function withNextReviewDue(Carbon $nextReviewDue): self
+    {
+        return new self(
+            $this->state,
+            $this->step,
+            $this->stability,
+            $this->difficulty,
+            $nextReviewDue,
+            $this->lastReview,
+            $this->retrievability,
+            $this->retrievabilityBefore,
+            $this->naturalDue,
+        );
+    }
 
     /**
      * @param  array<string, mixed>  $data
@@ -45,6 +64,7 @@ final readonly class FsrsResultData
             lastReview: isset($data['last_review']) ? Carbon::parse($data['last_review']) : null,
             retrievability: (float) $data['retrievability'],
             retrievabilityBefore: isset($data['retrievability_before']) ? (float) $data['retrievability_before'] : null,
+            naturalDue: isset($data['natural_due']) ? Carbon::parse($data['natural_due']) : null,
         );
     }
 
@@ -61,6 +81,10 @@ final readonly class FsrsResultData
         }
 
         if (isset($data['step']) && ! is_int($data['step'])) {
+            return false;
+        }
+
+        if (isset($data['natural_due']) && (! is_string($data['natural_due']) || strtotime($data['natural_due']) === false)) {
             return false;
         }
 

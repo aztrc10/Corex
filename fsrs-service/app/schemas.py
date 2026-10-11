@@ -44,6 +44,8 @@ class ReviewRequest(BaseModel):
     reviewed_at: datetime
     review_duration_ms: int | None = None  # optional; only used for future weight tuning
     state: CardState | None = None  # None means this pattern is being practiced for the first time
+    # The latest moment the next review may land; None leaves the date FSRS gives.
+    due_cap: datetime | None = None
 
 
 class ReviewResponse(BaseModel):
@@ -57,3 +59,4 @@ class ReviewResponse(BaseModel):
     last_review: datetime | None
     retrievability: float
     retrievability_before: float | None  # recall probability on arrival; null on a first review
+    natural_due: datetime | None  # FSRS's own date when `due_cap` moved it earlier; null otherwise

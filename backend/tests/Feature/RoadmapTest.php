@@ -18,12 +18,22 @@ it('returns every pattern as a node with no edges when there are no prerequisite
         ->assertJsonStructure([
             'message',
             'data' => [
-                'nodes' => [['id', 'name', 'slug', 'tier', 'sort_order', 'description', 'problems_count', 'state']],
+                'nodes' => [['id', 'name', 'slug', 'tier', 'track', 'sort_order', 'description', 'problems_count', 'state']],
                 'edges',
             ],
         ])
         ->assertJsonCount(3, 'data.nodes')
         ->assertJsonCount(0, 'data.edges');
+});
+
+it('tells each node who practises it, so the client can show the caller only their track', function (): void {
+    $user = User::factory()->create();
+    $linkedList = Pattern::factory()->interviewOnly()->create();
+    $segmentTree = Pattern::factory()->competitiveOnly()->create();
+
+    $nodes = collect($this->actingAs($user)->getJson('/api/user/roadmap')->assertOk()->json('data.nodes'))->pluck('track', 'id');
+
+    expect($nodes->all())->toEqual([$linkedList->id => 'interview', $segmentTree->id => 'competitive']);
 });
 
 it('exposes prerequisites as edges', function (): void {

@@ -5,8 +5,10 @@ import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseModal from '@/shared/components/ui/BaseModal.vue'
+import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
 import { useMediaQuery } from '@/shared/composables/useMediaQuery'
 import { plural } from '@/shared/utils/format'
+import { GOAL_SCOPE_LABEL } from '@/shared/utils/practice'
 import RoadmapBoard from '@/features/roadmap/components/RoadmapBoard.vue'
 import RoadmapDetail from '@/features/roadmap/components/RoadmapDetail.vue'
 import RoadmapDetailWindow from '@/features/roadmap/components/RoadmapDetailWindow.vue'
@@ -17,7 +19,7 @@ import RoadmapPracticeLink from '@/features/roadmap/components/RoadmapPracticeLi
 import RoadmapSkeleton from '@/features/roadmap/components/RoadmapSkeleton.vue'
 import { layoutBoard } from '@/features/roadmap/utils/board'
 import { BOARD_FILTERS, LIST_FILTERS } from '@/features/roadmap/utils/filters'
-import { useRoadmapStore } from '@/features/roadmap/stores/roadmapStore'
+import { useRoadmapStore, type RoadmapScope } from '@/features/roadmap/stores/roadmapStore'
 
 const store = useRoadmapStore()
 
@@ -48,7 +50,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 const subtitle = computed(() => {
   if (store.status === 'error' || store.nodes.length === 0) return ''
 
-  const total = store.nodes.length
+  const total = store.scopedNodes.length
   const tiers = store.tiers.length
   const parts = [
     `${total} ${plural(total, 'patrón', 'patrones')} en ${tiers} ${plural(tiers, 'tier', 'tiers')}`,
@@ -66,7 +68,13 @@ const showSkeleton = computed(
 const showContent = computed(() => store.nodes.length > 0 && store.status !== 'error')
 
 /** Tier columns for the phone's tab strip: the same counters and meters the board draws. */
-const tierColumns = computed(() => layoutBoard(store.nodes, store.visibleNodes).columns)
+const tierColumns = computed(() => layoutBoard(store.scopedNodes, store.visibleNodes).columns)
+
+/** The user's goal or the whole catalogue; shown only when the goal is narrower than the catalogue. */
+const scopeOptions = computed(() => [
+  { value: 'mine', label: store.goal ? GOAL_SCOPE_LABEL[store.goal] : 'Mi objetivo' },
+  { value: 'all', label: 'Todo el catálogo' },
+])
 
 function nodesFrom(ids: number[]) {
   return ids
@@ -118,6 +126,17 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
     />
 
     <div v-else-if="showContent" class="state-in flex flex-col gap-4">
+      <BaseSegmented
+        v-if="store.hasScopeChoice"
+        plain
+        hide-label
+        label="Patrones que ves"
+        class="sm:w-[22rem] sm:self-start"
+        :options="scopeOptions"
+        :model-value="store.scope"
+        @update:model-value="store.setScope($event as RoadmapScope)"
+      />
+
       <RoadmapFilterTabs
         :filters="isBoard ? BOARD_FILTERS : LIST_FILTERS"
         :appearance="isBoard ? 'chips' : 'tabs'"
@@ -133,11 +152,12 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
         class="relative overflow-hidden rounded-lg border border-hairline bg-surface card-depth"
       >
         <RoadmapBoard
-          :nodes="store.nodes"
+          :nodes="store.scopedNodes"
           :visible="store.visibleNodes"
           :selected-id="store.selectedId"
           :near-ids="store.nearIds"
           :blocked-ids="store.blockedIds"
+          :known-ids="store.knownIds"
           :prerequisite-ids="store.selectedPrerequisiteIds"
           :dependent-ids="store.selectedDependentIds"
           @pick="store.select($event)"
@@ -156,6 +176,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
             :prerequisites="prerequisites"
             :dependents="dependents"
             :blocked-ids="store.blockedIds"
+            :known-ids="store.knownIds"
             @pick="store.jumpTo($event)"
           />
 
@@ -175,6 +196,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
         :tier="store.activeTier"
         :rows="store.visibleInTier"
         :blocked-ids="store.blockedIds"
+        :known-ids="store.knownIds"
         :neighbours="store.neighbours"
         :now="now"
         @pick="store.select($event)"
@@ -200,6 +222,7 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
         :prerequisites="prerequisites"
         :dependents="dependents"
         :blocked-ids="store.blockedIds"
+        :known-ids="store.knownIds"
         @pick="store.jumpTo($event)"
       />
 

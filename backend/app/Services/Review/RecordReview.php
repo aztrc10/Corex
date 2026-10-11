@@ -9,6 +9,8 @@ use App\Services\Fsrs\FsrsReviewData;
 use App\Services\Fsrs\FsrsServiceException;
 use App\Services\Fsrs\ReviewCooldown;
 use App\Services\Fsrs\ReviewFeedback;
+use App\Services\Practice\InterviewSchedule;
+use App\Services\Practice\PracticeProfile;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,9 @@ use Illuminate\Support\Facades\DB;
  * it practised.
  *
  * FSRS is called before anything is written, so an outage saves nothing. A pattern already scheduled
- * far out is frozen: the attempt is kept, but FSRS does not run (ReviewCooldown).
+ * far out is frozen: the attempt is kept, but FSRS does not run (ReviewCooldown). Before an interview,
+ * FSRS caps the review at the deadline and a capped review is spread over the final week
+ * (InterviewSchedule).
  */
 final class RecordReview
 {
@@ -27,7 +31,7 @@ final class RecordReview
      */
     private const LOCK_MARGIN_SECONDS = 5;
 
-    public function __construct(private FsrsClient $fsrs) {}
+    public function __construct(private FsrsClient $fsrs, private InterviewSchedule $interviewSchedule) {}
 
     /**
      * Reports on the same pattern are serialized: each one computes FSRS from the state the previous one
@@ -72,12 +76,23 @@ final class RecordReview
             );
         }
 
+        // Read inside the lock, so a profile saved a moment ago already caps this review.
+        $profile = PracticeProfile::of($user->fresh());
+        $dueCap = $this->interviewSchedule->capFor($profile, $data['pattern_id'], $now);
+        // An interview is coming but this pattern is not one it practises: its schedule stays as FSRS gives it.
+        $outsideInterview = $dueCap === null && $profile?->reviewDeadline($now) !== null;
+
         $result = $this->fsrs->review(new FsrsReviewData(
             result: $data['result'],
             reviewedAt: $now,
             reviewDurationMs: $data['review_duration'] ?? null,
             state: $state,
+            dueCap: $dueCap,
         ));
+
+        if ($dueCap !== null && $result->naturalDue !== null) {
+            $result = $result->withNextReviewDue($this->interviewSchedule->slotFor($user, $dueCap, $now, $data['pattern_id']));
+        }
 
         $updatedState = DB::transaction(function () use ($user, $problem, $data, $result) {
             $this->storeReport($user, $problem, $data);
@@ -91,6 +106,7 @@ final class RecordReview
                     'difficulty' => $result->difficulty,
                     'last_review' => $result->lastReview,
                     'next_review_due' => $result->nextReviewDue,
+                    'natural_due' => $result->naturalDue,
                     'retrievability' => $result->retrievability,
                 ],
             );
@@ -98,7 +114,14 @@ final class RecordReview
 
         return new ReviewOutcome(
             state: $updatedState,
-            feedback: ReviewFeedback::for($state?->stability, $data['result'], $result, $timezone),
+            feedback: ReviewFeedback::for(
+                $state?->stability,
+                $data['result'],
+                $result,
+                $timezone,
+                deadlineApplied: $result->naturalDue !== null,
+                outsideInterview: $outsideInterview,
+            ),
             cooldownActive: false,
             cooldownRemainingHours: null,
             retentionOnArrival: $result->retrievabilityBefore,
@@ -122,6 +145,7 @@ final class RecordReview
             'problem_id' => $problem->problemId ?? $externalProblem?->problem_id,
             'external_problem_id' => $externalProblem?->id,
             'problem_title' => $problem->title,
+            'problem_rating' => $problem->rating,
             'pattern_id' => $data['pattern_id'],
             'result' => $data['result'],
             'review_duration' => $data['review_duration'] ?? null,

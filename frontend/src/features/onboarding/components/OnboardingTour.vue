@@ -84,7 +84,7 @@ async function openHole(to: Hole) {
   hole.value = { ...to }
   await wait(MOVE_MS)
   holeMs.value = 0
-  following.value = true
+  catchUp()
 }
 
 async function glideHole(to: Hole) {
@@ -93,7 +93,16 @@ async function glideHole(to: Hole) {
   hole.value = { ...to }
   await wait(MOVE_MS)
   holeMs.value = 0
+  catchUp()
+}
+
+/**
+ * Back to following the live target. Whatever it did during the animation — a page title gaining
+ * its subtitle as the summary loads — was measured but not drawn, so the hole takes the latest box.
+ */
+function catchUp() {
   following.value = true
+  if (spot.hole.value) hole.value = { ...spot.hole.value }
 }
 
 async function hideCard() {
@@ -272,7 +281,7 @@ function onKeydown(event: KeyboardEvent) {
     return
   } else if (event.key === 'ArrowRight' && !store.step?.interactive) {
     event.preventDefault()
-    store.next()
+    nav.next()
   } else if (event.key === 'ArrowLeft' && !store.isFirst) {
     event.preventDefault()
     store.prev()
@@ -402,7 +411,7 @@ onBeforeUnmount(() => {
         :total="store.total"
         :is-first="store.isFirst"
         :is-last="store.isLast"
-        @next="store.next()"
+        @next="nav.next()"
         @prev="store.prev()"
         @skip="store.end()"
       />

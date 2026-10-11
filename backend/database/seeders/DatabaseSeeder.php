@@ -49,8 +49,5 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
-
-        // Reports on problems outside the catalog, so Admin › Candidatos has something to review.
-        $this->call(ProblemCandidateSeeder::class);
     }
 }

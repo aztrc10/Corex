@@ -90,7 +90,7 @@ async function confirmRemove() {
   <section class="flex flex-col gap-4">
     <AppPageHeader
       title="Patrones"
-      subtitle="Catálogo de patrones de LeetCode organizados por tier."
+      subtitle="Catálogo de patrones por tier, para entrevistas, competitiva o ambos."
     >
       <template #actions>
         <BaseButton icon="bi-plus-lg" icon-position="leading" @click="openCreate">

@@ -35,7 +35,7 @@ function problem(id: number, patterns: PatternSummary[]): ProblemOption {
 
 /** The catalog problem a link lookup answers with: the full catalog shape. */
 function catalogProblem(id: number, patterns: PatternSummary[]): CatalogProblem {
-  return { ...problem(id, patterns), platform: 'codeforces', description: null }
+  return { ...problem(id, patterns), platform: 'codeforces', description: null, rating: null }
 }
 
 function mountForm(props: Record<string, unknown> = {}) {
@@ -210,6 +210,53 @@ describe('ReportForm outside the catalog', () => {
       },
       expect.objectContaining({ id: unionFind.id }),
     )
+  })
+
+  it('asks the rating of a Codeforces problem outside the catalog and sends it', async () => {
+    lookupAnswers(codeforces)
+    const submit = vi.spyOn(useReportFormStore(), 'submit').mockResolvedValue(true)
+    const wrapper = mountForm()
+
+    await goOutside(wrapper)
+    await pasteLink(wrapper, 'https://codeforces.com/problemset/problem/1850/A')
+    await wrapper.find('#report-problem-rating').setValue('800')
+    await answer(wrapper, unionFind.id)
+
+    expect(wrapper.text()).toContain('Rating 800')
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({ problem_rating: 800 }),
+      expect.objectContaining({ id: unionFind.id }),
+    )
+  })
+
+  it('does not ask a rating of a judge that has none', async () => {
+    lookupAnswers({
+      platform: 'leetcode',
+      external_id: 'jump-game-vi',
+      url: 'https://leetcode.com/problems/jump-game-vi/',
+      suggested_name: 'Jump Game Vi',
+      problem: null,
+    })
+    const wrapper = mountForm()
+
+    await goOutside(wrapper)
+    await pasteLink(wrapper, 'https://leetcode.com/problems/jump-game-vi/')
+
+    expect(wrapper.find('#report-problem-rating').exists()).toBe(false)
+  })
+
+  it('holds the report while the rating is not a whole number from 0 to 4000', async () => {
+    lookupAnswers(codeforces)
+    const submit = vi.spyOn(useReportFormStore(), 'submit').mockResolvedValue(true)
+    const wrapper = mountForm()
+
+    await goOutside(wrapper)
+    await pasteLink(wrapper, 'https://codeforces.com/problemset/problem/1850/A')
+    await wrapper.find('#report-problem-rating').setValue('5000')
+    await answer(wrapper, unionFind.id)
+
+    expect(submit).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Escribe un número entero entre 0 y 4000.')
   })
 
   it('sends the name the user typed along with the link', async () => {

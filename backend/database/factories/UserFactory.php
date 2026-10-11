@@ -52,4 +52,24 @@ class UserFactory extends Factory
             'role' => 'admin',
         ]);
     }
+
+    /**
+     * A user who answered the practice profile.
+     *
+     * @param  list<string>  $platforms
+     * @param  array<string, int>  $ratings
+     * @param  list<int>  $knownPatternIds
+     */
+    public function practising(string $goal, string $level, array $platforms, array $ratings = [], array $knownPatternIds = []): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'practice' => [
+                'goal' => $goal,
+                'level' => $level,
+                'platforms' => $platforms,
+                'ratings' => $ratings,
+                'known_pattern_ids' => $knownPatternIds,
+            ],
+        ]);
+    }
 }

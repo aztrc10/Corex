@@ -129,6 +129,37 @@ export function calendarDaysBetween(from: Date, to: Date, timeZone?: string): nu
   )
 }
 
+/** The local calendar date of an instant, as `YYYY-MM-DD`. */
+export function localDateString(date: Date, timeZone?: string): string {
+  const { year, month, day } = localParts(date, timeZone)
+
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+/** The calendar date `days` after an instant's local date, as `YYYY-MM-DD`. */
+export function localDateAfter(date: Date, days: number, timeZone?: string): string {
+  const { year, month, day } = localParts(date, timeZone)
+
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
+/** Days from an instant's local date to a calendar date `YYYY-MM-DD`; negative once it is behind. */
+export function daysUntilDate(date: string, now: Date, timeZone?: string): number {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
+  const today = localParts(now, timeZone)
+
+  return Math.round(
+    (Date.UTC(year, month - 1, day) - Date.UTC(today.year, today.month - 1, today.day)) / DAY_MS,
+  )
+}
+
+/** "12 de noviembre" for a calendar date `YYYY-MM-DD`. */
+export function formatCalendarDate(date: string): string {
+  const [, month, day] = date.split('-').map(Number) as [number, number, number]
+
+  return `${day} de ${MONTH_NAMES[month - 1]}`
+}
+
 export function isSameLocalDay(a: Date, b: Date, timeZone?: string): boolean {
   return calendarDaysBetween(a, b, timeZone) === 0
 }

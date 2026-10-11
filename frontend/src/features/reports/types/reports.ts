@@ -59,6 +59,8 @@ export type ReportPayload = {
   problem_id?: number;
   problem_url?: string;
   problem_title?: string;
+  /** The judge's rating the user gives a Codeforces or AtCoder problem outside the catalog. */
+  problem_rating?: number;
   pattern_id: number;
   result: ReportResult;
   /** Milliseconds, or null when the attempt was not timed. */
@@ -94,6 +96,8 @@ export type ProblemOption = {
   slug: string;
   url: string | null;
   difficulty: ProblemDifficulty | null;
+  /** The judge's own rating (Codeforces, or the AtCoder Problems estimate). */
+  rating?: number | null;
   platform?: ProblemPlatform | null;
   /** The patterns it can be practiced under. */
   patterns: PatternSummary[];

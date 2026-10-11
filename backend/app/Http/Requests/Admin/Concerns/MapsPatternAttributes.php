@@ -27,6 +27,6 @@ trait MapsPatternAttributes
             $data['sort_order'] ??= 0;
         }
 
-        return Arr::only($data, ['name', 'tier', 'description', 'sort_order']);
+        return Arr::only($data, ['name', 'tier', 'track', 'description', 'sort_order']);
     }
 }

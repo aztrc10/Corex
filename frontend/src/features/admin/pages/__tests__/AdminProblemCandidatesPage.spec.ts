@@ -30,6 +30,7 @@ const candidate: ProblemCandidate = {
   external_id: '1850A',
   url: 'https://codeforces.com/problemset/problem/1850/A',
   suggested_name: 'To My Critics',
+  suggested_rating: null,
   reporters: 3,
   votes: [{ pattern: { id: 12, pattern_name: 'Greedy', slug: 'greedy', tier: 2 }, votes: 3 }],
   first_reported_at: '2026-09-20T18:04:00.000000Z',

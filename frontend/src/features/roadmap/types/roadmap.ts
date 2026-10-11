@@ -1,4 +1,4 @@
-import type { MemoryStrength } from 'types/memory'
+import type { MemoryStrength, PatternTier, PatternTrack } from 'types/memory'
 
 /** The caller's FSRS state for one node, trimmed to what the map needs to draw urgency. */
 export type RoadmapNodeState = {
@@ -14,7 +14,8 @@ export type RoadmapNode = {
   id: number
   name: string
   slug: string
-  tier: number
+  tier: PatternTier
+  track: PatternTrack
   sort_order: number
   description: string
   problems_count: number

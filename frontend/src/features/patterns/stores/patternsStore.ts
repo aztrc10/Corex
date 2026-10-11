@@ -1,8 +1,10 @@
 import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
+import { goalTrack } from '@/shared/utils/practice'
 import { isKnownEmpty, queryKey } from '@/shared/utils/query'
 import * as patternService from '@/features/patterns/services/patternService'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import type { PatternListParams } from '@/features/patterns/services/patternService'
 import type {
   CatalogSummary,
@@ -11,10 +13,12 @@ import type {
   PatternListMeta,
 } from '@/features/patterns/types/patterns'
 import type { ValidationErrors } from 'types/api'
+import type { GoalTrack } from 'types/practice'
 
 type Status = 'idle' | 'loading' | 'ok' | 'error'
 
 const emptyFilters = (): PatternFilters => ({
+  scope: 'mine',
   pattern_name: '',
   tier: '',
   review: '',
@@ -22,9 +26,27 @@ const emptyFilters = (): PatternFilters => ({
   page: 1,
 })
 
+/** The track the user's goal narrows the list to; every goal narrows it, once there is a profile. */
+function narrowGoal(): GoalTrack | undefined {
+  const goal = useAuthStore().user?.practice?.goal
+
+  return goal ? goalTrack(goal) : undefined
+}
+
+/** The highest tier of the user's competitive target, when they set one. */
+function targetTier(): number | undefined {
+  const practice = useAuthStore().user?.practice
+
+  return practice?.goal === 'competitive' ? (practice.target_tier ?? undefined) : undefined
+}
+
 /** Only the filters the user actually set reach the API; `catalog` is its default order. */
 function toParams(filters: PatternFilters): PatternListParams {
+  const mine = filters.scope === 'mine'
+
   return {
+    track: mine ? narrowGoal() : undefined,
+    max_tier: mine ? targetTier() : undefined,
     pattern_name: filters.pattern_name || undefined,
     tier: filters.tier || undefined,
     review: filters.review || undefined,
@@ -49,6 +71,7 @@ export const usePatternsStore = defineStore('patterns', {
   }),
   getters: {
     summary: (state): CatalogSummary | null => state.meta?.summary ?? null,
+    hasScopeChoice: (): boolean => narrowGoal() !== undefined,
     isEmpty: (state): boolean => isKnownEmpty(state, queryKey(toParams(state.filters))),
     hasFilters: (state): boolean =>
       Boolean(state.filters.pattern_name || state.filters.tier || state.filters.review),

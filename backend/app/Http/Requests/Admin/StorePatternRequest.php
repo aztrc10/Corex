@@ -26,7 +26,8 @@ class StorePatternRequest extends FormRequest
     {
         return [
             'pattern_name' => ['required', 'string', 'min:8', 'max:100', Rule::unique(Pattern::class, 'name')],
-            'tier' => ['required', 'integer', 'between:1,4'],
+            'tier' => ['required', 'integer', 'between:1,5'],
+            'track' => ['sometimes', 'required', 'string', Rule::in(Pattern::TRACKS)],
             'description' => ['nullable', 'string'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ];
@@ -58,7 +59,9 @@ class StorePatternRequest extends FormRequest
             'pattern_name.max' => 'El nombre no puede superar los 100 caracteres.',
             'pattern_name.min' => 'El nombre es de minimo de 8 caracteres',
             'tier.required' => 'El tier es obligatorio.',
-            'tier.between' => 'El tier debe ser 1, 2, 3 o 4.',
+            'tier.between' => 'El tier debe ser un número del 1 al 5.',
+            'track.required' => 'El track no puede quedar vacío.',
+            'track.in' => 'El track debe ser interview, competitive o both.',
         ];
     }
 }

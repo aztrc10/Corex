@@ -9,6 +9,7 @@ import OnboardingTour from '@/features/onboarding/components/OnboardingTour.vue'
 import * as onboardingService from '@/features/onboarding/services/onboardingService'
 import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore'
 import { ONBOARDING_STEPS } from '@/features/onboarding/steps'
+import type { User } from '@/features/auth/services/authService'
 
 vi.mock('@/features/onboarding/services/onboardingService')
 
@@ -24,6 +25,8 @@ const FALLBACK_BOX = { x: 100, y: 100, width: 300, height: 100 }
 /** The curve card keeps growing for this many reads, like a card whose data is still landing. */
 const CURVE_GROWING_READS = 10
 let curveReads = 0
+/** Height the summary gains on top of its box, like a page title whose subtitle lands late. */
+let summaryGrowth = 0
 
 /**
  * jsdom lays nothing out. Every `data-tour` element gets a box from the table above and counts as
@@ -48,6 +51,7 @@ function stubLayout() {
       curveReads += 1
       box.height = 100 + curveReads * 10
     }
+    if (name === 'summary') box.height += summaryGrowth
 
     return {
       ...box,
@@ -111,6 +115,7 @@ function makeRouter(): Router {
       { path: '/reports', name: 'reports', component: page('report-history', 'report-create') },
       { path: '/reports/new', name: 'reports.create', component: page('report-form') },
       { path: '/roadmap', name: 'roadmap', component: page('roadmap-board') },
+      { path: '/account', name: 'account', component: page('practice-profile') },
       { path: '/elsewhere', name: 'elsewhere', component: page() },
     ],
   })
@@ -120,7 +125,7 @@ let wrapper: VueWrapper | null = null
 let router: Router
 let pinia: Pinia
 
-async function mountTour() {
+async function mountTour(practice: User['practice'] = null) {
   await router.push('/')
   await router.isReady()
 
@@ -131,6 +136,7 @@ async function mountTour() {
     email: 'ada@corex.app',
     role: 'user',
     has_completed_onboarding: false,
+    practice,
     last_login_at: null,
     created_at: '2026-01-01T00:00:00.000000Z',
   }
@@ -175,6 +181,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
   curveReads = CURVE_GROWING_READS
+  summaryGrowth = 0
   stubLayout()
   vi.mocked(onboardingService.complete).mockResolvedValue(
     {} as Awaited<ReturnType<typeof onboardingService.complete>>,
@@ -240,6 +247,32 @@ describe('OnboardingTour', () => {
     expect(store.step?.id).toBe('catalogue')
   })
 
+  // While the hole opens it is drawn toward the box measured before, not the live one, so a
+  // target that grows mid-animation has to be picked up once the animation ends.
+  it('takes the box the target grew to while the hole was opening', async () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          addEventListener: vi.fn<() => void>(),
+          removeEventListener: vi.fn<() => void>(),
+        }) as unknown as MediaQueryList,
+    )
+    await mountTour()
+    await vi.waitFor(() => expect(ring()?.style.transform).toBe(ringAt('summary')), {
+      timeout: 3000,
+      interval: 10,
+    })
+    expect(isShown()).toBe(false)
+
+    summaryGrowth = 28
+    window.dispatchEvent(new Event('resize'))
+
+    await shownOn('summary')
+    expect(ring()?.style.height).toBe(`${BOXES.summary!.height + 28 + 2 * 8}px`)
+  })
+
   it('makes the user press the real button on the interactive step, then follows them', async () => {
     const store = await mountTour()
     store.goTo(indexOf('report-create'))
@@ -296,6 +329,46 @@ describe('OnboardingTour', () => {
 
     await vi.waitFor(() => expect(store.active).toBe(false))
     expect(document.body.style.overflowX).toBe('')
+  })
+
+  it('takes a competitor back to the summary on «Terminar», but leaves them in place on skip', async () => {
+    const competitor: User['practice'] = {
+      goal: 'competitive',
+      level: 'advanced',
+      platforms: ['codeforces'],
+      ratings: {},
+      known_pattern_ids: [],
+      target_tier: 3,
+    }
+    const onLast = async () => {
+      const store = await mountTour(competitor)
+      store.goTo(store.total - 1)
+      await vi.waitFor(
+        () => {
+          expect(router.currentRoute.value.name).toBe('account')
+          expect(isShown()).toBe(true)
+          expect(cardText()).toContain('Aquí actualizas tu rating cuando suba.')
+        },
+        { timeout: 3000, interval: 10 },
+      )
+
+      return store
+    }
+
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const finishing = await onLast()
+    primary()!.click()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('dashboard'))
+    expect(finishing.active).toBe(false)
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 0 }))
+
+    wrapper?.unmount()
+    setActivePinia((pinia = createPinia()))
+    router = makeRouter()
+    const skipping = await onLast()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await vi.waitFor(() => expect(skipping.active).toBe(false))
+    expect(router.currentRoute.value.name).toBe('account')
   })
 
   it('fails open without clip-path support: no overlay, the card still guides', async () => {

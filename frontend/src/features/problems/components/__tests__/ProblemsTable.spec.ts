@@ -13,6 +13,7 @@ const problem: CatalogProblem = {
   platform: 'codeforces',
   description: null,
   difficulty: 'easy',
+  rating: null,
   patterns: [{ id: 3, pattern_name: 'Greedy', slug: 'greedy', tier: 2 }],
 }
 

@@ -21,7 +21,7 @@ def _existing_state() -> dict:
     }
 
 
-def _review(result: str, state: dict | None) -> dict:
+def _review(result: str, state: dict | None, due_cap: datetime | None = None) -> dict:
     return review(
         result=result,
         reviewed_at=NOW,
@@ -29,6 +29,7 @@ def _review(result: str, state: dict | None) -> dict:
         review_duration_ms=None,
         desired_retention=0.9,
         enable_fuzzing=False,
+        due_cap=due_cap,
     )
 
 
@@ -89,3 +90,36 @@ def test_non_utc_offset_is_treated_as_the_same_instant():
 
     assert from_offset["stability"] == from_utc["stability"]
     assert from_offset["next_review_due"] == from_utc["next_review_due"]
+
+
+def test_a_due_cap_moves_a_later_review_earlier_without_touching_the_memory():
+    natural = _review("solved", _existing_state())
+    cap = NOW + timedelta(days=1)
+
+    capped = _review("solved", _existing_state(), due_cap=cap)
+
+    assert natural["next_review_due"] > cap
+    assert capped["next_review_due"] == cap
+    assert capped["natural_due"] == natural["next_review_due"]
+    assert capped["stability"] == natural["stability"]
+    assert capped["difficulty"] == natural["difficulty"]
+
+
+def test_a_due_cap_after_the_fsrs_date_changes_nothing():
+    natural = _review("failed", _existing_state())
+
+    later = natural["next_review_due"] + timedelta(days=30)
+
+    capped = _review("failed", _existing_state(), due_cap=later)
+
+    assert capped["next_review_due"] == natural["next_review_due"]
+    assert capped["natural_due"] is None
+
+
+def test_a_due_cap_already_behind_the_review_is_ignored():
+    natural = _review("solved", _existing_state())
+
+    capped = _review("solved", _existing_state(), due_cap=NOW - timedelta(hours=1))
+
+    assert capped["next_review_due"] == natural["next_review_due"]
+    assert capped["natural_due"] is None

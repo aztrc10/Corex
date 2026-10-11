@@ -5,15 +5,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import RoadmapPage from '@/features/roadmap/pages/RoadmapPage.vue'
 import * as roadmapService from '@/features/roadmap/services/roadmapService'
 import type { Roadmap, RoadmapNode } from '@/features/roadmap/types/roadmap'
+import type { PatternTier } from 'types/memory'
 
 vi.mock('@/features/roadmap/services/roadmapService')
 
-function node(id: number, tier: number, name: string, practiced = false): RoadmapNode {
+function node(id: number, tier: PatternTier, name: string, practiced = false): RoadmapNode {
   return {
     id,
     name,
     slug: `pattern-${id}`,
     tier,
+    track: 'both',
     sort_order: 0,
     description: '',
     problems_count: 0,
@@ -86,14 +88,14 @@ describe('RoadmapPage', () => {
     const skeleton = await mountLoading(true)
 
     expect(skeleton.findAll('.rounded-full.border.px-3').length).toBe(6)
-    expect(skeleton.findAll('.grid > div').length).toBe(4)
+    expect(skeleton.findAll('.grid > div').length).toBe(5)
     expect(skeleton.text()).toContain('Sin practicar')
   })
 
   it('draws the phone list shape while it loads: tier tabs and pattern rows', async () => {
     const skeleton = await mountLoading(false)
 
-    expect(skeleton.findAll('.min-w-21').length).toBe(4)
+    expect(skeleton.findAll('.min-w-21').length).toBe(5)
     expect(skeleton.findAll('.min-h-17').length).toBe(8)
     expect(skeleton.find('.grid').exists()).toBe(false)
   })

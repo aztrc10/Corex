@@ -5,13 +5,15 @@ namespace App\Models;
 use App\Models\Concerns\IdentifiedByIdOrSlug;
 use Database\Factories\PatternFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'slug', 'tier', 'description', 'sort_order'])]
+#[Fillable(['name', 'slug', 'tier', 'track', 'description', 'sort_order'])]
 class Pattern extends Model
 {
     /** @use HasFactory<PatternFactory> */
@@ -20,10 +22,18 @@ class Pattern extends Model
     use IdentifiedByIdOrSlug;
 
     /**
+     * Who practises the pattern. `both` patterns belong to every goal.
+     *
+     * @var list<string>
+     */
+    public const TRACKS = ['interview', 'competitive', 'both'];
+
+    /**
      * @var array<string, mixed>
      */
     protected $attributes = [
         'sort_order' => 0,
+        'track' => 'both',
     ];
 
     /**
@@ -78,6 +88,20 @@ class Pattern extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class);
+    }
+
+    /**
+     * The patterns of one goal: those of its track and of both, up to the goal's target tier when it has one, plus
+     * any the user already practised, so a memory they have is never hidden by the goal they chose.
+     */
+    #[Scope]
+    protected function forTrack(Builder $query, string $track, int $userId, ?int $maxTier = null): void
+    {
+        $query->where(fn (Builder $scoped) => $scoped
+            ->where(fn (Builder $inGoal) => $inGoal
+                ->whereIn('patterns.track', [$track, 'both'])
+                ->when($maxTier, fn (Builder $capped, int $tier) => $capped->where('patterns.tier', '<=', $tier)))
+            ->orWhereHas('states', fn (Builder $states) => $states->where('user_id', $userId)));
     }
 
     /**

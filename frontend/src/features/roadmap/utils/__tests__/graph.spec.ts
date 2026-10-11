@@ -9,6 +9,7 @@ function node(id: number, overrides: Partial<RoadmapNode> = {}): RoadmapNode {
     name: `Pattern ${id}`,
     slug: `pattern-${id}`,
     tier: 1,
+    track: 'both',
     sort_order: 0,
     description: '',
     problems_count: 0,
@@ -78,6 +79,30 @@ describe('isBlocked', () => {
   it('is false for a node with no prerequisites at all', () => {
     const list = [node(1)]
     const graph = buildGraph(list, [])
+    const byId = new Map(list.map((n) => [n.id, n]))
+
+    expect(isBlocked(list[0]!, graph, byId)).toBe(false)
+  })
+
+  it('counts a prerequisite the caller declared known as met', () => {
+    const list = [node(1), node(2)]
+    const graph = buildGraph(list, [{ pattern_id: 2, prerequisite_pattern_id: 1 }])
+    const byId = new Map(list.map((n) => [n.id, n]))
+
+    expect(isBlocked(list[1]!, graph, byId, new Set([1]))).toBe(false)
+  })
+
+  it('never blocks a pattern the caller declared known', () => {
+    const list = [node(1), node(2)]
+    const graph = buildGraph(list, [{ pattern_id: 2, prerequisite_pattern_id: 1 }])
+    const byId = new Map(list.map((n) => [n.id, n]))
+
+    expect(isBlocked(list[1]!, graph, byId, new Set([2]))).toBe(false)
+  })
+
+  it('ignores a prerequisite outside the patterns on screen', () => {
+    const list = [node(2)]
+    const graph = buildGraph(list, [{ pattern_id: 2, prerequisite_pattern_id: 1 }])
     const byId = new Map(list.map((n) => [n.id, n]))
 
     expect(isBlocked(list[0]!, graph, byId)).toBe(false)

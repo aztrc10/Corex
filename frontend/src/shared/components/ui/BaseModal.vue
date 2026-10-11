@@ -158,7 +158,9 @@ const HIDDEN = 'opacity-0 motion-safe:[&>[role=dialog]]:scale-[0.96]'
             </button>
           </div>
 
-          <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
+          <!-- `relative` keeps positioned content (visually hidden inputs) inside the scrolling body:
+               otherwise it overflows the backdrop, and focusing it scrolls the whole panel away. -->
+          <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
             <slot />
           </div>
 
