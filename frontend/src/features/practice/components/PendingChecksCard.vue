@@ -14,9 +14,9 @@ const SHOWN = 3
 
 const roadmap = useRoadmapStore()
 
-onMounted(() => {
-  if (roadmap.status === 'idle') roadmap.load()
-})
+// Reloaded on every visit: a pattern reported since the last load is checked and must leave the list.
+// The nodes on screen stay while it loads, so the card does not flicker.
+onMounted(() => roadmap.load())
 
 const next = computed(() => roadmap.pendingChecks.slice(0, SHOWN))
 const rest = computed(() => Math.max(0, roadmap.pendingChecks.length - SHOWN))

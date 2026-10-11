@@ -11,9 +11,14 @@ withDefaults(
     /** `inline`: check mark, label and meta in a row. `stacked`: icon over label and description. */
     layout?: 'inline' | 'stacked'
     columns?: 2 | 3 | 4
+    /**
+     * Columns follow the width of the group rather than the viewport: a group inside a narrow
+     * modal stacks its cards even on a wide screen.
+     */
+    fitContainer?: boolean
     error?: string
   }>(),
-  { modelValue: null, layout: 'inline', columns: 2, error: '' },
+  { modelValue: null, layout: 'inline', columns: 2, fitContainer: false, error: '' },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>()
@@ -23,22 +28,32 @@ const name = uid('radio-cards')
 </script>
 
 <template>
-  <fieldset class="flex flex-col gap-2" :aria-invalid="error ? 'true' : undefined">
+  <fieldset
+    class="flex flex-col gap-2"
+    :class="{ '@container': fitContainer }"
+    :aria-invalid="error ? 'true' : undefined"
+  >
     <legend class="sr-only">{{ label }}</legend>
     <div
       class="grid gap-3"
       :class="
-        columns === 4
-          ? 'grid-cols-2 sm:grid-cols-4'
-          : columns === 3
-            ? 'grid-cols-1 sm:grid-cols-3'
-            : 'grid-cols-1 sm:grid-cols-2'
+        fitContainer
+          ? columns === 4
+            ? 'grid-cols-2 @xl:grid-cols-4'
+            : columns === 3
+              ? 'grid-cols-1 @xl:grid-cols-3'
+              : 'grid-cols-1 @lg:grid-cols-2'
+          : columns === 4
+            ? 'grid-cols-2 sm:grid-cols-4'
+            : columns === 3
+              ? 'grid-cols-1 sm:grid-cols-3'
+              : 'grid-cols-1 sm:grid-cols-2'
       "
     >
       <label
         v-for="option in options"
         :key="option.value"
-        class="focus-ring-within flex cursor-pointer rounded-lg border transition"
+        class="focus-ring-within relative flex cursor-pointer rounded-lg border transition"
         :class="[
           layout === 'stacked'
             ? 'flex-col items-center justify-center gap-1 px-2 py-3 text-center'
@@ -119,7 +134,10 @@ const name = uid('radio-cards')
             {{ option.description }}
           </span>
         </span>
-        <span v-if="option.meta" class="tabular ml-auto font-mono text-xs text-on-surface-variant">
+        <span
+          v-if="option.meta"
+          class="tabular ml-auto shrink-0 font-mono text-xs whitespace-nowrap text-on-surface-variant"
+        >
           {{ option.meta }}
         </span>
       </label>

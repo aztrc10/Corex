@@ -8,6 +8,7 @@ import type {
   RetentionCurve,
 } from 'types/memory'
 import type { ReportProblem } from '@/features/reports/types/reports'
+import type { RatingReminder } from 'types/practice'
 
 export type AdminOverview = {
   active_users: number
@@ -85,4 +86,6 @@ export type UserOverview = {
   review_queue: ReviewQueueItem[]
   last_practiced: LastPracticed | null
   last_report: LastReport | null
+  /** Competitive only: judges whose typed rating looks behind. */
+  rating_check: RatingReminder[]
 }

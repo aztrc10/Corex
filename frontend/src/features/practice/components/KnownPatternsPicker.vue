@@ -15,16 +15,17 @@ const emit = defineEmits<{ 'update:modelValue': [value: number[]] }>()
 
 const picked = computed(() => new Set(props.modelValue))
 
+const inLearningOrder = (a: RoadmapNode, b: RoadmapNode) =>
+  a.tier - b.tier || a.sort_order - b.sort_order
+
 const groups = computed(() => {
   const tiers = [...new Set(props.nodes.map((node) => node.tier))].sort((a, b) => a - b)
-
   return tiers.map((tier) => {
-    const nodes = props.nodes
-      .filter((node) => node.tier === tier)
-      .sort((a, b) => a.sort_order - b.sort_order)
+    const nodes = props.nodes.filter((node) => node.tier === tier).sort(inLearningOrder)
 
     return {
-      tier,
+      key: `tier-${tier}`,
+      label: tierLabel(tier),
       nodes,
       pickedCount: nodes.filter((node) => picked.value.has(node.id)).length,
     }
@@ -52,14 +53,14 @@ function toggleTier(nodes: RoadmapNode[], allPicked: boolean) {
 
 <template>
   <div class="flex flex-col gap-6">
-    <fieldset v-for="group in groups" :key="group.tier" class="flex flex-col gap-3">
+    <fieldset v-for="group in groups" :key="group.key" class="flex flex-col gap-3">
       <!-- A legend must be the fieldset's first child, so the visible row repeats it for sight only. -->
       <legend class="sr-only">
-        {{ tierLabel(group.tier) }}, {{ group.pickedCount }} de {{ group.nodes.length }} marcados
+        {{ group.label }}, {{ group.pickedCount }} de {{ group.nodes.length }} marcados
       </legend>
       <div class="flex items-center justify-between gap-3">
         <p class="text-sm font-semibold text-on-surface" aria-hidden="true">
-          {{ tierLabel(group.tier) }}
+          {{ group.label }}
           <span class="tabular ml-1 font-mono text-xs font-normal text-on-surface-variant">
             {{ group.pickedCount }}/{{ group.nodes.length }}
           </span>
@@ -69,8 +70,8 @@ function toggleTier(nodes: RoadmapNode[], allPicked: boolean) {
           size="sm"
           :aria-label="
             group.pickedCount === group.nodes.length
-              ? `Quitar todos los patrones de ${tierLabel(group.tier)}`
-              : `Marcar todos los patrones de ${tierLabel(group.tier)}`
+              ? `Quitar todos los patrones de ${group.label}`
+              : `Marcar todos los patrones de ${group.label}`
           "
           @click="toggleTier(group.nodes, group.pickedCount === group.nodes.length)"
         >

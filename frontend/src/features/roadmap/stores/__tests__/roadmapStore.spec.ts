@@ -5,6 +5,7 @@ import * as roadmapService from '@/features/roadmap/services/roadmapService'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import { useRoadmapStore } from '@/features/roadmap/stores/roadmapStore'
 import type { Roadmap, RoadmapNode } from '@/features/roadmap/types/roadmap'
+import type { PracticeGoal } from 'types/practice'
 
 vi.mock('@/features/roadmap/services/roadmapService')
 
@@ -45,7 +46,7 @@ beforeEach(() => {
 })
 
 /** Signs in a user whose practice profile has this goal and these declared patterns. */
-function practising(goal: 'interview' | 'competitive' | 'both', known: number[] = []) {
+function practising(goal: PracticeGoal, known: number[] = [], targetTier: number | null = null) {
   useAuthStore().user = {
     id: 1,
     name: 'Ada Lovelace',
@@ -53,7 +54,14 @@ function practising(goal: 'interview' | 'competitive' | 'both', known: number[] 
     email: 'ada@corex.app',
     role: 'user',
     has_completed_onboarding: true,
-    practice: { goal, level: 'advanced', platforms: ['codeforces'], ratings: {}, known_pattern_ids: known },
+    practice: {
+      goal,
+      level: 'advanced',
+      platforms: ['codeforces'],
+      ratings: {},
+      known_pattern_ids: known,
+      target_tier: targetTier,
+    },
     last_login_at: null,
     created_at: '2026-01-01T00:00:00.000000Z',
   }
@@ -80,7 +88,7 @@ describe('roadmapStore (practice goal)', () => {
     expect(store.scopedNodes.map((item) => item.id)).toEqual([1, 2, 3, 4])
   })
 
-  it('shows the whole catalogue once the scope is widened, or for a goal of both tracks', async () => {
+  it('shows the whole catalogue once the scope is widened, or without a profile', async () => {
     practising('competitive')
     respondWith({ nodes: [node(1, { track: 'interview' }), node(2, { track: 'competitive' })], edges: [] })
     const store = useRoadmapStore()
@@ -90,15 +98,50 @@ describe('roadmapStore (practice goal)', () => {
 
     expect(store.scopedNodes.map((item) => item.id)).toEqual([1, 2])
 
-    practising('both')
+    useAuthStore().user!.practice = null
     store.setScope('mine')
 
     expect(store.hasScopeChoice).toBe(false)
     expect(store.scopedNodes.map((item) => item.id)).toEqual([1, 2])
   })
 
+  it('shows the interview catalogue to someone improving their logic', async () => {
+    practising('general')
+    respondWith({
+      nodes: [
+        node(1, { track: 'interview' }),
+        node(2, { track: 'both' }),
+        node(3, { track: 'competitive' }),
+      ],
+      edges: [],
+    })
+    const store = useRoadmapStore()
+
+    await store.load()
+
+    expect(store.hasScopeChoice).toBe(true)
+    expect(store.scopedNodes.map((item) => item.id)).toEqual([1, 2])
+  })
+
+  it('stops a competitive goal at its target tier, keeping what was already practiced', async () => {
+    practising('competitive', [], 3)
+    respondWith({
+      nodes: [
+        node(1, { track: 'both', tier: 3 }),
+        node(2, { track: 'competitive', tier: 4 }),
+        node(3, { track: 'competitive', tier: 5, state: practiced }),
+      ],
+      edges: [],
+    })
+    const store = useRoadmapStore()
+
+    await store.load()
+
+    expect(store.scopedNodes.map((item) => item.id)).toEqual([1, 3])
+  })
+
   it('unlocks the patterns that depend on one declared known', async () => {
-    practising('both', [1])
+    practising('general', [1])
     respondWith({
       nodes: [node(1), node(2), node(3)],
       edges: [
@@ -115,7 +158,7 @@ describe('roadmapStore (practice goal)', () => {
   })
 
   it('lists the declared patterns still to be checked in learning order', async () => {
-    practising('both', [3, 1, 2])
+    practising('general', [3, 1, 2])
     respondWith({
       nodes: [
         node(1, { tier: 2, sort_order: 0 }),
@@ -129,6 +172,20 @@ describe('roadmapStore (practice goal)', () => {
     await store.load()
 
     expect(store.pendingChecks.map((item) => item.id)).toEqual([3, 1])
+  })
+
+  it('asks to check only the declared patterns of the current goal, keeping the rest declared', async () => {
+    practising('competitive', [1, 2])
+    respondWith({
+      nodes: [node(1, { track: 'interview' }), node(2, { track: 'competitive' })],
+      edges: [],
+    })
+    const store = useRoadmapStore()
+
+    await store.load()
+
+    expect(store.pendingChecks.map((item) => item.id)).toEqual([2])
+    expect(store.knownIds.has(1)).toBe(true)
   })
 
   it('widens the scope when a jump lands on a pattern outside the goal', async () => {

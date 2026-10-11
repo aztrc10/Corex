@@ -113,6 +113,56 @@ describe('patternsStore', () => {
     expect(list).toHaveBeenNthCalledWith(2, expect.objectContaining({ track: undefined }))
   })
 
+  it('stops the goal at its competitive target, and only on the user\'s own scope', async () => {
+    list.mockResolvedValue(page())
+    useAuthStore().user = {
+      id: 1,
+      name: 'Ada Lovelace',
+      username: null,
+      email: 'ada@corex.app',
+      role: 'user',
+      has_completed_onboarding: true,
+      practice: {
+        goal: 'competitive',
+        level: 'intermediate',
+        platforms: ['codeforces'],
+        ratings: {},
+        known_pattern_ids: [],
+        target_tier: 3,
+      },
+      last_login_at: null,
+      created_at: '2026-01-01T00:00:00.000000Z',
+    }
+    const store = usePatternsStore()
+
+    await store.load()
+    await store.setFilters({ scope: 'all' })
+
+    expect(list).toHaveBeenNthCalledWith(1, expect.objectContaining({ track: 'competitive', max_tier: 3 }))
+    expect(list).toHaveBeenNthCalledWith(2, expect.objectContaining({ max_tier: undefined }))
+  })
+
+  it('narrows the list to the interview track for someone improving their logic', async () => {
+    list.mockResolvedValue(page())
+    useAuthStore().user = {
+      id: 1,
+      name: 'Ada Lovelace',
+      username: null,
+      email: 'ada@corex.app',
+      role: 'user',
+      has_completed_onboarding: true,
+      practice: { goal: 'general', level: 'beginner', platforms: ['leetcode'], ratings: {}, known_pattern_ids: [] },
+      last_login_at: null,
+      created_at: '2026-01-01T00:00:00.000000Z',
+    }
+    const store = usePatternsStore()
+
+    await store.load()
+
+    expect(store.hasScopeChoice).toBe(true)
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ track: 'interview' }))
+  })
+
   it('keeps the page when only the page changes and sends a non-default order', async () => {
     list.mockResolvedValue(page())
     const store = usePatternsStore()

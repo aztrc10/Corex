@@ -1,29 +1,33 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
+import ConfirmDialog from '@/shared/components/feedback/ConfirmDialog.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
 import BaseModal from '@/shared/components/ui/BaseModal.vue'
+import { daysUntilDate, formatCalendarDate } from '@/shared/utils/date'
 import { plural } from '@/shared/utils/format'
+import { tierLabel } from '@/shared/utils/tier'
 import { PLATFORM_LABEL } from '@/shared/utils/memory'
-import { inGoal } from '@/shared/utils/practice'
-import KnownPatternsPicker from '@/features/practice/components/KnownPatternsPicker.vue'
+import { upcomingInterview } from '@/shared/utils/practice'
 import PracticeProfileForm from '@/features/practice/components/PracticeProfileForm.vue'
 import { usePracticeStore } from '@/features/practice/stores/practiceStore'
+import { changeNotice, confirmsChange } from '@/features/practice/utils/practice'
 import {
   GOAL_LABEL,
   LEVEL_LABEL,
   RATED_JUDGES,
   type PracticeAnswers,
 } from '@/features/practice/types/practice'
-import { useRoadmapStore } from '@/features/roadmap/stores/roadmapStore'
+import type { PracticeProfile } from 'types/practice'
 
 const practice = usePracticeStore()
-const roadmap = useRoadmapStore()
 
-const editing = ref<'profile' | 'known' | null>(null)
-const known = ref<number[]>([])
+const editing = ref(false)
+/** Answers that change the goal or drop the interview date, held while the user confirms them. */
+const pendingChange = ref<PracticeAnswers | null>(null)
+/** What the edit form starts from: the saved profile, or the answers a cancelled confirm kept. */
+const editFrom = ref<PracticeProfile | null>(null)
 const saved = ref('')
 
 const profile = computed(() => practice.profile)
@@ -36,42 +40,78 @@ const ratings = computed(() =>
   }),
 )
 
-const goalNodes = computed(() =>
-  roadmap.nodes.filter((node) => inGoal(node.track, profile.value?.goal)),
+/** "12 de noviembre · en 35 días", while the interview is still ahead. */
+const interview = computed(() => {
+  const date = upcomingInterview(profile.value)
+  if (!date) return null
+
+  const days = daysUntilDate(date, new Date())
+
+  return `${formatCalendarDate(date)} · ${days === 1 ? 'mañana' : `en ${days} días`}`
+})
+
+const changesGoal = computed(
+  () => pendingChange.value !== null && pendingChange.value.goal !== profile.value?.goal,
 )
 
-function open(what: 'profile' | 'known') {
+const changeText = computed(() =>
+  pendingChange.value && profile.value ? changeNotice(profile.value, pendingChange.value) : '',
+)
+
+function open() {
   practice.clearErrors()
+  editFrom.value = null
   saved.value = ''
-  known.value = [...(profile.value?.known_pattern_ids ?? [])]
-  if (what === 'known' && roadmap.status !== 'ok') roadmap.load()
-  editing.value = what
+  editing.value = true
 }
 
-async function save(answers: PracticeAnswers, knownIds: number[], message: string) {
-  if (await practice.save({ ...answers, known_pattern_ids: knownIds })) {
-    editing.value = null
-    saved.value = message
+/** The patterns declared at setup travel unchanged: they are chosen once and never added to. */
+async function save(answers: PracticeAnswers) {
+  const done = await practice.save({
+    ...answers,
+    known_pattern_ids: profile.value?.known_pattern_ids ?? [],
+  })
+  if (done) {
+    editing.value = false
+    saved.value = 'Perfil de práctica guardado.'
   }
+
+  return done
 }
 
+/** Changing the goal, or clearing the interview date, is confirmed first, saying what goes and what stays. */
 function saveProfile(answers: PracticeAnswers) {
-  save(answers, profile.value?.known_pattern_ids ?? [], 'Perfil de práctica guardado.')
+  if (confirmsChange(profile.value, answers)) {
+    pendingChange.value = answers
+    editing.value = false
+
+    return
+  }
+
+  save(answers)
 }
 
-function saveKnown() {
-  if (!profile.value) return
+async function confirmChange() {
+  const answers = pendingChange.value
+  if (!answers) return
 
-  const { goal, level, platforms, ratings } = profile.value
-  save({ goal, level, platforms, ratings }, known.value, 'Patrones que dominas guardados.')
+  pendingChange.value = null
+  // A refused save goes back to the form, with the answers and the errors on it.
+  if (!(await save(answers))) backToForm(answers)
+}
+
+function backToForm(answers: PracticeAnswers) {
+  editFrom.value = { ...answers, known_pattern_ids: profile.value?.known_pattern_ids ?? [] }
+  pendingChange.value = null
+  editing.value = true
 }
 </script>
 
 <template>
-  <BaseCard>
+  <BaseCard data-tour="practice-profile">
     <div class="mb-4 flex items-center justify-between gap-3">
       <h2 class="text-base font-semibold text-on-surface">Perfil de práctica</h2>
-      <BaseButton variant="ghost" size="sm" icon="bi-pencil" icon-position="leading" @click="open('profile')">
+      <BaseButton variant="ghost" size="sm" icon="bi-pencil" icon-position="leading" @click="open">
         Editar perfil
       </BaseButton>
     </div>
@@ -80,6 +120,20 @@ function saveKnown() {
       <div class="flex items-center justify-between gap-4 border-b border-hairline py-3">
         <dt class="text-xs text-on-surface-variant">Objetivo</dt>
         <dd class="text-right text-on-surface">{{ GOAL_LABEL[profile.goal] }}</dd>
+      </div>
+      <div
+        v-if="interview"
+        class="flex items-center justify-between gap-4 border-b border-hairline py-3"
+      >
+        <dt class="text-xs text-on-surface-variant">Entrevista</dt>
+        <dd class="text-right text-on-surface">{{ interview }}</dd>
+      </div>
+      <div
+        v-if="profile.goal === 'competitive' && profile.target_tier"
+        class="flex items-center justify-between gap-4 border-b border-hairline py-3"
+      >
+        <dt class="text-xs text-on-surface-variant">Meta</dt>
+        <dd class="text-right text-on-surface">Hasta {{ tierLabel(profile.target_tier) }}</dd>
       </div>
       <div class="flex items-center justify-between gap-4 border-b border-hairline py-3">
         <dt class="text-xs text-on-surface-variant">Nivel</dt>
@@ -98,21 +152,14 @@ function saveKnown() {
         <dt class="text-xs text-on-surface-variant">Rating</dt>
         <dd class="tabular text-right font-mono text-on-surface">{{ ratings.join(' · ') }}</dd>
       </div>
-      <div class="flex items-center justify-between gap-4 py-3">
+      <div class="flex items-start justify-between gap-4 py-3">
         <dt class="text-xs text-on-surface-variant">Patrones que dominas</dt>
-        <dd class="flex items-center gap-3 text-on-surface">
+        <dd class="flex flex-col items-end gap-0.5 text-right text-on-surface">
           <span class="tabular whitespace-nowrap">
             {{ profile.known_pattern_ids.length }}
             {{ plural(profile.known_pattern_ids.length, 'patrón', 'patrones') }}
           </span>
-          <BaseButton
-            variant="ghost"
-            size="sm"
-            aria-label="Elegir los patrones que dominas"
-            @click="open('known')"
-          >
-            Elegir
-          </BaseButton>
+          <span class="text-xs text-on-surface-variant">Se eligen al configurar tu práctica</span>
         </dd>
       </div>
     </dl>
@@ -125,21 +172,21 @@ function saveKnown() {
   </BaseCard>
 
   <BaseModal
-    :open="editing === 'profile'"
+    :open="editing"
     title="Editar perfil de práctica"
     subtitle="Cambia lo que ves y lo que te sugerimos; tu memoria no cambia."
-    @close="editing = null"
+    @close="editing = false"
   >
     <PracticeProfileForm
       form-id="practice-profile-edit"
-      :initial="profile"
+      :initial="editFrom ?? profile"
       :field-errors="practice.fieldErrors"
       :general-error="practice.error"
       @submit="saveProfile"
     />
 
     <template #footer>
-      <BaseButton variant="ghost" size="sm" :disabled="practice.saving" @click="editing = null">
+      <BaseButton variant="ghost" size="sm" :disabled="practice.saving" @click="editing = false">
         Cancelar
       </BaseButton>
       <BaseButton type="submit" form="practice-profile-edit" size="sm" :loading="practice.saving">
@@ -148,26 +195,18 @@ function saveKnown() {
     </template>
   </BaseModal>
 
-  <BaseModal
-    :open="editing === 'known'"
-    title="Patrones que ya dominas"
-    subtitle="Te pediremos comprobarlos poco a poco, cada uno con un problema."
-    @close="editing = null"
-  >
-    <AlertMessage v-if="practice.error" :message="practice.error" class="mb-4" />
-    <p v-if="roadmap.status === 'loading' && roadmap.nodes.length === 0" role="status" class="text-ui text-on-surface-variant">
-      Cargando los patrones…
-    </p>
-    <AlertMessage v-else-if="roadmap.status === 'error'" :message="roadmap.error" />
-    <KnownPatternsPicker v-else v-model="known" :nodes="goalNodes" />
-
-    <template #footer>
-      <BaseButton variant="ghost" size="sm" :disabled="practice.saving" @click="editing = null">
-        Cancelar
-      </BaseButton>
-      <BaseButton size="sm" :loading="practice.saving" @click="saveKnown">
-        Guardar {{ known.length }} {{ plural(known.length, 'patrón', 'patrones') }}
-      </BaseButton>
-    </template>
-  </BaseModal>
+  <ConfirmDialog
+    :open="pendingChange !== null"
+    :title="
+      changesGoal && pendingChange
+        ? `¿Cambiar a ${GOAL_LABEL[pendingChange.goal]}?`
+        : '¿Quitar la fecha de tu entrevista?'
+    "
+    :icon="changesGoal ? 'bi-arrow-left-right' : 'bi-calendar-x'"
+    :confirm-label="changesGoal ? 'Cambiar de modo' : 'Quitar la fecha'"
+    :description="changeText"
+    :loading="practice.saving"
+    @confirm="confirmChange"
+    @close="pendingChange && backToForm(pendingChange)"
+  />
 </template>

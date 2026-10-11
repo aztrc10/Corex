@@ -111,6 +111,15 @@ describe('PracticeSetupPage', () => {
     expect(router.currentRoute.value.fullPath).toBe('/app/roadmap')
   })
 
+  it('warns that the known patterns can only be chosen now', async () => {
+    const { wrapper } = await mountPage()
+
+    await answer(wrapper, 'Programación competitiva', 'Avanzado')
+
+    expect(wrapper.text()).toContain('Elige con cuidado: solo puedes marcarlos ahora.')
+    expect(wrapper.text()).toContain('no agregar más patrones que dominas')
+  })
+
   it('stays on the setup and shows why when the profile cannot be saved', async () => {
     vi.mocked(practiceService.save).mockRejectedValue({
       response: { status: 503, data: { detail: 'El servicio no está disponible.' } },

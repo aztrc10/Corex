@@ -68,6 +68,7 @@ describe('dashboardStore', () => {
       review_queue: [],
       last_practiced: null,
       last_report: null,
+      rating_check: [],
     }
     getUserOverview.mockResolvedValue({ data: { data: overview } })
     const store = useDashboardStore()

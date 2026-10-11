@@ -25,7 +25,7 @@ it('shows a dismissible access notice after a role redirect and clears it on ano
     email: 'ada@corex.app',
     role: 'user',
     has_completed_onboarding: true,
-    practice: { goal: 'both', level: 'beginner', platforms: ['leetcode'], ratings: {}, known_pattern_ids: [] },
+    practice: { goal: 'general', level: 'beginner', platforms: ['leetcode'], ratings: {}, known_pattern_ids: [] },
     last_login_at: null,
     created_at: '2026-01-01T00:00:00Z',
   });

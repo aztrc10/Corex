@@ -1,14 +1,44 @@
+import { daysUntilDate } from '@/shared/utils/date'
 import type { PatternTrack, ProblemDifficulty, ProblemPlatform } from 'types/memory'
-import type { PracticeGoal, PracticeProfile } from 'types/practice'
+import type { GoalTrack, PracticeGoal, PracticeProfile } from 'types/practice'
+
+/** Each goal in the few words a scope selector has room for. */
+export const GOAL_SCOPE_LABEL: Record<PracticeGoal, string> = {
+  interview: 'Entrevistas',
+  competitive: 'Competitiva',
+  general: 'Mejorar mi lógica',
+}
+
+/** The pattern track a goal practises: improving one's problem solving uses the interview one. */
+export function goalTrack(goal: PracticeGoal): GoalTrack {
+  return goal === 'competitive' ? 'competitive' : 'interview'
+}
+
+type ScopedPattern = { track: PatternTrack; tier: number }
+
+type GoalScope = Pick<PracticeProfile, 'goal' | 'target_tier'>
 
 /**
- * Whether a pattern belongs to a goal. Without a goal, or with `both`, the whole catalogue does; a
- * pattern of both tracks belongs to every goal.
+ * Whether a pattern belongs to the user's goal: it is on the goal's track (a pattern of both tracks
+ * belongs to every goal) and, on a competitive goal with a target, within its tiers. Without a
+ * profile the whole catalogue does.
  */
-export function inGoal(track: PatternTrack, goal: PracticeGoal | null | undefined): boolean {
-  if (!goal || goal === 'both') return true
+export function inGoal(pattern: ScopedPattern, profile: GoalScope | null | undefined): boolean {
+  if (!profile) return true
 
-  return track === goal || track === 'both'
+  if (pattern.track !== 'both' && pattern.track !== goalTrack(profile.goal)) return false
+
+  return profile.goal !== 'competitive' || !profile.target_tier || pattern.tier <= profile.target_tier
+}
+
+/** The interview date of a profile while it is still ahead; null outside the interview goal. */
+export function upcomingInterview(
+  profile: Pick<PracticeProfile, 'goal' | 'interview_date'> | null | undefined,
+  now: Date = new Date(),
+): string | null {
+  const date = profile?.goal === 'interview' ? profile.interview_date : null
+
+  return date && daysUntilDate(date, now) > 0 ? date : null
 }
 
 const DIFFICULTY_ORDER: Record<ProblemDifficulty, number> = { easy: 0, medium: 1, hard: 2 }

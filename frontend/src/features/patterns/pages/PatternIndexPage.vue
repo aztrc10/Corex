@@ -8,7 +8,7 @@ import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
-import { TRACK_LABEL } from '@/shared/utils/track'
+import { GOAL_SCOPE_LABEL } from '@/shared/utils/practice'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import PatternCardList from '@/features/patterns/components/PatternCardList.vue'
 import PatternFilters from '@/features/patterns/components/PatternFilters.vue'
@@ -69,7 +69,7 @@ const scopeOptions = computed(() => {
   const goal = auth.user?.practice?.goal
 
   return [
-    { value: 'mine', label: goal ? TRACK_LABEL[goal] : 'Mi objetivo' },
+    { value: 'mine', label: goal ? GOAL_SCOPE_LABEL[goal] : 'Mi objetivo' },
     { value: 'all', label: 'Todo el catálogo' },
   ]
 })
@@ -81,6 +81,7 @@ const scopeOptions = computed(() => {
 
     <BaseSegmented
       v-if="store.hasScopeChoice"
+      data-tour="patterns-scope"
       plain
       hide-label
       label="Patrones que ves"

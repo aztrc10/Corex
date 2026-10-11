@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import { normalizeApiError } from '@/shared/utils/http'
+import { upcomingInterview } from '@/shared/utils/practice'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import * as practiceService from '@/features/practice/services/practiceService'
 import type { ValidationErrors } from 'types/api'
@@ -48,6 +49,16 @@ export const usePracticeStore = defineStore('practice', {
       } finally {
         this.saving = false
       }
+    },
+
+    /**
+     * Resaves the profile as it is: the user says their ratings did not change, which restarts the
+     * count behind the reminder. An interview date already behind is let go, so the save never fails on it.
+     */
+    confirmRatings(): Promise<boolean> {
+      if (!this.profile) return Promise.resolve(false)
+
+      return this.save({ ...this.profile, interview_date: upcomingInterview(this.profile) })
     },
 
     clearErrors() {

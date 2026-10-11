@@ -4,13 +4,17 @@ import { computed, reactive, ref, watch } from 'vue'
 import AlertMessage from '@/shared/components/feedback/AlertMessage.vue'
 import BaseInput from '@/shared/components/ui/BaseInput.vue'
 import BaseRadioCards from '@/shared/components/ui/BaseRadioCards.vue'
+import { daysUntilDate, localDateAfter, localDateString } from '@/shared/utils/date'
 import { PLATFORM_LABEL } from '@/shared/utils/memory'
+import { tierNote } from '@/shared/utils/tier'
 import JudgeChecklist from '@/features/practice/components/JudgeChecklist.vue'
+import { judgesHint } from '@/features/practice/utils/practice'
 import {
   DEFAULT_JUDGES,
   GOAL_OPTIONS,
   LEVEL_OPTIONS,
   RATED_JUDGES,
+  TARGET_TIERS,
   type PracticeAnswers,
 } from '@/features/practice/types/practice'
 import type { ValidationErrors } from 'types/api'
@@ -40,7 +44,22 @@ const form = reactive({
   level: null as PracticeLevel | null,
   platforms: [] as PracticeJudge[],
   ratings: { codeforces: '', atcoder: '' } as Record<RatedJudge, string>,
+  /**
+   * Each kept while the goal changes, so going to another goal and back loses nothing; sent only
+   * under the goal it belongs to (`interview`, `competitive`).
+   */
+  interviewDate: '',
+  targetTier: null as number | null,
 })
+
+const today = new Date()
+/** The interview must be after today and at most a year away, as the API checks. */
+const earliestInterview = localDateAfter(today, 1)
+const latestInterview = (() => {
+  const [year, rest] = [Number(localDateString(today).slice(0, 4)), localDateString(today).slice(4)]
+
+  return `${year + 1}${rest}`
+})()
 
 /** Until the user picks their own judges, each goal preselects where it is usually practised. */
 const judgesTouched = ref(false)
@@ -52,6 +71,8 @@ function reset() {
   form.platforms = [...(props.initial?.platforms ?? [])]
   form.ratings.codeforces = String(props.initial?.ratings.codeforces ?? '')
   form.ratings.atcoder = String(props.initial?.ratings.atcoder ?? '')
+  form.interviewDate = props.initial?.interview_date ?? ''
+  form.targetTier = props.initial?.target_tier ?? null
   judgesTouched.value = props.initial !== null
   localErrors.value = {}
 }
@@ -59,6 +80,24 @@ function reset() {
 watch(() => props.initial, reset, { immediate: true })
 
 const ratedPicked = computed(() => RATED_JUDGES.filter((judge) => form.platforms.includes(judge)))
+
+const hintForJudges = computed(() => judgesHint(form.goal, form.platforms))
+
+/** Each target with the rough rating it stands for on the rated judges the user picked. */
+const targetOptions = computed(() =>
+  TARGET_TIERS.map(({ tier, description, ratings }) => {
+    const equivalent = ratedPicked.value
+      .map((judge) => `${PLATFORM_LABEL[judge]} ${ratings[judge]}`)
+      .join(' · ')
+
+    return {
+      value: tier,
+      label: `Hasta ${tierNote(tier)}`,
+      meta: `Tier ${tier}`,
+      description: equivalent ? `${description} Equivale a ${equivalent}.` : description,
+    }
+  }),
+)
 
 function fieldError(field: string): string {
   if (localErrors.value[field]) return localErrors.value[field]
@@ -118,10 +157,23 @@ function submit() {
     }
   }
 
+  const interviewDate = form.goal === 'interview' && form.interviewDate ? form.interviewDate : null
+  const targetTier = form.goal === 'competitive' ? form.targetTier : null
+  if (interviewDate && daysUntilDate(interviewDate, new Date()) <= 0) {
+    errors.interview_date = 'La fecha de la entrevista debe ser posterior a hoy.'
+  }
+
   localErrors.value = errors
   if (Object.keys(errors).length > 0 || !form.goal || !form.level) return
 
-  emit('submit', { goal: form.goal, level: form.level, platforms: form.platforms, ratings })
+  emit('submit', {
+    goal: form.goal,
+    level: form.level,
+    platforms: form.platforms,
+    ratings,
+    ...(interviewDate ? { interview_date: interviewDate } : {}),
+    ...(targetTier ? { target_tier: targetTier } : {}),
+  })
 }
 </script>
 
@@ -136,10 +188,63 @@ function submit() {
       <BaseRadioCards
         label="Para qué practicas"
         :columns="3"
+        fit-container
         :options="GOAL_OPTIONS"
         :model-value="form.goal"
         :error="fieldError('goal')"
         @update:model-value="setGoal"
+      />
+    </section>
+
+    <section
+      v-if="form.goal === 'interview'"
+      class="flex flex-col gap-3"
+      aria-labelledby="practice-interview-title"
+    >
+      <div class="flex flex-col gap-1">
+        <h2 id="practice-interview-title" class="text-sm font-semibold text-on-surface">
+          ¿Cuándo es tu entrevista?
+          <span class="font-normal text-on-surface-variant">· opcional</span>
+        </h2>
+        <p class="text-xs text-pretty text-on-surface-variant">
+          Tus repasos se acomodan en la última semana antes de esa fecha. Tu progreso no cambia.
+        </p>
+      </div>
+      <div class="sm:max-w-xs">
+        <BaseInput
+          id="practice-interview-date"
+          v-model="form.interviewDate"
+          label="Fecha de la entrevista"
+          type="date"
+          :min="earliestInterview"
+          :max="latestInterview"
+          :error="fieldError('interview_date')"
+          @update:model-value="delete localErrors.interview_date"
+        />
+      </div>
+    </section>
+
+    <section
+      v-if="form.goal === 'competitive'"
+      class="flex flex-col gap-3"
+      aria-labelledby="practice-target-title"
+    >
+      <div class="flex flex-col gap-1">
+        <h2 id="practice-target-title" class="text-sm font-semibold text-on-surface">
+          ¿Hasta dónde quieres llegar?
+          <span class="font-normal text-on-surface-variant">· opcional</span>
+        </h2>
+        <p class="text-xs text-pretty text-on-surface-variant">
+          Tu objetivo mostrará los patrones hasta ese tier; el resto sigue en «Todo el catálogo».
+        </p>
+      </div>
+      <BaseRadioCards
+        label="Hasta dónde quieres llegar"
+        fit-container
+        :options="targetOptions"
+        :model-value="form.targetTier"
+        :error="fieldError('target_tier')"
+        @update:model-value="form.targetTier = Number($event)"
       />
     </section>
 
@@ -172,6 +277,10 @@ function submit() {
         :error="fieldError('platforms')"
         @update:model-value="setJudges"
       />
+      <p v-if="hintForJudges" class="flex items-start gap-2 text-xs text-pretty text-on-surface-variant">
+        <i class="bi bi-info-circle mt-px shrink-0" aria-hidden="true" />
+        {{ hintForJudges }}
+      </p>
     </section>
 
     <section
@@ -184,7 +293,8 @@ function submit() {
           Tu rating <span class="font-normal text-on-surface-variant">· opcional</span>
         </h2>
         <p class="text-xs text-pretty text-on-surface-variant">
-          Si lo tienes, afina la dificultad de lo que te sugerimos en ese juez.
+          Con él te sugerimos problemas a tu medida en ese juez. Actualízalo en Mi cuenta cuando
+          cambie.
         </p>
       </div>
       <div class="grid gap-4 sm:grid-cols-2">

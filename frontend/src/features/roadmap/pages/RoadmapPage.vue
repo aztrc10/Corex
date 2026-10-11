@@ -8,7 +8,7 @@ import BaseModal from '@/shared/components/ui/BaseModal.vue'
 import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
 import { useMediaQuery } from '@/shared/composables/useMediaQuery'
 import { plural } from '@/shared/utils/format'
-import { TRACK_LABEL } from '@/shared/utils/track'
+import { GOAL_SCOPE_LABEL } from '@/shared/utils/practice'
 import RoadmapBoard from '@/features/roadmap/components/RoadmapBoard.vue'
 import RoadmapDetail from '@/features/roadmap/components/RoadmapDetail.vue'
 import RoadmapDetailWindow from '@/features/roadmap/components/RoadmapDetailWindow.vue'
@@ -72,7 +72,7 @@ const tierColumns = computed(() => layoutBoard(store.scopedNodes, store.visibleN
 
 /** The user's goal or the whole catalogue; shown only when the goal is narrower than the catalogue. */
 const scopeOptions = computed(() => [
-  { value: 'mine', label: store.goal ? TRACK_LABEL[store.goal] : 'Mi objetivo' },
+  { value: 'mine', label: store.goal ? GOAL_SCOPE_LABEL[store.goal] : 'Mi objetivo' },
   { value: 'all', label: 'Todo el catálogo' },
 ])
 

@@ -35,6 +35,7 @@ import {
 } from '@/shared/utils/memory'
 import { TONE_TEXT } from '@/shared/utils/tone'
 import { retentionColor, useUserDashboard } from '@/features/Dashboard/composables/useUserDashboard'
+import CompetitiveGoalCard from '@/features/practice/components/CompetitiveGoalCard.vue'
 import PendingChecksCard from '@/features/practice/components/PendingChecksCard.vue'
 
 const {
@@ -161,6 +162,8 @@ const TITLE = 'text-sm font-semibold'
           Por intento, últimos 30 días
         </BaseStatCard>
       </div>
+
+      <CompetitiveGoalCard :rating-check="overview.rating_check" />
 
       <PendingChecksCard />
 

@@ -4,6 +4,7 @@ import { normalizeApiError } from '@/shared/utils/http'
 import { inGoal } from '@/shared/utils/practice'
 import { isKnownEmpty, queryKey } from '@/shared/utils/query'
 import { buildGraph, isBlocked, isMet, type RoadmapGraph } from '@/features/roadmap/utils/graph'
+import { goalProgress, type GoalProgress } from '@/features/roadmap/utils/board'
 import {
   filterCounts,
   matchesFilter,
@@ -13,7 +14,7 @@ import type { NeighbourCounts } from '@/features/roadmap/utils/labels'
 import * as roadmapService from '@/features/roadmap/services/roadmapService'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import type { RoadmapEdge, RoadmapNode } from '@/features/roadmap/types/roadmap'
-import type { PracticeGoal } from 'types/practice'
+import type { PracticeGoal, PracticeProfile } from 'types/practice'
 
 /** `mine`: the patterns of the user's goal; `all`: the whole catalogue. */
 export type RoadmapScope = 'mine' | 'all'
@@ -39,16 +40,19 @@ export const useRoadmapStore = defineStore('roadmap', {
     scope: 'mine' as RoadmapScope,
   }),
   getters: {
+    profile(): PracticeProfile | null {
+      return useAuthStore().user?.practice ?? null
+    },
     goal(): PracticeGoal | null {
-      return useAuthStore().user?.practice?.goal ?? null
+      return this.profile?.goal ?? null
     },
     /** Patterns the caller declared they already know. */
     knownIds(): Set<number> {
       return new Set(useAuthStore().user?.practice?.known_pattern_ids ?? [])
     },
-    /** Only a goal narrower than the whole catalogue gives a choice of scope. */
+    /** Every goal is narrower than the whole catalogue, so any profile gives a choice of scope. */
     hasScopeChoice(): boolean {
-      return this.goal === 'interview' || this.goal === 'competitive'
+      return this.profile !== null
     },
     /**
      * The patterns on screen: the goal's, plus any the caller already practiced or declared — a
@@ -58,13 +62,23 @@ export const useRoadmapStore = defineStore('roadmap', {
       if (this.scope === 'all' || !this.hasScopeChoice) return this.nodes
 
       return this.nodes.filter(
-        (node) => inGoal(node.track, this.goal) || isMet(node, this.knownIds),
+        (node) => inGoal(node, this.profile) || isMet(node, this.knownIds),
       )
     },
-    /** Declared but not yet practiced, in learning order: what is waiting to be checked. */
+    /** How far the caller is on the way to their goal; only the patterns of the goal count. */
+    goalProgress(): GoalProgress {
+      return goalProgress(this.nodes.filter((node) => inGoal(node, this.profile)))
+    },
+    /**
+     * Declared but not yet practiced, in learning order: what is waiting to be checked. Only within
+     * the current goal; one declared under another goal stays declared, but is not asked for.
+     */
     pendingChecks(): RoadmapNode[] {
       return this.nodes
-        .filter((node) => node.state === null && this.knownIds.has(node.id))
+        .filter(
+          (node) =>
+            node.state === null && this.knownIds.has(node.id) && inGoal(node, this.profile),
+        )
         .sort((a, b) => a.tier - b.tier || a.sort_order - b.sort_order)
     },
     byId(): Map<number, RoadmapNode> {
@@ -163,6 +177,9 @@ export const useRoadmapStore = defineStore('roadmap', {
   },
   actions: {
     async load() {
+      // Two cards on one screen ask at once: the one already loading answers both.
+      if (this.status === 'loading') return
+
       this.status = 'loading'
       this.error = ''
       try {

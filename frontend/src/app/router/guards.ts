@@ -41,5 +41,9 @@ export function authGuard(to: RouteLocationNormalized) {
   if (requiredRole === 'user' && store.user?.practice === null && to.name !== 'practice.setup') {
     return { name: 'practice.setup', query: to.name === 'dashboard' ? {} : { redirect: to.fullPath } }
   }
+  // The setup runs once: the known patterns are only chosen there, so it cannot be gone through again.
+  if (to.name === 'practice.setup' && store.user?.practice) {
+    return homeRouteFor(role)
+  }
   return true
 }

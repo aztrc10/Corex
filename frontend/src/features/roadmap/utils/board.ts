@@ -43,6 +43,86 @@ export type BoardLayout = {
   height: number
 }
 
+/** A pattern already `solid` or `growing`: what fills a tier's meter and counts as progress. */
+export function isFirm(node: RoadmapNode): boolean {
+  return node.state?.strength === 'solid' || node.state?.strength === 'growing'
+}
+
+export type TierProgress = {
+  tier: number
+  total: number
+  solid: number
+  growing: number
+  /** `solid` + `growing`: the patterns that count. */
+  firm: number
+  /** Patterns of the tier that do not count yet; the tier is reached at 0, its bar full. */
+  missing: number
+}
+
+/** The pattern to work on next to move the current tier. */
+export type NextStep = {
+  name: string
+  slug: string
+  /** Its next review, for one already practiced; null for one never practiced. */
+  due: string | null
+}
+
+export type GoalProgress = {
+  tiers: TierProgress[]
+  firm: number
+  solid: number
+  total: number
+  /** The first tier not reached yet; null once every tier of the goal is. */
+  current: TierProgress | null
+  /** Null once the goal is reached. */
+  next: NextStep | null
+}
+
+/**
+ * How far a set of patterns (a goal's) is, tier by tier, counting the firm ones, and the pattern to
+ * work on next: in the first tier not reached, the practiced one that does not count yet with the
+ * nearest review, or else the first one never practiced, in learning order.
+ */
+export function goalProgress(nodes: RoadmapNode[]): GoalProgress {
+  const tiers = [...new Set(nodes.map((node) => node.tier))]
+    .sort((a, b) => a - b)
+    .map((tier): TierProgress => {
+      const inTier = nodes.filter((node) => node.tier === tier)
+      const solid = inTier.filter((node) => node.state?.strength === 'solid').length
+      const firm = inTier.filter(isFirm).length
+
+      return {
+        tier,
+        total: inTier.length,
+        solid,
+        growing: firm - solid,
+        firm,
+        missing: inTier.length - firm,
+      }
+    })
+  const current = tiers.find((row) => row.missing > 0) ?? null
+
+  return {
+    tiers,
+    firm: tiers.reduce((sum, row) => sum + row.firm, 0),
+    solid: tiers.reduce((sum, row) => sum + row.solid, 0),
+    total: tiers.reduce((sum, row) => sum + row.total, 0),
+    current,
+    next: current ? nextStep(nodes.filter((node) => node.tier === current.tier)) : null,
+  }
+}
+
+function nextStep(tier: RoadmapNode[]): NextStep | null {
+  const pending = tier.filter((node) => !isFirm(node)).sort((a, b) => a.sort_order - b.sort_order)
+  const due = (node: RoadmapNode) => node.state?.next_review_due ?? ''
+  const practiced = pending
+    .filter((node) => node.state?.next_review_due)
+    .sort((a, b) => due(a).localeCompare(due(b)))
+  const node = practiced[0] ?? pending.find((item) => item.state === null) ?? pending[0]
+
+  return node ? { name: node.name, slug: node.slug, due: node.state?.next_review_due ?? null } : null
+}
+
 /**
  * Columns share the width on offer rather than sitting at a fixed size: with three tiers in a
  * 950px card a fixed 196px would leave a third of the board empty, and the names that do not fit
@@ -81,9 +161,7 @@ export function layoutBoard(
     maxRows = Math.max(maxRows, shown.length)
     shown.forEach((node, row) => pos.set(node.id, { x, y: HEAD_H + row * (ROW_H + ROW_GAP) }))
 
-    const done = total.filter(
-      (node) => node.state?.strength === 'solid' || node.state?.strength === 'growing',
-    ).length
+    const done = total.filter(isFirm).length
 
     return {
       tier,

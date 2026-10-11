@@ -1,18 +1,41 @@
 import { describe, expect, it } from 'vitest'
 
-import { inGoal, orderForPractice } from '@/shared/utils/practice'
+import { goalTrack, inGoal, orderForPractice } from '@/shared/utils/practice'
 import type { PracticeProfile } from 'types/practice'
 
+describe('goalTrack', () => {
+  it('practises the interview track to improve one\'s logic', () => {
+    expect(goalTrack('interview')).toBe('interview')
+    expect(goalTrack('general')).toBe('interview')
+    expect(goalTrack('competitive')).toBe('competitive')
+  })
+})
+
 describe('inGoal', () => {
+  const pattern = (track: 'interview' | 'competitive' | 'both', tier = 1) => ({ track, tier })
+
   it('keeps the patterns of the goal and the shared ones', () => {
-    expect(inGoal('interview', 'interview')).toBe(true)
-    expect(inGoal('both', 'competitive')).toBe(true)
-    expect(inGoal('competitive', 'interview')).toBe(false)
+    expect(inGoal(pattern('interview'), { goal: 'interview' })).toBe(true)
+    expect(inGoal(pattern('both'), { goal: 'competitive' })).toBe(true)
+    expect(inGoal(pattern('competitive'), { goal: 'interview' })).toBe(false)
   })
 
-  it('keeps every pattern without a goal or with a goal of both tracks', () => {
-    expect(inGoal('competitive', null)).toBe(true)
-    expect(inGoal('interview', 'both')).toBe(true)
+  it('shows the interview catalogue to improve one\'s logic', () => {
+    expect(inGoal(pattern('interview'), { goal: 'general' })).toBe(true)
+    expect(inGoal(pattern('both'), { goal: 'general' })).toBe(true)
+    expect(inGoal(pattern('competitive'), { goal: 'general' })).toBe(false)
+  })
+
+  it('keeps every pattern without a profile', () => {
+    expect(inGoal(pattern('competitive'), null)).toBe(true)
+  })
+
+  it('stops a competitive goal at its target tier', () => {
+    const competitor = { goal: 'competitive' as const, target_tier: 3 }
+
+    expect(inGoal(pattern('both', 3), competitor)).toBe(true)
+    expect(inGoal(pattern('competitive', 4), competitor)).toBe(false)
+    expect(inGoal(pattern('competitive', 5), { goal: 'competitive', target_tier: null })).toBe(true)
   })
 })
 

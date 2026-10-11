@@ -27,16 +27,13 @@ const known = ref<number[]>([...(practice.profile?.known_pattern_ids ?? [])])
 
 /** The catalogue of the goal just chosen: what there is to declare. */
 const goalNodes = computed(() =>
-  roadmap.nodes.filter((node) => inGoal(node.track, answers.value?.goal)),
+  roadmap.nodes.filter((node) => inGoal(node, answers.value)),
 )
 
-/** A pattern declared under a previous goal and outside this one is let go, not kept unseen. */
 async function finish(knownIds: number[]) {
   if (!answers.value) return
 
-  const inGoalIds = new Set(goalNodes.value.map((node) => node.id))
-  const kept = roadmap.nodes.length === 0 ? knownIds : knownIds.filter((id) => inGoalIds.has(id))
-  const saved = await practice.save({ ...answers.value, known_pattern_ids: kept })
+  const saved = await practice.save({ ...answers.value, known_pattern_ids: knownIds })
   if (!saved) return
 
   router.replace(safeInternalRedirect(route.query.redirect) ?? { name: 'dashboard' })
@@ -113,6 +110,12 @@ function onProfile(value: PracticeAnswers) {
 
     <template v-else>
       <AlertMessage v-if="practice.error" :message="practice.error" />
+      <AlertMessage
+        variant="info"
+        icon="bi-info-circle"
+        title="Elige con cuidado: solo puedes marcarlos ahora."
+        message="Después podrás cambiar tu objetivo, tu nivel o tus jueces, pero no agregar más patrones que dominas."
+      />
 
       <BaseCard>
         <div

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   calendarDaysBetween,
+  daysUntilDate,
   formatAgo,
+  formatCalendarDate,
   formatDayMonth,
   formatDayMonthTime,
   formatDayMonthYear,
@@ -12,6 +14,8 @@ import {
   formatTime,
   formatTimeAgo,
   formatWeekdayDayMonth,
+  localDateAfter,
+  localDateString,
   parseApiDate,
 } from '@/shared/utils/date'
 
@@ -125,5 +129,26 @@ describe('long date formatters', () => {
 
     expect(formatMonthYear(date, TZ)).toBe('septiembre 2026')
     expect(formatWeekdayDayMonth(date, TZ)).toBe('martes 15 sep')
+  })
+})
+
+describe('calendar dates', () => {
+  // 02:00 UTC on the 9th is still the 8th in Mexico City.
+  const lateEvening = at('2026-10-09T02:00:00Z')
+
+  it('reads the local calendar date of an instant, and the dates after it', () => {
+    expect(localDateString(lateEvening, TZ)).toBe('2026-10-08')
+    expect(localDateAfter(lateEvening, 1, TZ)).toBe('2026-10-09')
+    expect(localDateAfter(at('2026-12-31T18:00:00Z'), 1, TZ)).toBe('2027-01-01')
+  })
+
+  it('counts the days to a calendar date from the local today', () => {
+    expect(daysUntilDate('2026-10-20', lateEvening, TZ)).toBe(12)
+    expect(daysUntilDate('2026-10-08', lateEvening, TZ)).toBe(0)
+    expect(daysUntilDate('2026-10-01', lateEvening, TZ)).toBe(-7)
+  })
+
+  it('names a calendar date in words', () => {
+    expect(formatCalendarDate('2026-11-12')).toBe('12 de noviembre')
   })
 })

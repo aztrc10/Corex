@@ -11,6 +11,7 @@ import {
   boardScrollLeft,
   columnSpan,
   columnWidth,
+  goalProgress,
   layoutBoard,
   routeNearEdges,
 } from '@/features/roadmap/utils/board'
@@ -222,5 +223,55 @@ describe('columnSpan', () => {
 
   it('is null when none of the ids are on the board', () => {
     expect(columnSpan(new Map(), [1, 2], COL_W_MIN)).toBeNull()
+  })
+})
+
+describe('goalProgress', () => {
+  const growing: RoadmapNode['state'] = { ...solid, strength: 'growing' }
+  const fragile: RoadmapNode['state'] = { ...solid, strength: 'fragile' }
+
+  it('reaches a tier once every pattern is solid or growing, and points at the first one short', () => {
+    const progress = goalProgress([
+      ...[1, 2, 3, 4].map((id) => node(id, 1, { state: id % 2 ? solid : growing })),
+      node(5, 2, { state: fragile }),
+      node(6, 2, { state: solid }),
+      node(7, 2),
+    ])
+
+    expect(progress.tiers).toEqual([
+      { tier: 1, total: 4, solid: 2, growing: 2, firm: 4, missing: 0 },
+      { tier: 2, total: 3, solid: 1, growing: 0, firm: 1, missing: 2 },
+    ])
+    expect(progress).toMatchObject({ firm: 5, solid: 3, total: 7, current: { tier: 2 } })
+  })
+
+  it('points at the practiced pattern of the current tier with the nearest review, before an unpracticed one', () => {
+    const due = (next_review_due: string): RoadmapNode['state'] => ({ ...fragile, next_review_due })
+
+    const progress = goalProgress([
+      node(1, 1, { state: solid }),
+      node(2, 1, { sort_order: 1 }),
+      node(3, 1, { state: due('2026-10-12T15:00:00.000000Z') }),
+      node(4, 1, { state: due('2026-10-11T05:00:00.000000Z') }),
+    ])
+
+    expect(progress.next).toEqual({ name: 'Pattern 4', slug: 'pattern-4', due: '2026-10-11T05:00:00.000000Z' })
+  })
+
+  it('points at the first unpracticed pattern when none practiced is pending', () => {
+    const progress = goalProgress([
+      node(1, 1, { state: solid }),
+      node(2, 1, { sort_order: 2 }),
+      node(3, 1, { sort_order: 1 }),
+    ])
+
+    expect(progress.next).toEqual({ name: 'Pattern 3', slug: 'pattern-3', due: null })
+  })
+
+  it('has no current tier nor next step once every tier is reached', () => {
+    const progress = goalProgress([node(1, 1, { state: solid }), node(2, 2, { state: growing })])
+
+    expect(progress.current).toBeNull()
+    expect(progress.next).toBeNull()
   })
 })

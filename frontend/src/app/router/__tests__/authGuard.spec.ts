@@ -23,7 +23,7 @@ function user(role: User['role']): User {
     email: 'ada@corex.app',
     role,
     has_completed_onboarding: true,
-    practice: { goal: 'both', level: 'beginner', platforms: ['leetcode'], ratings: {}, known_pattern_ids: [] },
+    practice: { goal: 'general', level: 'beginner', platforms: ['leetcode'], ratings: {}, known_pattern_ids: [] },
     last_login_at: null,
     created_at: '2026-01-01T00:00:00.000000Z',
   }
@@ -164,6 +164,12 @@ describe('authGuard (practice setup)', () => {
     signInWithoutProfile()
 
     expect(authGuard(route(userShell, '/app/setup', 'practice.setup'))).toBe(true)
+  })
+
+  it('sends a user who already set up their practice away from the setup, which runs once', () => {
+    signIn('user')
+
+    expect(authGuard(route(userShell, '/app/setup', 'practice.setup'))).toEqual({ name: 'dashboard' })
   })
 
   it('never sends an admin to the setup', () => {
