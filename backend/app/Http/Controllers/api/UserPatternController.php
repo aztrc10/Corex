@@ -27,11 +27,12 @@ class UserPatternController extends Controller
 
     #[Endpoint(
         title: 'Listar patrones',
-        description: 'Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume el catálogo del objetivo pedido en `track` (o todo el catálogo sin él), sin depender de los demás filtros, y su `due_this_week` excluye los vencidos.'
+        description: 'Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume el catálogo del objetivo pedido en `track` y `max_tier` (o todo el catálogo sin ellos), sin depender de los demás filtros, y su `due_this_week` excluye los vencidos.'
     )]
     #[QueryParameter('pattern_name', 'Filtra por nombre (coincidencia parcial, insensible a mayúsculas).', required: false, example: 'binary')]
     #[QueryParameter('tier', 'Filtra por tier (1 a 5).', required: false, example: 1)]
-    #[QueryParameter('track', 'Muestra los patrones de un objetivo: `interview` o `competitive`, más los de ambos y los que el usuario ya practicó.', required: false, example: 'competitive')]
+    #[QueryParameter('track', 'Muestra los patrones de un objetivo: `interview` (también para quien mejora su lógica) o `competitive`, más los de ambos y los que el usuario ya practicó.', required: false, example: 'competitive')]
+    #[QueryParameter('max_tier', 'Junto con `track`: hasta qué tier llega la meta del objetivo (1 a 5). Los patrones que el usuario ya practicó se muestran aunque estén por encima.', required: false, type: 'int', example: 3)]
     #[QueryParameter('review', 'Filtra por repaso: `overdue` (vencidos), `week` (vencen en los próximos 7 días) o `unpracticed` (sin practicar).', required: false, example: 'overdue')]
     #[QueryParameter('order', 'Orden: `catalog` (tier y orden del catálogo, por defecto) o `next_review` (próximo repaso primero; los no practicados al final).', required: false, example: 'next_review')]
     #[QueryParameter('per_page', 'Patrones por página (1 a 100, 20 por defecto).', required: false, type: 'int', example: 20)]
@@ -94,6 +95,7 @@ class UserPatternController extends Controller
     {
         $filters = $request->validated();
         $userId = $request->user()->id;
+        $maxTier = isset($filters['max_tier']) ? (int) $filters['max_tier'] : null;
         $now = now();
         $ownStates = fn ($query) => $query->where('user_id', $userId);
 
@@ -103,7 +105,7 @@ class UserPatternController extends Controller
             ->withCount('problems')
             ->when($filters['pattern_name'] ?? null, fn ($query, $name) => $query->whereRaw('LOWER(patterns.name) LIKE ?', ['%'.Str::lower($name).'%']))
             ->when($filters['tier'] ?? null, fn ($query, $tier) => $query->where('patterns.tier', $tier))
-            ->when($filters['track'] ?? null, fn ($query, $track) => $query->forTrack($track, $userId))
+            ->when($filters['track'] ?? null, fn ($query, $track) => $query->forTrack($track, $userId, $maxTier))
             ->when($filters['review'] ?? null, fn ($query, $review) => match ($review) {
                 'overdue' => $query->whereHas('states', fn ($states) => $ownStates($states)->where('next_review_due', '<', $now)),
                 'week' => $query->whereHas('states', fn ($states) => $ownStates($states)->whereBetween('next_review_due', [$now, $now->copy()->addDays(self::WEEK_DAYS)])),
@@ -118,12 +120,12 @@ class UserPatternController extends Controller
             ->orderBy('patterns.tier')
             ->orderBy('patterns.sort_order')
             ->paginate((int) ($filters['per_page'] ?? 20))
-            ->appends($request->only(['pattern_name', 'tier', 'track', 'review', 'order', 'per_page']));
+            ->appends($request->only(['pattern_name', 'tier', 'track', 'max_tier', 'review', 'order', 'per_page']));
 
         return PatternResource::collection($patterns)
             ->additional([
                 'message' => 'Patrones obtenidos correctamente.',
-                'meta' => ['summary' => $summary->for($userId, $now, (string) config('app.display_timezone'), $filters['track'] ?? null)],
+                'meta' => ['summary' => $summary->for($userId, $now, (string) config('app.display_timezone'), $filters['track'] ?? null, $maxTier)],
             ]);
     }
 

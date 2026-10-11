@@ -5578,7 +5578,15 @@
                                                         "slug": "sliding-window",
                                                         "tier": 1
                                                     }
-                                                }
+                                                },
+                                                "rating_check": [
+                                                    {
+                                                        "platform": "codeforces",
+                                                        "rating": 1400,
+                                                        "above": 1600,
+                                                        "solved_above": 4
+                                                    }
+                                                ]
                                             }
                                         }
                                     ],
@@ -5655,7 +5663,7 @@
         "/user/patterns": {
             "get": {
                 "operationId": "userPattern.index",
-                "description": "Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume el cat\u00e1logo del objetivo pedido en `track` (o todo el cat\u00e1logo sin \u00e9l), sin depender de los dem\u00e1s filtros, y su `due_this_week` excluye los vencidos.",
+                "description": "Patrones con sus problemas y el estado FSRS del usuario. `meta.summary` resume el cat\u00e1logo del objetivo pedido en `track` y `max_tier` (o todo el cat\u00e1logo sin ellos), sin depender de los dem\u00e1s filtros, y su `due_this_week` excluye los vencidos.",
                 "summary": "Listar patrones",
                 "tags": [
                     "Patterns"
@@ -5691,7 +5699,7 @@
                     {
                         "name": "track",
                         "in": "query",
-                        "description": "Muestra los patrones de un objetivo: `interview` o `competitive`, m\u00e1s los de ambos y los que el usuario ya practic\u00f3.",
+                        "description": "Muestra los patrones de un objetivo: `interview` (tambi\u00e9n para quien mejora su l\u00f3gica) o `competitive`, m\u00e1s los de ambos y los que el usuario ya practic\u00f3.",
                         "schema": {
                             "type": [
                                 "string",
@@ -5704,6 +5712,20 @@
                             ]
                         },
                         "example": "competitive"
+                    },
+                    {
+                        "name": "max_tier",
+                        "in": "query",
+                        "description": "Junto con `track`: hasta qu\u00e9 tier llega la meta del objetivo (1 a 5). Los patrones que el usuario ya practic\u00f3 se muestran aunque est\u00e9n por encima.",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 5
+                        },
+                        "example": 3
                     },
                     {
                         "name": "review",
@@ -7218,7 +7240,7 @@
         "/user/practice": {
             "put": {
                 "operationId": "userPractice.update",
-                "description": "Reemplaza el perfil completo. La app lo usa para mostrar los patrones de su objetivo y sugerir problemas de sus jueces y su nivel; no cambia la memoria FSRS.",
+                "description": "Reemplaza el perfil completo. La app lo usa para mostrar los patrones de su objetivo y sugerir problemas de sus jueces y su nivel. Con el objetivo `interview` y una fecha de entrevista, los repasos de sus patrones que FSRS agende despu\u00e9s de la v\u00edspera se adelantan a la \u00faltima semana antes de ella; al cambiar o quitar la fecha, o al salir de ese objetivo, vuelven a la fecha que dio FSRS. La memoria FSRS y el historial nunca cambian.",
                 "summary": "Guardar el perfil de pr\u00e1ctica",
                 "tags": [
                     "Pr\u00e1ctica"
@@ -7236,11 +7258,11 @@
                                         "properties": {
                                             "goal": {
                                                 "type": "string",
-                                                "description": "Para qu\u00e9 practica: interview, competitive o both.",
+                                                "description": "Para qu\u00e9 practica: interview (entrevistas), competitive (programaci\u00f3n competitiva) o general (mejorar su l\u00f3gica con los patrones cl\u00e1sicos).",
                                                 "enum": [
                                                     "interview",
                                                     "competitive",
-                                                    "both"
+                                                    "general"
                                                 ],
                                                 "examples": [
                                                     "competitive"
@@ -7296,7 +7318,7 @@
                                             },
                                             "known_pattern_ids": {
                                                 "type": "array",
-                                                "description": "Patrones que ya domina, para comprobarlos poco a poco (m\u00e1ximo 100).",
+                                                "description": "Patrones que ya domina, para comprobarlos poco a poco (m\u00e1ximo 100). Solo se eligen en el primer guardado: despu\u00e9s la lista puede quedarse igual, pero no ganar patrones nuevos.",
                                                 "examples": [
                                                     [
                                                         1,
@@ -7309,6 +7331,29 @@
                                                 },
                                                 "maxItems": 100,
                                                 "uniqueItems": true
+                                            },
+                                            "target_tier": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Solo con el objetivo competitive: hasta qu\u00e9 tier quiere llegar (2 a 5). Su objetivo muestra los patrones hasta ese tier. Con otro objetivo se descarta.",
+                                                "examples": [
+                                                    3
+                                                ],
+                                                "minimum": 2,
+                                                "maximum": 5
+                                            },
+                                            "interview_date": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "format": "date",
+                                                "description": "Solo con el objetivo interview: la fecha de su entrevista (AAAA-MM-DD), posterior a hoy y a no m\u00e1s de un a\u00f1o. Con otro objetivo se descarta.",
+                                                "examples": [
+                                                    "2026-11-12"
+                                                ]
                                             }
                                         },
                                         "required": [
@@ -7354,7 +7399,9 @@
                                                         1,
                                                         2,
                                                         6
-                                                    ]
+                                                    ],
+                                                    "target_tier": 4,
+                                                    "ratings_checked_at": "2026-09-24T03:12:00+00:00"
                                                 },
                                                 "email_verified_at": "2026-09-24T03:05:00.000000Z",
                                                 "last_login_at": "2026-09-24T03:10:00.000000Z",
@@ -7397,6 +7444,17 @@
                                             "errors": {
                                                 "platforms": [
                                                     "Elige al menos un juez en el que practicas."
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "type": "https://corex.app/problems/validation-error",
+                                            "title": "Los datos enviados no son v\u00e1lidos",
+                                            "status": 422,
+                                            "detail": "Revisa los datos enviados e int\u00e9ntalo de nuevo.",
+                                            "errors": {
+                                                "interview_date": [
+                                                    "La fecha de la entrevista debe ser posterior a hoy."
                                                 ]
                                             }
                                         }
@@ -10361,7 +10419,7 @@
                         "enum": [
                             "interview",
                             "competitive",
-                            "both"
+                            "general"
                         ]
                     },
                     "level": {
@@ -10418,6 +10476,22 @@
                         },
                         "maxItems": 100,
                         "uniqueItems": true
+                    },
+                    "target_tier": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Each extra belongs to one goal: under any other goal it is dropped, never stored.",
+                        "minimum": 2,
+                        "maximum": 5
+                    },
+                    "interview_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
                     }
                 },
                 "required": [
@@ -10733,6 +10807,33 @@
                                 "type": "null"
                             }
                         ]
+                    },
+                    "rating_check": {
+                        "type": "array",
+                        "description": "Competitive only: each judge whose typed rating looks behind: `solved_above` distinct problems rated\n`above` or more were solved since the profile was last saved.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "platform": {
+                                    "type": "string"
+                                },
+                                "rating": {
+                                    "type": "integer"
+                                },
+                                "above": {
+                                    "type": "integer"
+                                },
+                                "solved_above": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "platform",
+                                "rating",
+                                "above",
+                                "solved_above"
+                            ]
+                        }
                     }
                 },
                 "required": [
@@ -10743,7 +10844,8 @@
                     "activity",
                     "review_queue",
                     "last_practiced",
-                    "last_report"
+                    "last_report",
+                    "rating_check"
                 ],
                 "title": "UserOverviewResource"
             },

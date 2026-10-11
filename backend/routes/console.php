@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Expired password-reset tokens are useless; purge them daily (Laravel's recommended setup).
 Schedule::command('auth:clear-resets')->daily();
+
+// An interview already behind its user stops holding their reviews back.
+Schedule::command('practice:release-interview-deadlines')->daily();

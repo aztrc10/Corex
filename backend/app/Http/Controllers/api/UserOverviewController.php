@@ -5,6 +5,7 @@ namespace App\Http\Controllers\api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserOverviewResource;
 use App\Services\Overview\UserOverview;
+use App\Services\Practice\RatingCheck;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
@@ -59,16 +60,16 @@ class UserOverviewController extends Controller
                     'problem' => ['id' => 31, 'problem_name' => 'Longest Substring Without Repeating Characters', 'slug' => 'longest-substring-without-repeating-characters', 'url' => 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'difficulty' => 'medium', 'platform' => 'leetcode', 'source' => 'catalog'],
                     'pattern' => ['id' => 3, 'pattern_name' => 'Sliding Window', 'slug' => 'sliding-window', 'tier' => 1],
                 ],
+                'rating_check' => [['platform' => 'codeforces', 'rating' => 1400, 'above' => 1600, 'solved_above' => 4]],
             ],
         ], 'Overview del usuario')]
     )]
-    public function userOverview(Request $request, UserOverview $overview): JsonResponse
+    public function userOverview(Request $request, UserOverview $overview, RatingCheck $ratingCheck): JsonResponse
     {
-        return (new UserOverviewResource($overview->for(
-            $request->user()->id,
-            now(),
-            (string) config('app.display_timezone'),
-        )))
+        return (new UserOverviewResource([
+            ...$overview->for($request->user()->id, now(), (string) config('app.display_timezone')),
+            'rating_check' => $ratingCheck->for($request->user()),
+        ]))
             ->additional(['message' => 'Resumen del usuario obtenido correctamente.'])
             ->response();
     }

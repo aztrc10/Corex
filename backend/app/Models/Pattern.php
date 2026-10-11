@@ -91,14 +91,16 @@ class Pattern extends Model
     }
 
     /**
-     * The patterns of one goal: those of its track and of both, plus any the user already practised, so a
-     * memory they have is never hidden by the goal they chose.
+     * The patterns of one goal: those of its track and of both, up to the goal's target tier when it has one, plus
+     * any the user already practised, so a memory they have is never hidden by the goal they chose.
      */
     #[Scope]
-    protected function forTrack(Builder $query, string $track, int $userId): void
+    protected function forTrack(Builder $query, string $track, int $userId, ?int $maxTier = null): void
     {
         $query->where(fn (Builder $scoped) => $scoped
-            ->whereIn('patterns.track', [$track, 'both'])
+            ->where(fn (Builder $inGoal) => $inGoal
+                ->whereIn('patterns.track', [$track, 'both'])
+                ->when($maxTier, fn (Builder $capped, int $tier) => $capped->where('patterns.tier', '<=', $tier)))
             ->orWhereHas('states', fn (Builder $states) => $states->where('user_id', $userId)));
     }
 

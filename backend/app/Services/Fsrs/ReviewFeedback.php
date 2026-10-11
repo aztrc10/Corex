@@ -25,6 +25,8 @@ final readonly class ReviewFeedback
         string $result,
         FsrsResultData $fsrsResult,
         string $displayTimezone = 'UTC',
+        bool $deadlineApplied = false,
+        bool $outsideInterview = false,
     ): self {
         $isFirstReview = $previousStability === null;
 
@@ -35,6 +37,12 @@ final readonly class ReviewFeedback
         $strength = PatternStrength::for($fsrsResult->state, $fsrsResult->stability);
         $when = self::humanizeDue($fsrsResult->nextReviewDue, $displayTimezone);
         $message = self::messageFor($isFirstReview, $result, $scheduleAdvanced, $strength, $when);
+
+        if ($deadlineApplied) {
+            $message .= ' Lo adelantamos para que llegues fresco a tu entrevista.';
+        } elseif ($outsideInterview) {
+            $message .= ' Es un patrón de programación competitiva, así que tu entrevista no cambia su repaso.';
+        }
 
         return new self($message, $strength, $scheduleAdvanced);
     }

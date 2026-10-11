@@ -13,26 +13,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
 /**
- * A canned FSRS microservice response (matches the /review contract).
- *
- * @param  array<string, mixed>  $overrides
- * @return array<string, mixed>
- */
-function fsrsResponse(array $overrides = []): array
-{
-    return array_merge([
-        'state' => 'review',
-        'step' => null,
-        'stability' => 12.4,
-        'difficulty' => 6.7,
-        'next_review_due' => '2026-09-18T10:00:00Z',
-        'last_review' => '2026-09-06T10:00:00Z',
-        'retrievability' => 1.0,
-        'retrievability_before' => 0.87,
-    ], $overrides);
-}
-
-/**
  * Create a user plus a pattern that actually contains the given problem.
  *
  * @return array{0: User, 1: Pattern, 2: Problem}
@@ -570,6 +550,7 @@ it('fails closed with 503 when the FSRS service answers outside its contract', f
 })->with([
     'unknown state' => fn (): array => fsrsResponse(['state' => 'suspended']),
     'missing stability' => fn (): array => array_diff_key(fsrsResponse(), ['stability' => true]),
+    'natural due that is not a date' => fn (): array => fsrsResponse(['natural_due' => 'soon']),
 ]);
 
 it('renders the message date in Mexico time without changing the returned UTC date', function (): void {
@@ -825,7 +806,7 @@ it('preserves existing memory and history with 503 when FSRS is unavailable', fu
         'pattern_id' => $pattern->id,
         'next_review_due' => now()->subHour(),
     ]);
-    $before = $state->getAttributes();
+    $before = $state->fresh()->getAttributes();
     $report = Report::factory()->create([
         'user_id' => $user->id,
         'pattern_id' => $pattern->id,

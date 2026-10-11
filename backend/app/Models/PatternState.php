@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'step',
     'last_review',
     'next_review_due',
+    'natural_due',
     'retrievability',
 ])]
 class PatternState extends Model
@@ -66,6 +67,7 @@ class PatternState extends Model
             'step' => 'integer',
             'last_review' => 'datetime',
             'next_review_due' => 'datetime',
+            'natural_due' => 'datetime',
         ];
     }
 }
