@@ -55,5 +55,6 @@ def review(payload: ReviewRequest, settings: Settings = Depends(get_settings)) -
         review_duration_ms=payload.review_duration_ms,
         desired_retention=settings.desired_retention,
         enable_fuzzing=settings.enable_fuzzing,
+        due_cap=payload.due_cap,
     )
     return ReviewResponse(**result)

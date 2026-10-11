@@ -16,6 +16,7 @@ EXPECTED_KEYS = {
     "last_review",
     "retrievability",
     "retrievability_before",
+    "natural_due",
 }
 
 
@@ -162,3 +163,17 @@ def test_review_converts_stored_timestamps_and_review_time_to_the_same_utc_insta
 
     assert utc.status_code == offset.status_code == 200
     assert offset.json() == utc.json()
+
+
+def test_review_caps_the_due_date_and_returns_the_one_fsrs_gave(client):
+    uncapped = client.post("/review", json=_payload(), headers=AUTH_HEADER).json()
+    capped = client.post(
+        "/review", json={**_payload(), "due_cap": "2026-09-07T06:00:00Z"}, headers=AUTH_HEADER
+    ).json()
+
+    assert uncapped["natural_due"] is None
+    assert datetime.fromisoformat(capped["next_review_due"]) == datetime.fromisoformat(
+        "2026-09-07T06:00:00+00:00"
+    )
+    assert capped["natural_due"] == uncapped["next_review_due"]
+    assert capped["stability"] == uncapped["stability"]

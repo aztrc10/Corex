@@ -51,7 +51,12 @@ def _build_card(state: dict | None) -> Card:
     )
 
 
-def _serialize(card: Card, retrievability: float, retrievability_before: float | None) -> dict:
+def _serialize(
+    card: Card,
+    retrievability: float,
+    retrievability_before: float | None,
+    natural_due: datetime | None,
+) -> dict:
     """Turn an FSRS Card back into the plain shape Laravel expects."""
     return {
         "state": card.state.name.lower(),  # State.Review -> "review"
@@ -64,6 +69,8 @@ def _serialize(card: Card, retrievability: float, retrievability_before: float |
         # How well the pattern was retained on arrival (before this review). None on a first review,
         # since there was no prior memory. This is the honest "how am I doing" signal.
         "retrievability_before": retrievability_before,
+        # The due date FSRS gave before a cap moved it earlier; None when no cap applied.
+        "natural_due": natural_due,
     }
 
 
@@ -75,8 +82,14 @@ def review(
     review_duration_ms: int | None,
     desired_retention: float,
     enable_fuzzing: bool,
+    due_cap: datetime | None = None,
 ) -> dict:
-    """Apply one review to a pattern and return its new memory state."""
+    """Apply one review to a pattern and return its new memory state.
+
+    `due_cap` is the latest moment the next review may land (e.g. before an interview). Only the due
+    date moves: stability and difficulty stay as FSRS computed them, since the next review is
+    measured from `last_review`, so reviewing earlier than planned is still a valid review.
+    """
     scheduler = Scheduler(desired_retention=desired_retention, enable_fuzzing=enable_fuzzing)
 
     card = _build_card(state)
@@ -97,4 +110,13 @@ def review(
     )
 
     retrievability = scheduler.get_card_retrievability(card, reviewed_at)
-    return _serialize(card, retrievability, retrievability_before)
+
+    # A cap already behind the review cannot hold it: the review keeps the date FSRS gave.
+    natural_due = None
+    if due_cap is not None:
+        due_cap = _as_utc(due_cap)
+        if reviewed_at < due_cap < card.due:
+            natural_due = card.due
+            card.due = due_cap
+
+    return _serialize(card, retrievability, retrievability_before, natural_due)
