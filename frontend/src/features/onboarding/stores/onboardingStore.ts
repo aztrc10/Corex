@@ -4,7 +4,7 @@ import { onboardingSessionStorage } from '@/shared/services/storage'
 import { useAuthStore } from '@/features/auth/stores/authStore'
 import * as onboardingService from '@/features/onboarding/services/onboardingService'
 import {
-  ONBOARDING_STEPS,
+  tourSteps,
   type TourContext,
   type TourDemo,
   type TourStep,
@@ -29,16 +29,19 @@ export const useOnboardingStore = defineStore('onboarding', {
     dismissed: false,
   }),
   getters: {
-    steps: (): TourStep[] => ONBOARDING_STEPS,
-    total: (): number => ONBOARDING_STEPS.length,
+    /** The base tour plus what the user's goal adds to explain itself. */
+    steps: (): TourStep[] => tourSteps(useAuthStore().user?.practice ?? null),
+    total(): number {
+      return this.steps.length
+    },
     step(): TourStep | null {
-      return this.active ? (ONBOARDING_STEPS[this.stepIndex] ?? null) : null
+      return this.active ? (this.steps[this.stepIndex] ?? null) : null
     },
     isFirst(): boolean {
       return this.stepIndex === 0
     },
     isLast(): boolean {
-      return this.stepIndex >= ONBOARDING_STEPS.length - 1
+      return this.stepIndex >= this.steps.length - 1
     },
     context(): TourContext {
       return { patternSlug: this.patternSlug }
@@ -63,7 +66,7 @@ export const useOnboardingStore = defineStore('onboarding', {
       if (user?.role !== 'user' || user.has_completed_onboarding !== false) return
 
       const saved = onboardingSessionStorage.get()
-      const index = saved ? ONBOARDING_STEPS.findIndex((step) => step.id === saved.stepId) : -1
+      const index = saved ? this.steps.findIndex((step) => step.id === saved.stepId) : -1
 
       this.stepIndex = Math.max(0, index)
       this.patternSlug = index >= 0 ? (saved?.patternSlug ?? null) : null
@@ -75,7 +78,7 @@ export const useOnboardingStore = defineStore('onboarding', {
     goTo(index: number) {
       if (!this.active) return
 
-      this.stepIndex = Math.min(Math.max(0, index), ONBOARDING_STEPS.length - 1)
+      this.stepIndex = Math.min(Math.max(0, index), this.steps.length - 1)
       this.paused = false
       this.persist()
     },
@@ -134,7 +137,7 @@ export const useOnboardingStore = defineStore('onboarding', {
     },
 
     persist() {
-      const step = ONBOARDING_STEPS[this.stepIndex]
+      const step = this.steps[this.stepIndex]
       if (this.active && step) {
         onboardingSessionStorage.set({ stepId: step.id, patternSlug: this.patternSlug })
       }

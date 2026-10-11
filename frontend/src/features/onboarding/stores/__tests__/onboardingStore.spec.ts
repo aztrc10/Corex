@@ -73,6 +73,33 @@ describe('onboardingStore — who sees it', () => {
   })
 })
 
+describe('onboardingStore — the steps of the user’s goal', () => {
+  it('walks the steps the user’s goal adds', () => {
+    const store = signedInAs({
+      practice: { goal: 'competitive', level: 'advanced', platforms: ['codeforces'], ratings: {}, known_pattern_ids: [], target_tier: 3 },
+    })
+
+    store.start()
+
+    expect(store.total).toBe(14)
+    expect(indexOf(store, 'goal-competitive-progress')).toBe(indexOf(store, 'curve') + 1)
+    store.goTo(store.total + 5)
+    expect(store.isLast).toBe(true)
+  })
+
+  it('starts over on resuming a step another goal added', () => {
+    onboardingSessionStorage.set({ stepId: 'goal-competitive-rating', patternSlug: null })
+    const store = signedInAs({
+      practice: { goal: 'interview', level: 'beginner', platforms: ['leetcode'], ratings: {}, known_pattern_ids: [] },
+    })
+
+    store.start()
+
+    expect(store.total).toBe(13)
+    expect(store.stepIndex).toBe(0)
+  })
+})
+
 describe('onboardingStore — surviving a reload', () => {
   it('persists the step id as it moves', () => {
     const store = signedInAs()

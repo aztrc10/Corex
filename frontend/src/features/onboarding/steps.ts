@@ -1,4 +1,6 @@
 import { DESIRED_RETENTION } from '@/shared/utils/memory'
+import { upcomingInterview } from '@/shared/utils/practice'
+import type { PracticeProfile } from 'types/practice'
 
 /** Views that render an example while the tour stands on them, because a new account has none. */
 export type TourDemo = 'curve' | 'progress' | 'schedule'
@@ -24,6 +26,8 @@ export type TourStep = {
   demo?: TourDemo
   /** The tour waits for the user to reach this route instead of offering "Continuar". */
   interactive?: { advanceOnRoute: string }
+  /** As the last step: where «Terminar» takes the user once the tour closes. */
+  finishRoute?: string
 }
 
 export type TourSection = { label: string; icon: string }
@@ -42,6 +46,7 @@ const SECTIONS: Record<string, TourSection> = {
   reports: { label: 'Intentos', icon: 'bi-journal-text' },
   'reports.create': { label: 'Intentos · Registrar intento', icon: 'bi-journal-text' },
   roadmap: { label: 'Roadmap', icon: 'bi-diagram-2' },
+  account: { label: 'Mi cuenta', icon: 'bi-person-circle' },
 }
 
 export function sectionOf(step: TourStep): TourSection | null {
@@ -143,6 +148,101 @@ export const ONBOARDING_STEPS: TourStep[] = [
     routeName: 'roadmap',
     target: 'roadmap-board',
     title: 'Opcional: el roadmap sugiere qué sigue.',
-    body: 'Tiers: de T1, fundamentos, a T4, competitivo.',
+    body: 'Tiers: de T1, fundamentos, a T5, especialista.',
   },
 ]
+
+/** A step a goal adds to the tour, and the step it follows: always one on the same page. */
+type GoalStep = { after: string; step: TourStep }
+
+/**
+ * What each goal adds to explain itself. Improving one's logic is the plain tour; competitive and
+ * interview prep each change what the user sees, and the interview date changes their schedule.
+ */
+function goalSteps(profile: PracticeProfile): GoalStep[] {
+  if (profile.goal === 'competitive') {
+    return [
+      {
+        after: 'curve',
+        step: {
+          id: 'goal-competitive-progress',
+          routeName: 'dashboard',
+          target: 'goal-card',
+          demo: 'curve',
+          title: 'Tu meta se llena patrón por patrón.',
+          body: 'Cuenta si tu memoria dura al menos 1 semana.',
+        },
+      },
+
+      {
+        after: 'catalogue',
+        step: {
+          id: 'goal-competitive-patterns',
+          routeName: 'patterns',
+          target: 'patterns-scope',
+          title: profile.target_tier
+            ? 'Ves los patrones hasta el tier de tu meta.'
+            : 'Ves los patrones para competir.',
+          body: 'Los demás siguen en «Todo el catálogo».',
+        },
+      },
+      {
+        after: 'roadmap',
+        step: {
+          id: 'goal-competitive-rating',
+          routeName: 'account',
+          target: 'practice-profile',
+          // The tour would otherwise close on a settings page; the user goes back to their summary.
+          finishRoute: 'dashboard',
+          title: 'Aquí actualizas tu rating cuando suba.',
+          body: 'Toca «Editar perfil» y escribe el nuevo.',
+        },
+      },
+    ]
+  }
+
+  if (profile.goal === 'interview') {
+    const hasDate = upcomingInterview(profile) !== null
+
+    return [
+      {
+        after: 'catalogue',
+        step: {
+          id: 'goal-interview-patterns',
+          routeName: 'patterns',
+          target: 'patterns-scope',
+          title: 'Ves los patrones que piden en entrevistas.',
+          body: 'Los demás siguen en «Todo el catálogo».',
+        },
+      },
+      {
+        after: 'schedule',
+        step: {
+          id: 'goal-interview-schedule',
+          routeName: 'schedule',
+          target: 'schedule-calendar',
+          demo: 'schedule',
+          title: hasDate
+            ? 'Tus repasos caen antes de tu entrevista.'
+            : '¿Tienes entrevista? Agrega su fecha.',
+          body: hasDate
+            ? 'Corex los reparte en la semana previa.'
+            : 'Hazlo en Mi cuenta y tus repasos caerán antes.',
+        },
+      },
+    ]
+  }
+
+  return []
+}
+
+/** The tour for this user: the base steps, with the ones their goal adds right after their anchor. */
+export function tourSteps(profile: PracticeProfile | null): TourStep[] {
+  const steps = [...ONBOARDING_STEPS]
+
+  for (const { after, step } of profile ? goalSteps(profile) : []) {
+    steps.splice(steps.findIndex((item) => item.id === after) + 1, 0, step)
+  }
+
+  return steps
+}

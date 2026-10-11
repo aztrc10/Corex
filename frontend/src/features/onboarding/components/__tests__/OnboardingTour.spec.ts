@@ -9,6 +9,7 @@ import OnboardingTour from '@/features/onboarding/components/OnboardingTour.vue'
 import * as onboardingService from '@/features/onboarding/services/onboardingService'
 import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore'
 import { ONBOARDING_STEPS } from '@/features/onboarding/steps'
+import type { User } from '@/features/auth/services/authService'
 
 vi.mock('@/features/onboarding/services/onboardingService')
 
@@ -114,6 +115,7 @@ function makeRouter(): Router {
       { path: '/reports', name: 'reports', component: page('report-history', 'report-create') },
       { path: '/reports/new', name: 'reports.create', component: page('report-form') },
       { path: '/roadmap', name: 'roadmap', component: page('roadmap-board') },
+      { path: '/account', name: 'account', component: page('practice-profile') },
       { path: '/elsewhere', name: 'elsewhere', component: page() },
     ],
   })
@@ -123,7 +125,7 @@ let wrapper: VueWrapper | null = null
 let router: Router
 let pinia: Pinia
 
-async function mountTour() {
+async function mountTour(practice: User['practice'] = null) {
   await router.push('/')
   await router.isReady()
 
@@ -134,7 +136,7 @@ async function mountTour() {
     email: 'ada@corex.app',
     role: 'user',
     has_completed_onboarding: false,
-    practice: null,
+    practice,
     last_login_at: null,
     created_at: '2026-01-01T00:00:00.000000Z',
   }
@@ -327,6 +329,46 @@ describe('OnboardingTour', () => {
 
     await vi.waitFor(() => expect(store.active).toBe(false))
     expect(document.body.style.overflowX).toBe('')
+  })
+
+  it('takes a competitor back to the summary on «Terminar», but leaves them in place on skip', async () => {
+    const competitor: User['practice'] = {
+      goal: 'competitive',
+      level: 'advanced',
+      platforms: ['codeforces'],
+      ratings: {},
+      known_pattern_ids: [],
+      target_tier: 3,
+    }
+    const onLast = async () => {
+      const store = await mountTour(competitor)
+      store.goTo(store.total - 1)
+      await vi.waitFor(
+        () => {
+          expect(router.currentRoute.value.name).toBe('account')
+          expect(isShown()).toBe(true)
+          expect(cardText()).toContain('Aquí actualizas tu rating cuando suba.')
+        },
+        { timeout: 3000, interval: 10 },
+      )
+
+      return store
+    }
+
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const finishing = await onLast()
+    primary()!.click()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('dashboard'))
+    expect(finishing.active).toBe(false)
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 0 }))
+
+    wrapper?.unmount()
+    setActivePinia((pinia = createPinia()))
+    router = makeRouter()
+    const skipping = await onLast()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await vi.waitFor(() => expect(skipping.active).toBe(false))
+    expect(router.currentRoute.value.name).toBe('account')
   })
 
   it('fails open without clip-path support: no overlay, the card still guides', async () => {

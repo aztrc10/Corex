@@ -281,7 +281,7 @@ function onKeydown(event: KeyboardEvent) {
     return
   } else if (event.key === 'ArrowRight' && !store.step?.interactive) {
     event.preventDefault()
-    store.next()
+    nav.next()
   } else if (event.key === 'ArrowLeft' && !store.isFirst) {
     event.preventDefault()
     store.prev()
@@ -411,7 +411,7 @@ onBeforeUnmount(() => {
         :total="store.total"
         :is-first="store.isFirst"
         :is-last="store.isLast"
-        @next="store.next()"
+        @next="nav.next()"
         @prev="store.prev()"
         @skip="store.end()"
       />
