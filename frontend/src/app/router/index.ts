@@ -1,11 +1,11 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, type RouteRecordRaw, type RouterHistory } from 'vue-router';
 
-import { authGuard } from '@/app/router/guards';
+import { pageTransition } from '@/app/router/pageTransition';
 import AuthLayout from '@/app/layouts/AuthLayout.vue';
 import AppLayout from '@/app/layouts/AppLayout.vue';
 import FocusLayout from '@/app/layouts/FocusLayout.vue';
 
-const routes = [
+export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'landing',
@@ -15,13 +15,11 @@ const routes = [
     // Public to guests and signed-in users alike.
     path: '/privacidad',
     name: 'privacy',
-    meta: { legal: true },
     component: () => import('@/features/legal/pages/PrivacyPage.vue'),
   },
   {
     path: '/terminos',
     name: 'terms',
-    meta: { legal: true },
     component: () => import('@/features/legal/pages/TermsPage.vue'),
   },
   {
@@ -210,18 +208,22 @@ const routes = [
   { path: '/:pathMatch(.*)*', redirect: { name: 'login' } },
 ];
 
-const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes,
-  scrollBehavior(to, from, savedPosition) {
-    // Landing restores anchors and history after its content and fonts are ready.
-    if (to.name === 'landing') return false;
-    if (savedPosition) return savedPosition;
-    if (from.name === 'landing' || to.meta.legal) return { top: 0 };
-    return false;
-  },
-});
+// A factory, so the build can render public pages with a memory history; the browser passes a web
+// history and installs the guards (main.ts).
+export function createAppRouter(history: RouterHistory) {
+  return createRouter({
+    history,
+    routes,
+    async scrollBehavior(to, from, savedPosition) {
+      // Landing restores anchors and history after its content and fonts are ready.
+      if (to.name === 'landing') return false;
+      // A query change on the same screen (a filter, a preset) keeps the user where they are.
+      if (to.path === from.path && !savedPosition) return false;
 
-router.beforeEach(authGuard);
+      await pageTransition.settled();
 
-export default router;
+      // Back and forward return to where the user was; any other screen opens at its top.
+      return savedPosition ?? { top: 0 };
+    },
+  });
+}

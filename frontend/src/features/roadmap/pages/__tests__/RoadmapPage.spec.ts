@@ -35,11 +35,11 @@ const roadmap: Roadmap = {
 }
 
 /** Drives `useMediaQuery`: jsdom has no matchMedia, so both branches need one supplied. */
-function stubViewport(wide: boolean) {
+function stubViewport(wide: boolean, tall = true) {
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
-      matches: query.includes('min-width') ? wide : false,
+      matches: query.includes('min-width') && wide && (!query.includes('min-height') || tall),
       media: query,
       addEventListener: vi.fn<() => void>(),
       removeEventListener: vi.fn<() => void>(),
@@ -47,8 +47,8 @@ function stubViewport(wide: boolean) {
   )
 }
 
-async function mountPage(wide: boolean) {
-  stubViewport(wide)
+async function mountPage(wide: boolean, tall = true) {
+  stubViewport(wide, tall)
   vi.mocked(roadmapService.get).mockResolvedValue({
     data: { data: roadmap },
   } as Awaited<ReturnType<typeof roadmapService.get>>)
@@ -135,6 +135,13 @@ describe('RoadmapPage', () => {
     // Tier 2 lives behind its own tab, so its patterns are not on screen.
     expect(wrapper.text()).not.toContain('Merge Intervals')
     expect(wrapper.text()).toContain('Siguiente: Tier 2')
+  })
+
+  it('keeps the list on a phone turned sideways, too short for the board', async () => {
+    const wrapper = await mountPage(true, false)
+
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(true)
+    expect(wrapper.find('[data-tour="roadmap-board"][tabindex]').exists()).toBe(false)
   })
 
   it('switches tier from the tab strip', async () => {

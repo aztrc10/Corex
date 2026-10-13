@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import { revealStart } from '@/shared/utils/reveal'
+
 const props = withDefaults(
   defineProps<{
     currentPage: number
@@ -9,8 +11,13 @@ const props = withDefaults(
     to?: number | null
     total?: number | null
     itemLabel?: string
+    /**
+     * The list being paged. A new page brings its start into view and focus, instead of leaving
+     * the user at the pager below results they never saw.
+     */
+    reveal?: HTMLElement | null
   }>(),
-  { from: null, to: null, total: null, itemLabel: 'resultados' },
+  { from: null, to: null, total: null, itemLabel: 'resultados', reveal: null },
 )
 
 const emit = defineEmits<{ 'update:page': [page: number] }>()
@@ -30,6 +37,7 @@ function go(page: number) {
   if (page < 1 || page > props.lastPage || page === props.currentPage) return
 
   emit('update:page', page)
+  revealStart(props.reveal, { focus: true })
 }
 </script>
 

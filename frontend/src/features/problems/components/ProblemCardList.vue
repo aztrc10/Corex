@@ -19,7 +19,9 @@ defineProps<{ problems: CatalogProblem[] }>()
         :to="{ name: 'problems.show', params: { problem: problem.slug } }"
         class="flex items-center gap-2"
       >
-        <span class="min-w-0 truncate text-sm font-semibold">{{ problem.problem_name }}</span>
+        <span class="min-w-0 line-clamp-2 text-sm font-semibold break-words">{{
+          problem.problem_name
+        }}</span>
         <i
           class="bi bi-chevron-right ml-auto text-micro text-on-surface-variant"
           aria-hidden="true"

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import BaseFilterBar from '@/shared/components/data/BaseFilterBar.vue'
 import BaseSearchField from '@/shared/components/data/BaseSearchField.vue'
+import type { ActiveFilter } from '@/shared/components/data/types'
 import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
 import type { SelectOption } from '@/shared/components/ui/types'
 import { DIFFICULTY_LABEL, PLATFORM_LABEL } from '@/shared/utils/memory'
@@ -11,7 +12,6 @@ import type { PatternSummary, ProblemDifficulty, ProblemPlatform } from 'types/m
 
 const props = defineProps<{
   filters: ProblemFilters
-  hasFilters: boolean
   patternOptions: PatternSummary[]
 }>()
 
@@ -31,10 +31,39 @@ const patternSelectOptions = computed<SelectOption[]>(() =>
     label: `T${pattern.tier} · ${pattern.pattern_name}`,
   })),
 )
+
+type FilterKey = 'problem_name' | 'platform' | 'difficulty' | 'pattern'
+
+const CLEARED: Record<FilterKey, Partial<ProblemFilters>> = {
+  problem_name: { problem_name: '' },
+  platform: { platform: '' },
+  difficulty: { difficulty: '' },
+  pattern: { pattern: '' },
+}
+
+const active = computed(() => {
+  const { problem_name, platform, difficulty, pattern } = props.filters
+  const list: ActiveFilter<FilterKey>[] = []
+  if (problem_name) list.push({ key: 'problem_name', label: `“${problem_name}”` })
+  if (platform) list.push({ key: 'platform', label: PLATFORM_LABEL[platform] })
+  if (difficulty) list.push({ key: 'difficulty', label: DIFFICULTY_LABEL[difficulty] })
+  if (pattern) {
+    const name = props.patternOptions.find((option) => option.slug === pattern)?.pattern_name
+    list.push({ key: 'pattern', label: name ?? pattern })
+  }
+
+  return list
+})
 </script>
 
 <template>
-  <BaseFilterBar id="problem-filters" collapsible>
+  <BaseFilterBar
+    id="problem-filters"
+    collapsible
+    :active="active"
+    @remove="emit('update', CLEARED[$event])"
+    @clear="emit('clear')"
+  >
     <div class="w-full sm:w-56">
       <BaseSearchField
         id="problems-search"
@@ -74,14 +103,5 @@ const patternSelectOptions = computed<SelectOption[]>(() =>
         @update:model-value="emit('update', { pattern: $event })"
       />
     </div>
-    <template v-if="hasFilters" #meta>
-      <button
-        type="button"
-        class="text-primary-accent hover:underline max-sm:touch-target"
-        @click="emit('clear')"
-      >
-        Limpiar filtros
-      </button>
-    </template>
   </BaseFilterBar>
 </template>

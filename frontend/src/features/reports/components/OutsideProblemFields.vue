@@ -24,8 +24,6 @@ const emit = defineEmits<{
   'update:url': [value: string]
   'update:title': [value: string]
   'update:rating': [value: string]
-  /** Back to the catalog search. */
-  catalog: []
   /** The link turned out to be a catalog problem, and the user chose to report it as such. */
   useCatalogProblem: [problem: ProblemOption]
 }>()
@@ -65,15 +63,10 @@ const titleHint = computed(() => {
     class="rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
     aria-labelledby="problem-step"
   >
-    <div class="flex flex-wrap items-baseline justify-between gap-3">
-      <h2 id="problem-step" class="flex items-baseline gap-2 text-sm font-semibold">
-        <span class="tabular font-mono text-xs text-on-surface-variant">01</span>
-        Problema fuera del catálogo
-      </h2>
-      <BaseButton variant="ghost" size="sm" @click="emit('catalog')">
-        Buscar en el catálogo
-      </BaseButton>
-    </div>
+    <h2 id="problem-step" class="flex items-baseline gap-2 text-sm font-semibold">
+      <span class="tabular font-mono text-xs text-on-surface-variant">01</span>
+      Problema fuera del catálogo
+    </h2>
 
     <div class="mt-3 flex flex-col gap-4">
       <div class="flex flex-col gap-2">

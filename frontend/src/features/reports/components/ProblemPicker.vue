@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import BasePagination from '@/shared/components/data/BasePagination.vue';
 import BaseSearchField from '@/shared/components/data/BaseSearchField.vue';
@@ -34,6 +34,9 @@ const emit = defineEmits<{
   /** The problem is not in the catalog: report it by its link or its name instead. */
   outside: [];
 }>();
+
+/** The list, which a new page brings back into view. */
+const list = ref<HTMLElement | null>(null);
 
 const difficultyOptions: SelectOption[] = (
   Object.keys(DIFFICULTY_LABEL) as ProblemDifficulty[]
@@ -140,7 +143,11 @@ const countCaption = computed(() => {
     </div>
     <p v-if="error" class="px-4 pt-2 text-xs text-danger">{{ error }}</p>
 
-    <div class="mt-3 border-t border-hairline">
+    <div
+      ref="list"
+      tabindex="-1"
+      class="mt-3 scroll-mt-header border-t border-hairline outline-none"
+    >
       <p
         v-if="status === 'loading' && problems.length === 0"
         role="status"
@@ -200,7 +207,9 @@ const countCaption = computed(() => {
               >
                 <i v-if="problem.id === selectedId" class="bi bi-check-lg text-micro" />
               </span>
-              <span class="truncate text-sm font-semibold">{{ problem.problem_name }}</span>
+              <span class="min-w-0 line-clamp-2 text-sm font-semibold break-words">{{
+                problem.problem_name
+              }}</span>
               <DifficultyBadge
                 v-if="problem.difficulty"
                 :difficulty="problem.difficulty"
@@ -228,6 +237,7 @@ const countCaption = computed(() => {
       :current-page="meta.current_page"
       :last-page="meta.last_page"
       item-label="problemas"
+      :reveal="list"
       @update:page="emit('search', { page: $event })"
     />
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
@@ -8,6 +8,7 @@ import BaseModal from '@/shared/components/ui/BaseModal.vue'
 import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
 import { useMediaQuery } from '@/shared/composables/useMediaQuery'
 import { plural } from '@/shared/utils/format'
+import { revealStart } from '@/shared/utils/reveal'
 import { GOAL_SCOPE_LABEL } from '@/shared/utils/practice'
 import RoadmapBoard from '@/features/roadmap/components/RoadmapBoard.vue'
 import RoadmapDetail from '@/features/roadmap/components/RoadmapDetail.vue'
@@ -28,8 +29,20 @@ const store = useRoadmapStore()
 const now = new Date()
 
 // The board and the phone list are different trees, not one tree restyled: the list has no canvas
-// and the detail is a teleported sheet, so only one of them may be mounted at a time.
-const isBoard = useMediaQuery('(min-width: 48rem)')
+// and the detail is a teleported sheet, so only one of them may be mounted at a time. A phone on
+// its side is still a phone: too short for the board and its floating detail, it keeps the list.
+const isBoard = useMediaQuery('(min-width: 48rem) and (min-height: 30rem)')
+
+const board = ref<HTMLElement | null>(null)
+
+// Turning a tablet or resizing a window swaps the trees under an open detail: the board takes over
+// at whatever scroll the list left, so it is brought back into view, its detail in the corner.
+watch(isBoard, async (nowBoard) => {
+  if (!nowBoard || store.selectedId === null) return
+
+  await nextTick()
+  revealStart(board.value, { focus: true })
+})
 
 // Escape leaves the focused pattern. The sheet has its own handler inside BaseModal, so this only
 // ever fires for the board's floating panel.
@@ -56,7 +69,8 @@ const subtitle = computed(() => {
     `${total} ${plural(total, 'patrón', 'patrones')} en ${tiers} ${plural(tiers, 'tier', 'tiers')}`,
     `${store.practicedCount} en práctica`,
   ]
-  if (store.overdueCount > 0) parts.push(`${store.overdueCount} por repasar`)
+  const overdue = store.overdueCount
+  if (overdue > 0) parts.push(`${overdue} ${plural(overdue, 'vencido', 'vencidos')}`)
 
   return parts.join(' · ')
 })
@@ -148,8 +162,10 @@ const dependents = computed(() => nodesFrom(store.selectedDependentIds))
       <!-- Board: the map owns the full width and the detail floats over it. -->
       <div
         v-if="isBoard"
+        ref="board"
         data-tour="roadmap-board"
-        class="relative overflow-hidden rounded-lg border border-hairline bg-surface card-depth"
+        tabindex="-1"
+        class="relative scroll-mt-header overflow-hidden rounded-lg border border-hairline bg-surface outline-none card-depth"
       >
         <RoadmapBoard
           :nodes="store.scopedNodes"

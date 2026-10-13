@@ -76,7 +76,7 @@ function setDifficulty(value: string | number | null) {
         class="grid min-h-11 grid-cols-[1fr_auto_4.5rem] items-center gap-3 border-t border-hairline px-4 py-3 sm:min-h-0 sm:gap-4"
       >
         <span class="flex min-w-0 flex-col">
-          <span class="truncate text-ui" :title="problem.problem_name">{{ problem.problem_name }}</span>
+          <span class="line-clamp-2 text-ui break-words">{{ problem.problem_name }}</span>
           <span v-if="problem.platform" class="text-xs text-on-surface-variant">
             {{ PLATFORM_LABEL[problem.platform] }}
           </span>

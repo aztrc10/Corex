@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import 'bootstrap-icons/font/bootstrap-icons.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
 
 /* Bind Tailwind's `dark:` variant to the data-theme set by shared/services/theme.ts. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
@@ -42,8 +44,8 @@
    the same custom properties under :root[data-theme='dark']. */
 @theme {
   /* Fonts */
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
 
   /* Surfaces */
   /* A step below the white cards, so a card reads as a raised surface, not a white-on-white box. */
@@ -111,6 +113,9 @@
      swapping modes never moves anything up or down. High enough that register fits a 800px
      screen with its button in view; lower on tall screens so login does not hug the top. */
   --spacing-auth-anchor: max(var(--spacing-auth-top), calc(50dvh - 340px));
+  /* What the sticky app header covers at the top of the viewport, notch included, plus 12px:
+     `scroll-mt-header` lands a scrolled-to element just below it. */
+  --spacing-header: calc(env(safe-area-inset-top) + 5rem);
 }
 
 /* Theme-tunable (non-color) design variables. Declared on :root so they can be
@@ -250,6 +255,11 @@ body {
     height: max(100%, 2.75rem);
     translate: -50% -50%;
   }
+}
+
+/* The tour scrolls its targets into view; none of them may end up under the header. */
+[data-tour] {
+  scroll-margin-top: var(--spacing-header);
 }
 
 /* 48px grid behind the auth brand panel, faded out toward the edges. */
@@ -1898,8 +1908,11 @@ body {
       padding: 72px 20px 0;
       pointer-events: none;
     }
+    /* The transform is the pinned timeline's opening frame (buildHero in useLandingMotion), so a
+       prerendered page paints the panel where the script will take it over. */
     & .landing-hero-card {
       width: min(1000px, 92vw);
+      transform: translate3d(0, 62vh, 0) rotateX(48deg) scale(0.82);
       transform-style: preserve-3d;
       will-change: transform;
     }

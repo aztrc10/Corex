@@ -191,7 +191,7 @@ const TITLE = 'text-sm font-semibold'
           <div class="flex items-start justify-between gap-4 px-4 pt-4">
             <div class="flex min-w-0 flex-col gap-2">
               <h2 :class="[TITLE, 'flex items-center gap-2']">
-                Curva de retención
+                Curva de retención de tu ultimo patron practicado
                 <BaseBadge v-if="demo">Ejemplo</BaseBadge>
               </h2>
               <div class="flex flex-wrap items-center gap-3">

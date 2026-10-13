@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed } from 'vue';
 import ThemeToggle from '@/shared/components/ui/ThemeToggle.vue';
 import type { LegalDocument } from '@/features/legal/data/content';
 
@@ -10,15 +10,6 @@ const updated = computed(() =>
     new Date(`${props.document.updated}T12:00:00`),
   ),
 );
-
-let previousTitle = '';
-onMounted(() => {
-  previousTitle = window.document.title;
-  window.document.title = `${props.document.title} — Corex`;
-});
-onBeforeUnmount(() => {
-  window.document.title = previousTitle;
-});
 </script>
 
 <template>

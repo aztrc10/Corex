@@ -16,7 +16,7 @@ export type RoadmapFilter = {
  */
 export const BOARD_FILTERS: RoadmapFilter[] = [
   { key: 'all', label: 'Todos', dot: 'hidden' },
-  { key: 'due', label: 'Por repasar', dot: 'danger' },
+  { key: 'due', label: 'Vencidos', dot: 'danger' },
   { key: 'fragile', label: 'Frágiles', dot: 'danger' },
   { key: 'growing', label: 'Creciendo', dot: 'telemetry' },
   { key: 'solid', label: 'Sólidos', dot: 'success' },

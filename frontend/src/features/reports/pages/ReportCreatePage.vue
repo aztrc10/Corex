@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
+import { revealStart } from '@/shared/utils/reveal';
 import ReportFeedbackCard from '@/features/reports/components/ReportFeedbackCard.vue';
 import ReportForm from '@/features/reports/components/ReportForm.vue';
 import { useReportFormStore } from '@/features/reports/stores/reportFormStore';
@@ -29,6 +30,11 @@ const problemSlug = computed(() => queryString('problem'));
 
 /** `?url=<judge link>`, set by the catalog's link lookup for a problem outside the catalog. */
 const presetUrl = computed(() => queryString('url'));
+
+/** The presets the form opens with: a draft only ever comes back to the same ones. */
+const draftContext = computed(() =>
+  [patternSlug.value, problemSlug.value, presetUrl.value].join('|'),
+);
 
 /** `?from=dashboard`, set by the dashboard's "Por comprobar": backing out returns there. */
 const fromDashboard = computed(() => queryString('from') === 'dashboard');
@@ -66,7 +72,11 @@ function leave() {
 </script>
 
 <template>
-  <Transition name="page" mode="out-in">
+  <Transition
+    name="page"
+    mode="out-in"
+    @after-enter="(entered) => revealStart(entered as HTMLElement, { focus: true })"
+  >
     <ReportFeedbackCard
       v-if="form.feedback"
       key="feedback"
@@ -74,7 +84,12 @@ function leave() {
       @again="form.reset()"
       @history="goToHistory"
     />
-    <section v-else key="form" class="flex flex-col gap-4">
+    <section
+      v-else
+      key="form"
+      tabindex="-1"
+      class="flex scroll-mt-header flex-col gap-4 outline-none"
+    >
       <AppPageHeader
         title="Registrar intento"
         subtitle="Elige el patrón y tu resultado. Corex ajusta tu próximo repaso."
@@ -96,6 +111,7 @@ function leave() {
         :locked-pattern="lockedPattern"
         :suggested-problem="form.presetProblem"
         :preset-url="presetUrl"
+        :draft-context="draftContext"
         @cancel="leave"
       />
     </section>

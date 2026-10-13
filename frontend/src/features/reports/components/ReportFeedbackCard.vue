@@ -13,10 +13,13 @@ import type { ReportFeedback } from '@/features/reports/types/reports'
 const props = withDefaults(
   defineProps<{
     feedback: ReportFeedback
-    /** Offers to continue a guided run instead of registering another attempt from scratch. */
-    hasNext?: boolean
+    /**
+     * What the main action leads to: another attempt from scratch, the next step of a guided run, or
+     * the end of that run. The label names the destination, so the last step never offers more.
+     */
+    continueWith?: 'again' | 'next' | 'finish'
   }>(),
-  { hasNext: false },
+  { continueWith: 'again' },
 )
 
 const emit = defineEmits<{ again: []; history: []; next: [] }>()
@@ -36,7 +39,8 @@ const stability = computed(() => props.feedback.state.stability?.toFixed(1) ?? '
 
 <template>
   <article
-    class="mx-auto w-full max-w-[41.25rem] overflow-hidden rounded-xl border border-hairline bg-canvas"
+    tabindex="-1"
+    class="mx-auto w-full max-w-[41.25rem] scroll-mt-header overflow-hidden rounded-xl border border-hairline bg-canvas outline-none"
   >
     <header class="border-b border-hairline bg-surface px-4 pt-6 pb-4 sm:px-6">
       <p class="flex items-center gap-2">
@@ -118,17 +122,27 @@ const stability = computed(() => props.feedback.state.stability?.toFixed(1) ?? '
 
       <div class="flex flex-wrap items-center gap-3">
         <BaseButton
-          v-if="hasNext"
+          v-if="continueWith === 'next'"
           icon="bi-arrow-right"
           icon-position="trailing"
           @click="emit('next')"
         >
           Siguiente repaso
         </BaseButton>
+        <BaseButton
+          v-else-if="continueWith === 'finish'"
+          icon="bi-flag"
+          icon-position="leading"
+          @click="emit('next')"
+        >
+          Terminar repaso
+        </BaseButton>
         <BaseButton v-else icon="bi-plus-lg" icon-position="leading" @click="emit('again')">
           Registrar otro intento
         </BaseButton>
+        <!-- Mid-run it would abandon the guided review without a word. -->
         <BaseButton
+          v-if="continueWith !== 'next'"
           variant="ghost"
           icon="bi-clock-history"
           icon-position="leading"

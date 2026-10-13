@@ -6,12 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- Browser chrome color; shared/services/theme.ts keeps it on the header surface per theme. -->
     <meta name="theme-color" content="#111318">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    >
+    <script>
+      // Paints a prerendered page in the visitor's theme before the app loads; same resolution as
+      // getEffectiveTheme() in shared/services/theme.ts.
+      try {
+        const stored = localStorage.getItem('corex.theme')
+        document.documentElement.dataset.theme =
+          stored === 'light' || stored === 'dark'
+            ? stored
+            : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      } catch {}
+    </script>
     <title>Corex</title>
   </head>
   <body>

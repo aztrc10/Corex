@@ -15,10 +15,12 @@ vi.mock('@/features/problems/services/problemService', () => ({
   show: vi.fn<AnyMockFn>(),
 }));
 
+import type { User } from '@/features/auth/services/authService';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 import * as problemService from '@/features/problems/services/problemService';
 import * as reportService from '@/features/reports/services/reportService';
 import { useReportFormStore } from '@/features/reports/stores/reportFormStore';
-import type { ReportPayload } from '@/features/reports/types/reports';
+import type { ReportDraftFields, ReportPayload } from '@/features/reports/types/reports';
 import type { PatternSummary } from 'types/memory';
 
 const create = reportService.create as unknown as Mock<AnyMockFn>;
@@ -210,5 +212,53 @@ describe('problem search', () => {
     await pending;
     expect(store.problems).toEqual([]);
     expect(store.problemsStatus).toBe('idle');
+  });
+
+  describe('drafts', () => {
+    const fields = { result: 'solved', minutes: '12' } as ReportDraftFields;
+
+    function signIn(id: number) {
+      useAuthStore().user = { id } as User;
+    }
+
+    beforeEach(() => {
+      sessionStorage.clear();
+      signIn(1);
+    });
+
+    it('gives a draft back only to its account and starting point', () => {
+      const store = useReportFormStore();
+      store.saveDraft('hashmap-hashset||', fields);
+
+      expect(store.takeDraft('hashmap-hashset||')).toEqual(fields);
+
+      signIn(2);
+      expect(store.takeDraft('hashmap-hashset||')).toBeNull();
+
+      // Dropped on the way: the first account does not get it back either.
+      signIn(1);
+      expect(store.takeDraft('hashmap-hashset||')).toBeNull();
+    });
+
+    it('drops a draft left on another starting point', () => {
+      const store = useReportFormStore();
+      store.saveDraft('hashmap-hashset||', fields);
+
+      expect(store.takeDraft('|two-sum|')).toBeNull();
+      expect(store.takeDraft('hashmap-hashset||')).toBeNull();
+    });
+
+    it('discards the draft once the attempt is recorded, and keeps it when it is not', async () => {
+      const store = useReportFormStore();
+      store.saveDraft('', fields);
+      create.mockRejectedValueOnce({ response: { status: 503, data: {} } });
+
+      await store.submit(payload, pattern);
+      expect(store.takeDraft('')).toEqual(fields);
+
+      create.mockResolvedValueOnce({ data: { message: 'Intento registrado.', data: {}, meta: {} } });
+      await store.submit(payload, pattern);
+      expect(store.takeDraft('')).toBeNull();
+    });
   });
 });

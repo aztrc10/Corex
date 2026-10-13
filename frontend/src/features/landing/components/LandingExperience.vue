@@ -9,14 +9,12 @@ import LandingClosing from '@/features/landing/components/LandingClosing.vue';
 import { useLandingPointer } from '@/features/landing/composables/useLandingPointer';
 import { landingStepsKey, useLandingMotion } from '@/features/landing/composables/useLandingMotion';
 import { useLandingScroll } from '@/features/landing/composables/useLandingScroll';
-import { useLandingMetadata } from '@/features/landing/composables/useLandingMetadata';
 
 const root = ref<HTMLElement | null>(null);
 const motion = useLandingMotion(root);
 provide(landingStepsKey, motion.steps);
 const { navigateSection } = useLandingScroll(root, motion.ready);
 useLandingPointer(root);
-useLandingMetadata();
 </script>
 
 <template>

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
-import appRouter from '@/app/router';
+import { routes } from '@/app/router';
 import { authGuard } from '@/app/router/guards';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { apiClient } from '@/shared/services/apiClient';
@@ -39,7 +39,6 @@ beforeEach(() => {
   localStorage.clear();
   setActivePinia(createPinia());
   window.history.replaceState({}, '');
-  document.title = 'Original title';
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   vi.spyOn(apiClient, 'get');
@@ -47,12 +46,11 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.body.replaceChildren();
-  document.querySelector('meta[name="description"]')?.remove();
   vi.restoreAllMocks();
 });
 
 async function render(path = '/') {
-  const landing = appRouter.options.routes.find((route) => route.name === 'landing')!;
+  const landing = routes.find((route) => route.name === 'landing')!;
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -178,19 +176,12 @@ describe('public landing', () => {
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
   });
 
-  it('restores metadata on exit and the saved position on return', async () => {
-    const description = document.createElement('meta');
-    description.name = 'description';
-    description.content = 'Original description';
-    document.head.append(description);
+  it('restores the saved position on return', async () => {
     const { router } = await render();
-    expect(document.title).toBe('Corex');
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1250);
     await router.push({ name: 'login' });
     await flushPromises();
     expect(window.history.state.landingScrollY).toBe(1250);
-    expect(document.title).toBe('Original title');
-    expect(description.content).toBe('Original description');
     vi.mocked(window.scrollTo).mockClear();
     await router.push({ name: 'landing' });
     await flushPromises();

@@ -8,6 +8,7 @@ import {
   type Ref,
 } from 'vue';
 import { gsap, landingEase, ScrollTrigger } from '@/features/landing/utils/motion';
+import { CINEMATIC_QUERY, prefersCinematic } from '@/features/landing/utils/cinematic';
 import { retentionAt } from '@/features/landing/utils/memoryCurve';
 
 export interface LandingSteps {
@@ -40,7 +41,11 @@ const unrounded = { autoRound: false } as const;
 export function useLandingMotion(root: Ref<HTMLElement | null>) {
   let media: gsap.MatchMedia | undefined;
   let disposed = false;
-  let entered = false;
+  // A prerendered landing is already on screen when the app mounts: replaying the entrance would
+  // hide the hero and bring it back. Read now, before main.ts drops the mark after mounting.
+  const prerendered =
+    !import.meta.env.SSR && Boolean(document.getElementById('app')?.hasAttribute('data-prerendered'));
+  let entered = prerendered;
   let workflow: ScrollTrigger | undefined;
   const revealed = new WeakSet<Element>();
   const activeStep = ref<number | null>(null);
@@ -471,6 +476,9 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
   }
 
   onMounted(async () => {
+    // Mounting replaced the prerendered markup, which the first-frame script had already switched
+    // to the cinematic layout; keep it while the fonts load so the hero does not jump back.
+    if (prerendered && root.value && prefersCinematic()) root.value.dataset.motion = 'cinematic';
     await nextTick();
     await document.fonts?.ready;
     const element = root.value;
@@ -478,8 +486,7 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
     media = gsap.matchMedia();
     media.add(
       {
-        desktop:
-          '(min-width: 900px) and (min-height: 700px) and (hover: hover) and (pointer: fine)',
+        desktop: CINEMATIC_QUERY,
         fallback: 'all',
         reduced: '(prefers-reduced-motion: reduce)',
       },

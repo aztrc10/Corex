@@ -121,3 +121,22 @@ export type ProblemPickerFilters = {
   pattern: string;
   page: number;
 };
+
+/**
+ * What the user has put into the report form, kept as a draft so leaving the page loses nothing.
+ * `pattern` is the settled pattern, null once the user let go of it.
+ */
+export type ReportDraftFields = {
+  problem: ProblemOption | null;
+  problemSettled: boolean;
+  pattern: PatternSummary | null;
+  patternId: number | null;
+  result: ReportResult | null;
+  minutes: string;
+  seconds: string;
+  outside: boolean;
+  outsideUrl: string;
+  outsideTitle: string;
+  outsideRating: string;
+  outsidePatternId: number | null;
+};

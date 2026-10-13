@@ -3,7 +3,8 @@ const SESSION_NOTICE_KEY = 'corex.auth.notice'
 
 export const authTokenStorage = {
   get(): string | null {
-    return localStorage.getItem(AUTH_TOKEN_KEY)
+    // The build renders public pages with no browser storage: a visitor there has no session.
+    return import.meta.env.SSR ? null : localStorage.getItem(AUTH_TOKEN_KEY)
   },
   set(token: string) {
     localStorage.setItem(AUTH_TOKEN_KEY, token)
@@ -19,9 +20,46 @@ export const authTokenStorage = {
   },
 }
 
-const ONBOARDING_SESSION_KEY = 'corex.onboarding.session'
-/** Bump when the stored shape changes: an entry from another version is discarded, not guessed at. */
-const ONBOARDING_SESSION_VERSION = 1
+/**
+ * One JSON entry in `sessionStorage`, stamped with a version: bump it when the stored shape changes,
+ * and an entry from another version reads as absent instead of being guessed at. `parse` gets the
+ * stored object and returns null for anything it does not trust. Storage can throw in private
+ * modes, and what lives here is only ever a convenience, so every access is guarded.
+ */
+export function versionedSessionEntry<T extends object>(
+  key: string,
+  version: number,
+  parse: (stored: Record<string, unknown>) => T | null,
+) {
+  return {
+    get(): T | null {
+      try {
+        const raw = sessionStorage.getItem(key)
+        if (!raw) return null
+
+        const stored = JSON.parse(raw) as Record<string, unknown>
+
+        return stored.v === version ? parse(stored) : null
+      } catch {
+        return null
+      }
+    },
+    set(value: T) {
+      try {
+        sessionStorage.setItem(key, JSON.stringify({ v: version, ...value }))
+      } catch {
+        // Ignore: the app runs on without it.
+      }
+    },
+    clear() {
+      try {
+        sessionStorage.removeItem(key)
+      } catch {
+        // Ignore, as above.
+      }
+    },
+  }
+}
 
 export type OnboardingSession = { stepId: string; patternSlug: string | null }
 
@@ -29,44 +67,19 @@ export type OnboardingSession = { stepId: string; patternSlug: string | null }
  * Where the welcome tour stands, so a reload resumes it on the same step.
  *
  * `sessionStorage` on purpose: it survives a reload but not a new tab or a new login, and those
- * should start the tour over — the server still has it as not completed. Storage can throw in
- * private modes, and a tour that cannot persist must still run, so every access is guarded.
+ * should start the tour over — the server still has it as not completed.
  */
-export const onboardingSessionStorage = {
-  get(): OnboardingSession | null {
-    try {
-      const raw = sessionStorage.getItem(ONBOARDING_SESSION_KEY)
-      if (!raw) return null
-
-      const parsed = JSON.parse(raw) as Partial<OnboardingSession> & { v?: number }
-      if (parsed.v !== ONBOARDING_SESSION_VERSION || typeof parsed.stepId !== 'string') return null
-
-      return {
-        stepId: parsed.stepId,
-        patternSlug: typeof parsed.patternSlug === 'string' ? parsed.patternSlug : null,
-      }
-    } catch {
-      return null
-    }
-  },
-  set(session: OnboardingSession) {
-    try {
-      sessionStorage.setItem(
-        ONBOARDING_SESSION_KEY,
-        JSON.stringify({ v: ONBOARDING_SESSION_VERSION, ...session }),
-      )
-    } catch {
-      // Ignore: the tour runs without persistence; a reload just starts it again.
-    }
-  },
-  clear() {
-    try {
-      sessionStorage.removeItem(ONBOARDING_SESSION_KEY)
-    } catch {
-      // Ignore, as above.
-    }
-  },
-}
+export const onboardingSessionStorage = versionedSessionEntry<OnboardingSession>(
+  'corex.onboarding.session',
+  1,
+  (stored) =>
+    typeof stored.stepId === 'string'
+      ? {
+          stepId: stored.stepId,
+          patternSlug: typeof stored.patternSlug === 'string' ? stored.patternSlug : null,
+        }
+      : null,
+)
 
 // The API's reason for ending a session, kept across the hard redirect to login and read once.
 export const sessionNoticeStorage = {

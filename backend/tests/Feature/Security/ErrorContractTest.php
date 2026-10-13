@@ -59,3 +59,28 @@ it('answers an unexpected failure with a generic 500 problem, without internals 
 
     Exceptions::assertReported(RuntimeException::class);
 });
+
+/*
+|--------------------------------------------------------------------------
+| Site URLs the SPA does not own reach Laravel through nginx
+|--------------------------------------------------------------------------
+*/
+
+it('answers an unknown site URL with the noindex 404 page, linking and loading the logo from the SPA', function (): void {
+    config(['app.frontend_url' => 'https://corex.codes/']);
+
+    $this->get('/patrones-que-no-existen')
+        ->assertNotFound()
+        ->assertHeader('Content-Type', 'text/html; charset=utf-8')
+        ->assertSee('<meta name="robots" content="noindex">', false)
+        ->assertSee('Página no encontrada')
+        ->assertSee('<img src="https://corex.codes/media/logo.png"', false)
+        ->assertSee('<a href="https://corex.codes/" class="action">Ir al inicio</a>', false);
+});
+
+it('keeps answering a JSON client on an unknown site URL with a problem', function (): void {
+    $this->getJson('/patrones-que-no-existen')
+        ->assertNotFound()
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJsonPath('type', 'https://corex.app/problems/not-found');
+});

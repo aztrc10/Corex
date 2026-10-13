@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import BaseFilterBar from '@/shared/components/data/BaseFilterBar.vue'
 import BaseSearchField from '@/shared/components/data/BaseSearchField.vue'
+import type { ActiveFilter } from '@/shared/components/data/types'
 import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
 import type { SelectOption } from '@/shared/components/ui/types'
 import { tierLabel } from '@/shared/utils/tier'
 import type { PatternFilters, PatternReviewFilter } from '@/features/patterns/types/patterns'
 import type { PatternTier } from 'types/memory'
 
-defineProps<{ filters: PatternFilters; hasFilters: boolean }>()
+const props = defineProps<{ filters: PatternFilters }>()
 
 const emit = defineEmits<{ update: [partial: Partial<PatternFilters>]; clear: [] }>()
 
@@ -29,6 +32,27 @@ const ORDER_OPTIONS: SelectOption[] = [
   { value: 'next_review', label: 'Próximo repaso primero' },
 ]
 
+type FilterKey = 'pattern_name' | 'tier' | 'review'
+
+const CLEARED: Record<FilterKey, Partial<PatternFilters>> = {
+  pattern_name: { pattern_name: '' },
+  tier: { tier: '' },
+  review: { review: '' },
+}
+
+const active = computed(() => {
+  const { pattern_name, tier, review } = props.filters
+  const list: ActiveFilter<FilterKey>[] = []
+  if (pattern_name) list.push({ key: 'pattern_name', label: `“${pattern_name}”` })
+  if (tier) list.push({ key: 'tier', label: tierLabel(tier) })
+  if (review) {
+    const label = REVIEW_OPTIONS.find((option) => option.value === review)?.label ?? review
+    list.push({ key: 'review', label })
+  }
+
+  return list
+})
+
 function setTier(value: string) {
   const tier = TIERS.find((candidate) => candidate === Number(value))
   emit('update', { tier: tier ?? '' })
@@ -44,7 +68,13 @@ function setOrder(value: string) {
 </script>
 
 <template>
-  <BaseFilterBar id="pattern-filters" collapsible>
+  <BaseFilterBar
+    id="pattern-filters"
+    collapsible
+    :active="active"
+    @remove="emit('update', CLEARED[$event])"
+    @clear="emit('clear')"
+  >
     <div class="w-full sm:w-56">
       <BaseSearchField
         id="patterns-search"
@@ -83,14 +113,5 @@ function setOrder(value: string) {
         @update:model-value="setOrder"
       />
     </div>
-    <template v-if="hasFilters" #meta>
-      <button
-        type="button"
-        class="text-primary-accent hover:underline max-sm:touch-target"
-        @click="emit('clear')"
-      >
-        Limpiar filtros
-      </button>
-    </template>
   </BaseFilterBar>
 </template>

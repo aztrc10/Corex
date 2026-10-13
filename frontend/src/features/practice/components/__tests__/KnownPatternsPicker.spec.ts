@@ -39,4 +39,25 @@ describe('KnownPatternsPicker', () => {
 
     expect(wrapper.emitted('update:modelValue')).toEqual([[[2, 1]], [[]]])
   })
+
+  it('folds every tier but the first, and opens one on request', async () => {
+    // Visibility is only measured on a mounted document.
+    const wrapper = mount(KnownPatternsPicker, {
+      props: { nodes, modelValue: [] },
+      attachTo: document.body,
+    })
+    const tierTwo = wrapper.get('button[aria-controls="tier-2"]')
+
+    expect(wrapper.get('button[aria-controls="tier-1"]').attributes('aria-expanded')).toBe('true')
+    expect(tierTwo.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('#tier-2').isVisible()).toBe(false)
+
+    await tierTwo.trigger('click')
+
+    expect(tierTwo.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('#tier-2').isVisible()).toBe(true)
+    // Opening one leaves the others as they were.
+    expect(wrapper.get('#tier-1').isVisible()).toBe(true)
+    wrapper.unmount()
+  })
 })

@@ -38,7 +38,7 @@ function dateTime(iso: string | null | undefined): string {
       </RouterLink>
       <div class="mt-3 flex flex-wrap items-start justify-between gap-5">
         <div class="min-w-0">
-          <h1 class="text-xl leading-tight font-bold tracking-tight">
+          <h1 tabindex="-1" class="text-xl leading-tight font-bold tracking-tight outline-none">
             {{ report.problem.problem_name }}
           </h1>
           <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">

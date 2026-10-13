@@ -11,6 +11,7 @@ import AccountMenu from '@/features/auth/components/AccountMenu.vue';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 import { useOnboardingStore } from '@/features/onboarding/stores/onboardingStore';
 import { homeRouteFor } from '@/app/router/guards';
+import { pageTransition } from '@/app/router/pageTransition';
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -46,6 +47,13 @@ const userLinks = [
 ];
 
 const navLinks = computed(() => (isAdmin.value ? adminLinks : userLinks));
+
+// A new screen announces itself: focus lands on its title, as a page load would. The tour keeps
+// focus on its own card while it runs.
+function focusHeading(page: Element) {
+  if (onboarding.active && !onboarding.paused) return;
+  page.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+}
 const homeRoute = computed(() => homeRouteFor(auth.user?.role ?? null));
 
 watch(
@@ -135,7 +143,15 @@ const IDLE = 'border-transparent text-on-surface-variant hover:text-on-surface';
         @dismiss="auth.clearAccessNotice()"
       />
       <RouterView v-slot="{ Component, route: viewRoute }">
-        <Transition v-if="viewRoute.meta.role === 'user'" name="page" mode="out-in">
+        <Transition
+          v-if="viewRoute.meta.role === 'user'"
+          name="page"
+          mode="out-in"
+          @before-leave="pageTransition.leave()"
+          @after-leave="pageTransition.left()"
+          @leave-cancelled="pageTransition.left()"
+          @after-enter="focusHeading"
+        >
           <div v-if="Component" :key="viewRoute.path">
             <component :is="Component" />
           </div>

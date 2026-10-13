@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, toRefs, watch } from 'vue';
 
 import AlertMessage from '@/shared/components/feedback/AlertMessage.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
@@ -17,12 +17,17 @@ import {
   PLATFORM_LABEL,
   RESULT_LABEL,
 } from '@/shared/utils/memory';
+import { revealStart } from '@/shared/utils/reveal';
 import { useProblemLookupStore } from '@/features/problems/stores/problemLookupStore';
 import OutsideProblemFields from '@/features/reports/components/OutsideProblemFields.vue';
 import ProblemPicker from '@/features/reports/components/ProblemPicker.vue';
 import { useReportFormStore } from '@/features/reports/stores/reportFormStore';
 import { useReportsStore } from '@/features/reports/stores/reportsStore';
-import type { ProblemOption, ReportPayload } from '@/features/reports/types/reports';
+import type {
+  ProblemOption,
+  ReportDraftFields,
+  ReportPayload,
+} from '@/features/reports/types/reports';
 import { digitsOnly, durationError, toReviewDuration } from '@/features/reports/utils/duration';
 import type { PatternSummary, ReportResult } from 'types/memory';
 
@@ -46,8 +51,13 @@ const props = withDefaults(
      * solve, and the side summary goes, since the review card above already names everything.
      */
     mode?: 'full' | 'review';
+    /**
+     * Where the page opened the form, by its presets. When given, what the user fills in is kept
+     * as a draft for that starting point and brought back if they leave and return.
+     */
+    draftContext?: string | null;
   }>(),
-  { suggestedProblem: null, lockedPattern: null, presetUrl: '', mode: 'full' },
+  { suggestedProblem: null, lockedPattern: null, presetUrl: '', mode: 'full', draftContext: null },
 );
 
 const emit = defineEmits<{ cancel: []; skip: [] }>();
@@ -80,16 +90,57 @@ const RESULT_OPTIONS: RadioCardOption[] = [
   { value: 'failed', label: RESULT_LABEL.failed, description: 'No lo sacaste', icon: 'bi-x-lg' },
 ];
 
-const problem = ref<ProblemOption | null>(null);
-const patternId = ref<number | null>(null);
-/**
- * The settled pattern. While it holds a value the form stops asking which pattern was practised:
- * step 02 disappears, the catalogue narrows to that pattern and the later steps renumber.
- */
-const pattern = ref<PatternSummary | null>(null);
-const result = ref<ReportResult | null>(null);
-const minutes = ref('');
-const seconds = ref('');
+function blankFields(): ReportDraftFields {
+  return {
+    problem: null,
+    problemSettled: false,
+    pattern: null,
+    patternId: null,
+    result: null,
+    minutes: '',
+    seconds: '',
+    outside: false,
+    outsideUrl: '',
+    outsideTitle: '',
+    outsideRating: '',
+    outsidePatternId: null,
+  };
+}
+
+const draft = props.draftContext === null ? null : form.takeDraft(props.draftContext);
+/** Everything the user fills in, in one place: it is what a draft keeps and brings back. */
+const fields = reactive<ReportDraftFields>(draft ?? blankFields());
+const {
+  problem,
+  patternId,
+  /**
+   * The settled pattern. While it holds a value the form stops asking which pattern was practised:
+   * step 02 disappears, the catalogue narrows to that pattern and the later steps renumber.
+   */
+  pattern,
+  result,
+  minutes,
+  seconds,
+  /**
+   * Step 01 shows the problem as settled, a summary instead of the list: the caller's suggestion,
+   * or a pick. "Elegir otro problema" brings the list back.
+   */
+  problemSettled,
+  /**
+   * The problem is not in the catalog: step 01 asks for its judge link and/or its name instead, and
+   * step 02 offers every pattern, since there are no catalog links to narrow them.
+   */
+  outside,
+  outsideUrl,
+  /** Only what the user typed; the name a recognized link gives is a placeholder, never sent. */
+  outsideTitle,
+  /** Typed as text; sent only for a Codeforces or AtCoder problem outside the catalog. */
+  outsideRating,
+  outsidePatternId,
+} = toRefs(fields);
+/** The form shows a draft from an earlier visit; the presets wait until it is discarded. */
+const fromDraft = ref(draft !== null);
+
 // The attempt is stamped by the API when it arrives; this only tells the user which day it counts for.
 const now = new Date();
 
@@ -105,6 +156,22 @@ function selectProblem(next: ProblemOption) {
   patternId.value = patternFor(next);
 }
 
+const problemSummary = ref<HTMLElement | null>(null);
+const patternHeading = ref<HTMLElement | null>(null);
+const resultHeading = ref<HTMLElement | null>(null);
+
+/**
+ * A pick from the list settles step 01 into its summary, so the list stops pushing the remaining
+ * steps down the screen, and focus moves on to the next question.
+ */
+async function pickProblem(next: ProblemOption) {
+  selectProblem(next);
+  problemSettled.value = true;
+  await nextTick();
+  revealStart(problemSummary.value);
+  (steps.value.pattern ? patternHeading : resultHeading).value?.focus({ preventScroll: true });
+}
+
 /**
  * Which pattern a freshly picked problem counts under. A settled pattern answers it outright —
  * `selectProblem` only keeps one the problem belongs to — and failing that, a problem belonging to
@@ -116,20 +183,6 @@ function patternFor(next: ProblemOption): number | null {
   return next.patterns.length === 1 ? next.patterns[0]!.id : null;
 }
 
-/** True while the suggestion given by the caller is in place; cleared by "Elegir otro problema". */
-const suggested = ref(false);
-
-/**
- * The problem is not in the catalog: step 01 asks for its judge link and/or its name instead, and
- * step 02 offers every pattern, since there are no catalog links to narrow them.
- */
-const outside = ref(false);
-const outsideUrl = ref('');
-/** Only what the user typed; the name a recognized link gives is a placeholder, never sent. */
-const outsideTitle = ref('');
-/** Typed as text; sent only for a Codeforces or AtCoder problem outside the catalog. */
-const outsideRating = ref('');
-const outsidePatternId = ref<number | null>(null);
 const LOOKUP_DELAY_MS = 400;
 let lookupTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -142,7 +195,7 @@ function forgetLookup() {
 // An answer left over from an earlier form must never show, or count, for this one.
 function goOutside() {
   outside.value = true;
-  suggested.value = false;
+  problemSettled.value = false;
   problem.value = null;
   patternId.value = null;
   forgetLookup();
@@ -160,7 +213,7 @@ function backToCatalog() {
 function useCatalogProblem(next: ProblemOption) {
   backToCatalog();
   selectProblem(next);
-  suggested.value = true;
+  problemSettled.value = true;
 }
 
 // Waits for the user to stop typing before asking what the link is. The answer for the previous
@@ -175,42 +228,84 @@ watch(outsideUrl, (url) => {
 onBeforeUnmount(forgetLookup);
 
 // Opening with a link starts outside the catalog with that link.
-watch(
-  () => props.presetUrl,
-  (url) => {
-    if (!url) return;
+function adoptPresetUrl(url: string) {
+  if (!url) return;
 
-    goOutside();
-    outsideUrl.value = url;
-  },
-  { immediate: true },
-);
+  goOutside();
+  outsideUrl.value = url;
+}
 
 // Seeding only: the pages issue their own first search, so this must stay free of side effects.
-watch(
-  () => props.lockedPattern,
-  (next) => (pattern.value = next ?? null),
-  { immediate: true },
-);
+function adoptLockedPattern(next: PatternSummary | null) {
+  pattern.value = next;
+}
 
 // Adopt a suggestion handed in from outside, and re-adopt it when the caller moves to another one.
-watch(
-  () => props.suggestedProblem,
-  (next) => {
-    if (!next) return;
+function adoptSuggestion(next: ProblemOption | null) {
+  if (!next) return;
 
-    selectProblem(next);
-    suggested.value = true;
-  },
-  { immediate: true },
+  selectProblem(next);
+  problemSettled.value = true;
+}
+
+// A restored draft already holds what the presets set, plus whatever the user changed after; they
+// apply again only once it is discarded.
+watch(() => props.presetUrl, (url) => !fromDraft.value && adoptPresetUrl(url), {
+  immediate: true,
+});
+watch(() => props.lockedPattern, (next) => !fromDraft.value && adoptLockedPattern(next), {
+  immediate: true,
+});
+watch(() => props.suggestedProblem, (next) => !fromDraft.value && adoptSuggestion(next), {
+  immediate: true,
+});
+
+// A link outside the catalog only counts once recognized, and a restored one was never looked up.
+if (draft?.outside && draft.outsideUrl.trim()) lookup.run(draft.outsideUrl);
+
+/** Worth a draft once the user put in something the page would not set up again by itself. */
+const hasInput = computed(
+  () =>
+    result.value !== null ||
+    minutes.value !== '' ||
+    seconds.value !== '' ||
+    outsideTitle.value.trim() !== '' ||
+    outsideRating.value !== '' ||
+    outsidePatternId.value !== null ||
+    (problem.value !== null && problem.value.id !== props.suggestedProblem?.id) ||
+    (outside.value && outsideUrl.value !== props.presetUrl),
 );
+
+const draftContext = props.draftContext;
+if (draftContext !== null) {
+  watch(
+    fields,
+    () => (hasInput.value ? form.saveDraft(draftContext, { ...fields }) : form.discardDraft()),
+    { deep: true },
+  );
+}
+
+/** Back to what the page opened the form with. */
+function discardDraft() {
+  form.discardDraft();
+  fromDraft.value = false;
+  Object.assign(fields, blankFields());
+  adoptPresetUrl(props.presetUrl);
+  adoptLockedPattern(props.lockedPattern);
+  adoptSuggestion(props.suggestedProblem);
+}
+
+function cancel() {
+  form.discardDraft();
+  emit('cancel');
+}
 
 /**
  * Swap the problem without losing the pattern. Someone asking for another problem wants a sibling
  * of the same pattern; dropping the pattern too is what used to dump them in the whole catalogue.
  */
 function chooseAnotherProblem() {
-  suggested.value = false;
+  problemSettled.value = false;
   problem.value = null;
   patternId.value = null;
   form.searchProblems({
@@ -227,7 +322,7 @@ function chooseAnotherProblem() {
  */
 function unlockPattern() {
   pattern.value = null;
-  suggested.value = false;
+  problemSettled.value = false;
   form.searchProblems({ pattern: '', page: 1 });
 }
 
@@ -409,6 +504,19 @@ function submit() {
     @submit.prevent="submit"
   >
     <div class="flex min-w-0 flex-col gap-4">
+      <AlertMessage v-if="fromDraft" variant="info" icon="bi-arrow-counterclockwise">
+        <span class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          Recuperamos el intento que dejaste a medias.
+          <button
+            type="button"
+            class="font-semibold hover:underline max-sm:touch-target"
+            @click="discardDraft"
+          >
+            Descartar
+          </button>
+        </span>
+      </AlertMessage>
+
       <!-- Not a numbered step: the pattern is already settled, so it reads as context for the
            ones that remain. "Cambiar" is the way back if it was settled wrongly. -->
       <section
@@ -444,13 +552,13 @@ function submit() {
         @update:url="outsideUrl = $event"
         @update:title="outsideTitle = $event"
         @update:rating="outsideRating = $event"
-        @catalog="backToCatalog"
         @use-catalog-problem="useCatalogProblem"
       />
 
       <section
-        v-else-if="suggested && problem"
-        class="rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
+        v-else-if="problemSettled && problem"
+        ref="problemSummary"
+        class="scroll-mt-header rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
         aria-labelledby="problem-step"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-3">
@@ -498,7 +606,7 @@ function submit() {
         :status="form.problemsStatus"
         :selected-id="problem?.id ?? null"
         :error="fieldError('problem_id')"
-        @select="selectProblem"
+        @select="pickProblem"
         @search="form.searchProblems($event)"
         @outside="goOutside"
       />
@@ -509,7 +617,12 @@ function submit() {
         aria-labelledby="pattern-step"
       >
         <div class="flex items-baseline justify-between gap-3">
-          <h2 id="pattern-step" class="flex items-baseline gap-2 text-sm font-semibold">
+          <h2
+            id="pattern-step"
+            ref="patternHeading"
+            tabindex="-1"
+            class="flex items-baseline gap-2 text-sm font-semibold outline-none"
+          >
             <span class="tabular font-mono text-xs text-on-surface-variant">{{
               steps.pattern
             }}</span>
@@ -551,7 +664,12 @@ function submit() {
           class="rounded-lg border border-hairline bg-surface card-depth px-4 py-4"
           aria-labelledby="result-step"
         >
-          <h2 id="result-step" class="flex items-baseline gap-2 text-sm font-semibold">
+          <h2
+            id="result-step"
+            ref="resultHeading"
+            tabindex="-1"
+            class="flex items-baseline gap-2 text-sm font-semibold outline-none"
+          >
             <span class="tabular font-mono text-xs text-on-surface-variant">{{
               steps.result
             }}</span>
@@ -675,7 +793,7 @@ function submit() {
         </p>
         <div class="flex items-center gap-3">
           <BaseButton v-if="isReview" variant="ghost" @click="emit('skip')">Saltar patrón</BaseButton>
-          <BaseButton v-else variant="ghost" @click="emit('cancel')">Cancelar</BaseButton>
+          <BaseButton v-else variant="ghost" @click="cancel">Cancelar</BaseButton>
           <BaseButton
             type="submit"
             icon="bi-check2"
@@ -689,7 +807,9 @@ function submit() {
       </div>
     </div>
 
-    <aside v-if="!isReview" class="flex flex-col gap-4 lg:sticky lg:top-6">
+    <!-- Beside the form on wide screens. Stacked on a phone it would land after the submit button,
+         repeating what the steps above already show. -->
+    <aside v-if="!isReview" class="flex flex-col gap-4 max-lg:hidden lg:sticky lg:top-6">
       <section class="flex flex-col gap-3 rounded-lg border border-hairline bg-surface card-depth px-4 py-4">
         <h2 class="field-label">Tu intento</h2>
         <p class="text-sm leading-snug font-semibold">

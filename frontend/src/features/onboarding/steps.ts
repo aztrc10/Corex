@@ -93,7 +93,7 @@ export const ONBOARDING_STEPS: TourStep[] = [
     routeName: 'patterns.show',
     params: withPattern,
     target: 'pattern-detail',
-    title: 'El detalle junta problemas y tu estado.',
+    title: 'Estos son los problemas del patrón.',
     body: 'Resuelve cualquiera: todos suman a este patrón.',
   },
   {
