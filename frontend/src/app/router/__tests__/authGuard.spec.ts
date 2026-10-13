@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import type { RouteLocationNormalized } from 'vue-router'
+import { createMemoryHistory, type RouteLocationNormalized } from 'vue-router'
 
-import router from '@/app/router'
+import { createAppRouter } from '@/app/router'
 import { authGuard } from '@/app/router/guards'
 import { authTokenStorage } from '@/shared/services/storage'
 import { useAuthStore } from '@/features/auth/stores/authStore'
@@ -117,6 +117,7 @@ describe('authGuard (role separation)', () => {
 })
 
 describe('authGuard on the real auth routes', () => {
+  const router = createAppRouter(createMemoryHistory())
   const resolve = (path: string) => router.resolve(path) as RouteLocationNormalized
 
   it('lets a signed-in browser open the emailed verification and reset links', () => {

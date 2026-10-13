@@ -31,7 +31,7 @@ function time(iso: string): string {
         class="flex flex-col gap-2 rounded-lg border border-hairline bg-surface card-depth px-3 py-3 transition hover:border-hairline-hover active:bg-surface-2"
       >
         <span class="flex items-center gap-2">
-          <span class="min-w-0 truncate text-sm font-semibold">
+          <span class="min-w-0 line-clamp-2 text-sm font-semibold break-words">
             {{ report.problem.problem_name }}
           </span>
           <i

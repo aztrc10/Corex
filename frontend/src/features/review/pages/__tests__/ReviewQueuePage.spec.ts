@@ -74,6 +74,18 @@ describe('ReviewQueuePage', () => {
     expect(useReviewStore().current?.pattern.id).toBe(2)
   })
 
+  it('offers the next step mid-run and the end of the run on the last step', async () => {
+    const wrapper = await afterReportUnder(1)
+
+    expect(wrapper.getComponent(ReportFeedbackCard).props('continueWith')).toBe('next')
+
+    wrapper.getComponent(ReportFeedbackCard).vm.$emit('next')
+    useReportFormStore().feedback = { pattern: pattern(2) } as ReportFeedback
+    await flushPromises()
+
+    expect(wrapper.getComponent(ReportFeedbackCard).props('continueWith')).toBe('finish')
+  })
+
   // The form lets go of the step's pattern for a catalog problem that does not have it.
   it('does not count the step when the attempt went under another pattern', async () => {
     const wrapper = await afterReportUnder(99)

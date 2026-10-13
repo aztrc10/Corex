@@ -119,7 +119,7 @@ const Host = defineComponent({
     <LandingHero /><MemoryStory /><ProductStory /><LandingClosing /></main></div>`,
 });
 
-function render() {
+function render(attachTo: Element = document.body) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -136,7 +136,7 @@ function render() {
       component: { template: '<div />' },
     })),
   });
-  return mount(Host, { attachTo: document.body, global: { plugins: [createPinia(), router] } });
+  return mount(Host, { attachTo, global: { plugins: [createPinia(), router] } });
 }
 
 async function changeMedia() {
@@ -228,6 +228,24 @@ describe('landing motion lifecycle', () => {
     expect(wrapper.get<HTMLElement>('[data-hero-fade]').element.style.opacity).toBe('');
     expect(steps.seek(1)).toBe(false);
     expect(steps.active.value).toBeNull();
+  });
+
+  it('keeps a prerendered hero in place: cinematic from the first frame and no entrance', async () => {
+    const app = document.createElement('div');
+    app.id = 'app';
+    app.dataset.prerendered = '';
+    document.body.append(app);
+    const wrapper = render(app);
+    expect(motionFlag()).toBe('cinematic');
+    await flushPromises();
+    expect(wrapper.get<HTMLElement>('[data-hero-fade]').element.style.opacity).toBe('');
+  });
+
+  it('plays the entrance when the landing opens from another screen', async () => {
+    const wrapper = render();
+    expect(motionFlag()).toBeUndefined();
+    await flushPromises();
+    expect(wrapper.get<HTMLElement>('[data-hero-fade]').element.style.opacity).toBe('0');
   });
 
   it('seeks a workflow step inside its pinned range on desktop', async () => {

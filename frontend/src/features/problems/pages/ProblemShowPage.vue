@@ -83,7 +83,9 @@ const ACTION =
 
       <div class="flex flex-wrap items-end justify-between gap-5">
         <div class="min-w-0">
-          <h1 class="text-xl font-bold tracking-tight">{{ store.problem.problem_name }}</h1>
+          <h1 tabindex="-1" class="text-xl font-bold tracking-tight outline-none">
+            {{ store.problem.problem_name }}
+          </h1>
           <div class="mt-3 flex flex-wrap items-center gap-2 text-ui text-on-surface-variant">
             <span v-if="store.problem.platform">{{ PLATFORM_LABEL[store.problem.platform] }}</span>
             <DifficultyBadge

@@ -1,11 +1,14 @@
 import { defineStore } from 'pinia';
 
 import { normalizeApiError } from '@/shared/utils/http';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 import * as problemService from '@/features/problems/services/problemService';
+import { reportDraftStorage } from '@/features/reports/services/reportDraftStorage';
 import * as reportService from '@/features/reports/services/reportService';
 import type {
   ProblemOption,
   ProblemPickerFilters,
+  ReportDraftFields,
   ReportFeedback,
   ReportFeedbackMeta,
   ReportPayload,
@@ -96,6 +99,7 @@ export const useReportFormStore = defineStore('reportForm', {
           meta: data.meta as unknown as ReportFeedbackMeta,
           pattern,
         };
+        this.discardDraft();
 
         return true;
       } catch (error) {
@@ -112,6 +116,29 @@ export const useReportFormStore = defineStore('reportForm', {
       } finally {
         this.saving = false;
       }
+    },
+
+    /**
+     * This account's draft for a form opened on `context`. Any other draft is dropped on the way:
+     * it belongs to another account, or to a form opened on something else.
+     */
+    takeDraft(context: string): ReportDraftFields | null {
+      const draft = reportDraftStorage.get();
+      if (!draft) return null;
+      if (draft.userId === useAuthStore().user?.id && draft.context === context) return draft.fields;
+
+      reportDraftStorage.clear();
+
+      return null;
+    },
+
+    saveDraft(context: string, fields: ReportDraftFields) {
+      const userId = useAuthStore().user?.id;
+      if (userId !== undefined) reportDraftStorage.set({ userId, context, fields });
+    },
+
+    discardDraft() {
+      reportDraftStorage.clear();
     },
 
     /** Back to an empty form; the problem search keeps its filters. */

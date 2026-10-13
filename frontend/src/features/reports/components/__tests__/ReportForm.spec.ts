@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 
+import type { User } from '@/features/auth/services/authService'
+import { useAuthStore } from '@/features/auth/stores/authStore'
 import * as problemService from '@/features/problems/services/problemService'
 import { useProblemLookupStore } from '@/features/problems/stores/problemLookupStore'
 import type { CatalogProblem, ProblemLookup } from '@/features/problems/types/problems'
@@ -119,6 +121,21 @@ describe('ReportForm with a settled pattern', () => {
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({ problem_id: 1, pattern_id: unionFind.id }),
       expect.objectContaining({ id: unionFind.id }),
+    )
+  })
+
+  it('settles a problem picked from the list into its summary, so the list stops in the way', async () => {
+    const form = useReportFormStore()
+    form.problems = [problem(1, [unionFind])]
+    form.problemsStatus = 'ok'
+    const wrapper = mountForm({ lockedPattern: unionFind })
+
+    await wrapper.get('button[aria-pressed]').trigger('click')
+
+    expect(wrapper.text()).toContain('Problema elegido')
+    expect(wrapper.find('button[aria-pressed]').exists()).toBe(false)
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain(
+      'Elegir otro problema',
     )
   })
 
@@ -536,5 +553,68 @@ describe('ReportForm as a step of the guided review', () => {
 
     expect(wrapper.emitted('skip')).toHaveLength(1)
     expect(wrapper.findAll('button').map((button) => button.text())).not.toContain('Cancelar')
+  })
+})
+
+describe('ReportForm drafts', () => {
+  const opened = {
+    draftContext: 'union-find||',
+    lockedPattern: unionFind,
+    suggestedProblem: problem(1, [unionFind]),
+  }
+
+  function solvedRadio(wrapper: ReturnType<typeof mountForm>) {
+    return wrapper.find<HTMLInputElement>('input[type="radio"][value="solved"]')
+  }
+
+  function buttonNamed(wrapper: ReturnType<typeof mountForm>, name: string) {
+    return wrapper.findAll('button').find((button) => button.text() === name)!
+  }
+
+  /** Fills in the result and leaves the page, as a stray tap on the navigation would. */
+  async function leaveHalfDone() {
+    const first = mountForm(opened)
+    await solvedRadio(first).setValue()
+    first.unmount()
+  }
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    useAuthStore().user = { id: 1 } as User
+  })
+
+  it('brings back what the user filled in after leaving and returning', async () => {
+    await leaveHalfDone()
+    const back = mountForm(opened)
+
+    expect(back.text()).toContain('Recuperamos el intento que dejaste a medias.')
+    expect(solvedRadio(back).element.checked).toBe(true)
+  })
+
+  it('starts over from the presets on "Descartar"', async () => {
+    await leaveHalfDone()
+    const back = mountForm(opened)
+
+    await buttonNamed(back, 'Descartar').trigger('click')
+
+    expect(back.text()).not.toContain('Recuperamos el intento')
+    expect(solvedRadio(back).element.checked).toBe(false)
+    expect(back.text()).toContain('Problema 1')
+    expect(mountForm(opened).text()).not.toContain('Recuperamos el intento')
+  })
+
+  it('keeps nothing once the form is cancelled', async () => {
+    const first = mountForm(opened)
+    await solvedRadio(first).setValue()
+    await buttonNamed(first, 'Cancelar').trigger('click')
+    first.unmount()
+
+    expect(mountForm(opened).text()).not.toContain('Recuperamos el intento')
+  })
+
+  it('keeps no draft of a form holding only what the page opened it with', () => {
+    mountForm(opened).unmount()
+
+    expect(mountForm(opened).text()).not.toContain('Recuperamos el intento')
   })
 })

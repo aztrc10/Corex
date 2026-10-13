@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BaseFilterBar from '@/shared/components/data/BaseFilterBar.vue'
 import BasePagination from '@/shared/components/data/BasePagination.vue'
 import BaseTableSkeleton from '@/shared/components/data/BaseTableSkeleton.vue'
+import type { ActiveFilter } from '@/shared/components/data/types'
 import BaseEmptyState from '@/shared/components/feedback/BaseEmptyState.vue'
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
@@ -12,11 +13,13 @@ import BaseInput from '@/shared/components/ui/BaseInput.vue'
 import BaseSegmented from '@/shared/components/ui/BaseSegmented.vue'
 import BaseSelect from '@/shared/components/ui/BaseSelect.vue'
 import type { SegmentedOption, SelectOption } from '@/shared/components/ui/types'
+import { formatCalendarDate } from '@/shared/utils/date'
 import { plural } from '@/shared/utils/format'
 import { RESULT_LABEL } from '@/shared/utils/memory'
 import ReportCardList from '@/features/reports/components/ReportCardList.vue'
 import ReportsTable from '@/features/reports/components/ReportsTable.vue'
 import { useReportsStore } from '@/features/reports/stores/reportsStore'
+import type { ReportFilters } from '@/features/reports/types/reports'
 import type { ReportResult } from 'types/memory'
 
 const route = useRoute()
@@ -66,6 +69,32 @@ const showSkeleton = computed(
 )
 const refreshing = computed(() => store.status === 'loading' && store.items.length > 0)
 
+/** The results, which a new page brings back into view. */
+const results = ref<HTMLElement | null>(null)
+
+type FilterKey = 'from' | 'to' | 'pattern_id' | 'result'
+
+const CLEARED: Record<FilterKey, Partial<ReportFilters>> = {
+  from: { from: '' },
+  to: { to: '' },
+  pattern_id: { pattern_id: '' },
+  result: { result: '' },
+}
+
+const activeFilters = computed(() => {
+  const { from, to, pattern_id, result } = store.filters
+  const list: ActiveFilter<FilterKey>[] = []
+  if (from) list.push({ key: 'from', label: `Desde ${formatCalendarDate(from)}` })
+  if (to) list.push({ key: 'to', label: `Hasta ${formatCalendarDate(to)}` })
+  if (pattern_id) {
+    const name = store.patternOptions.find((option) => option.id === pattern_id)?.pattern_name
+    list.push({ key: 'pattern_id', label: name ?? 'Patrón' })
+  }
+  if (result) list.push({ key: 'result', label: RESULT_LABEL[result] })
+
+  return list
+})
+
 function setPattern(value: string) {
   store.setFilters({ pattern_id: value === '' ? '' : Number(value) })
 }
@@ -98,7 +127,14 @@ function goToCreate() {
       </template>
     </AppPageHeader>
 
-    <BaseFilterBar v-if="store.status !== 'error'" id="report-filters" collapsible>
+    <BaseFilterBar
+      v-if="store.status !== 'error'"
+      id="report-filters"
+      collapsible
+      :active="activeFilters"
+      @remove="store.setFilters(CLEARED[$event])"
+      @clear="store.clearFilters()"
+    >
       <div class="w-full sm:w-38">
         <BaseInput
           id="reports-from"
@@ -147,15 +183,6 @@ function goToCreate() {
           @update:model-value="setOrder"
         />
       </div>
-      <template v-if="store.hasFilters" #meta>
-        <button
-          type="button"
-          class="text-primary-accent hover:underline max-sm:touch-target"
-          @click="store.clearFilters()"
-        >
-          Limpiar filtros
-        </button>
-      </template>
     </BaseFilterBar>
 
     <BaseTableSkeleton v-if="showSkeleton" :rows="6" message="Cargando tus intentos…" />
@@ -210,8 +237,10 @@ function goToCreate() {
     <!-- The radius is declared, not drawn: the tour's ring reads it to wrap the list. -->
     <div
       v-else
+      ref="results"
+      tabindex="-1"
       data-tour="report-history"
-      class="state-in rounded-lg"
+      class="state-in scroll-mt-header outline-none rounded-lg"
       :aria-busy="refreshing"
       :class="refreshing ? 'opacity-60 transition-opacity' : ''"
     >
@@ -226,7 +255,8 @@ function goToCreate() {
             :to="store.meta.to"
             :total="store.meta.total"
             item-label="reports"
-            @update:page="store.setFilters({ page: $event })"
+            :reveal="results"
+        @update:page="store.setFilters({ page: $event })"
           />
         </template>
       </ReportsTable>
@@ -235,6 +265,7 @@ function goToCreate() {
         class="mt-3 md:hidden"
         :current-page="store.meta.current_page"
         :last-page="store.meta.last_page"
+        :reveal="results"
         @update:page="store.setFilters({ page: $event })"
       />
     </div>

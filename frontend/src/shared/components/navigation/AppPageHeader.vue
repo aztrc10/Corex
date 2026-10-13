@@ -55,7 +55,7 @@ withDefaults(
 
     <div class="flex flex-wrap items-end justify-between gap-5">
       <div class="min-w-0">
-        <h1 class="text-xl font-bold tracking-tight">{{ title }}</h1>
+        <h1 tabindex="-1" class="text-xl font-bold tracking-tight outline-none">{{ title }}</h1>
         <p
           v-if="subtitle || $slots.subtitle"
           class="mt-2 flex flex-wrap items-center gap-3 text-ui text-on-surface-variant"

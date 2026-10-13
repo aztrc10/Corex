@@ -17,6 +17,15 @@ export function paddingFor(style: Pick<CSSStyleDeclaration, 'backgroundColor' | 
 
   return transparent && borderless ? TEXT_PAD : PAD
 }
+/**
+ * Where a target lands when it has to be scrolled to. Centred, unless it takes over half the
+ * screen: then its middle is whatever happens to sit there — rows of a long list — so it shows
+ * from its top, just below the header, where its title is.
+ */
+export function scrollBlockFor(height: number, viewportHeight: number): ScrollLogicalPosition {
+  return height > viewportHeight / 2 ? 'start' : 'center'
+}
+
 /** How long a step waits for its target to render — a lazy route plus a data fetch. */
 const RESOLVE_TIMEOUT_MS = 5000
 /** Frames a rect must hold still to count as settled, and the most frames spent waiting for it. */
@@ -138,8 +147,12 @@ export function useSpotlight() {
   /** Brings the element into view, then waits for it to stop moving before it is measured. */
   async function settle(el: HTMLElement, isCurrent: () => boolean, reducedMotion: boolean) {
     const box = el.getBoundingClientRect()
-    if (box.top < 0 || box.bottom > readViewport().height) {
-      el.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' })
+    const { height } = readViewport()
+    if (box.top < 0 || box.bottom > height) {
+      el.scrollIntoView({
+        block: scrollBlockFor(box.height, height),
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      })
     }
 
     let previous = el.getBoundingClientRect()

@@ -24,7 +24,7 @@ defineProps<{
     <div class="flex flex-wrap items-end justify-between gap-5">
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-xl font-bold tracking-tight">{{ name }}</h1>
+          <h1 tabindex="-1" class="text-xl font-bold tracking-tight outline-none">{{ name }}</h1>
           <TierChip :tier="tier" long />
         </div>
         <div

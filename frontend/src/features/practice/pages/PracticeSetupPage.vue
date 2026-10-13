@@ -163,7 +163,7 @@ function onProfile(value: PracticeAnswers) {
             {{ known.length }} {{ plural(known.length, 'marcado', 'marcados') }}
           </p>
           <BaseButton :loading="practice.saving" @click="finish(known)">
-            Guardar y empezar
+            {{ known.length ? 'Guardar y empezar' : 'Empezar sin marcar' }}
           </BaseButton>
         </div>
       </div>

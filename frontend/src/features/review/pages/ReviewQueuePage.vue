@@ -7,6 +7,7 @@ import BaseSkeleton from '@/shared/components/feedback/BaseSkeleton.vue';
 import AppPageHeader from '@/shared/components/navigation/AppPageHeader.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
 import { plural } from '@/shared/utils/format';
+import { revealStart } from '@/shared/utils/reveal';
 import ReportFeedbackCard from '@/features/reports/components/ReportFeedbackCard.vue';
 import ReportForm from '@/features/reports/components/ReportForm.vue';
 import { useReportFormStore } from '@/features/reports/stores/reportFormStore';
@@ -126,18 +127,26 @@ function skip() {
       <!-- A single-pattern review has no "how far along" to show. -->
       <ReviewQueueProgress v-if="review.total > 1" :done="review.index" :total="review.total" />
 
-      <Transition name="page" mode="out-in">
+      <Transition
+        name="page"
+        mode="out-in"
+        @after-enter="(entered) => revealStart(entered as HTMLElement, { focus: true })"
+      >
         <ReportFeedbackCard
           v-if="form.feedback"
           key="feedback"
           :feedback="form.feedback"
-          :has-next="review.remaining > 1"
+          :continue-with="review.remaining > 1 ? 'next' : 'finish'"
           @next="goToNext"
-          @again="goToNext"
           @history="router.push({ name: 'reports' })"
         />
 
-        <div v-else :key="review.current.pattern.id" class="flex flex-col gap-4">
+        <div
+          v-else
+          :key="review.current.pattern.id"
+          tabindex="-1"
+          class="flex scroll-mt-header flex-col gap-4 outline-none"
+        >
           <ReviewQueueCard :item="review.current" />
           <ReportForm
             :key="review.current.pattern.id"

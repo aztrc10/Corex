@@ -7,7 +7,6 @@ import { ScrollTrigger } from '@/features/landing/utils/motion';
 export function useLandingScroll(root: Ref<HTMLElement | null>, settled: Promise<void>) {
   const route = useRoute();
   const router = useRouter();
-  const savedPosition: unknown = window.history.state?.landingScrollY;
   let ready = false;
   let disposed = false;
 
@@ -71,6 +70,7 @@ export function useLandingScroll(root: Ref<HTMLElement | null>, settled: Promise
   );
 
   onMounted(async () => {
+    const savedPosition: unknown = window.history.state?.landingScrollY;
     await settled;
     if (disposed) return;
     ready = true;

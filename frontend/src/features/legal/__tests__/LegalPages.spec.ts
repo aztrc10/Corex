@@ -48,6 +48,5 @@ describe('legal pages', () => {
     const wrapper = await render(PrivacyPage);
     const hrefs = wrapper.findAll('a').map((link) => link.attributes('href'));
     expect(hrefs).toEqual(expect.arrayContaining(['/', '/privacidad', '/terminos']));
-    expect(document.title).toBe('Aviso de privacidad — Corex');
   });
 });

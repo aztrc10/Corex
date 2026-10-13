@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import BasePagination from '@/shared/components/data/BasePagination.vue'
 import BaseTableSkeleton from '@/shared/components/data/BaseTableSkeleton.vue'
@@ -62,6 +62,9 @@ const showSkeleton = computed(
 )
 const refreshing = computed(() => store.status === 'loading' && store.items.length > 0)
 
+/** The results, which a new page brings back into view. */
+const results = ref<HTMLElement | null>(null)
+
 const auth = useAuthStore()
 
 /** The user's goal or the whole catalogue, as on the roadmap; only offered when the goal narrows it. */
@@ -96,7 +99,6 @@ const scopeOptions = computed(() => {
     <PatternFilters
       v-if="store.status !== 'error'"
       :filters="store.filters"
-      :has-filters="store.hasFilters"
       @update="store.setFilters($event)"
       @clear="store.clearFilters()"
     />
@@ -151,7 +153,9 @@ const scopeOptions = computed(() => {
 
     <div
       v-else
-      class="state-in"
+      ref="results"
+      tabindex="-1"
+      class="state-in scroll-mt-header outline-none"
       :aria-busy="refreshing"
       :class="refreshing ? 'opacity-60 transition-opacity' : ''"
     >
@@ -167,7 +171,8 @@ const scopeOptions = computed(() => {
             :to="store.meta.to"
             :total="store.meta.total"
             item-label="patrones"
-            @update:page="store.setFilters({ page: $event })"
+            :reveal="results"
+        @update:page="store.setFilters({ page: $event })"
           />
         </template>
       </PatternsTable>
@@ -176,6 +181,7 @@ const scopeOptions = computed(() => {
         class="mt-3 md:hidden"
         :current-page="store.meta.current_page"
         :last-page="store.meta.last_page"
+        :reveal="results"
         @update:page="store.setFilters({ page: $event })"
       />
     </div>

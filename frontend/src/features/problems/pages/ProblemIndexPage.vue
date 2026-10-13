@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import BasePagination from '@/shared/components/data/BasePagination.vue'
 import BaseTableSkeleton from '@/shared/components/data/BaseTableSkeleton.vue'
@@ -51,6 +51,9 @@ const showSkeleton = computed(
     !store.isEmpty,
 )
 const refreshing = computed(() => store.status === 'loading' && store.items.length > 0)
+
+/** The results, which a new page brings back into view. */
+const results = ref<HTMLElement | null>(null)
 </script>
 
 <template>
@@ -62,7 +65,6 @@ const refreshing = computed(() => store.status === 'loading' && store.items.leng
     <ProblemFilters
       v-if="store.status !== 'error'"
       :filters="store.filters"
-      :has-filters="store.hasFilters"
       :pattern-options="store.patternOptions"
       @update="store.setFilters($event)"
       @clear="store.clearFilters()"
@@ -118,7 +120,9 @@ const refreshing = computed(() => store.status === 'loading' && store.items.leng
 
     <div
       v-else
-      class="state-in"
+      ref="results"
+      tabindex="-1"
+      class="state-in scroll-mt-header outline-none"
       :aria-busy="refreshing"
       :class="refreshing ? 'opacity-60 transition-opacity' : ''"
     >
@@ -133,7 +137,8 @@ const refreshing = computed(() => store.status === 'loading' && store.items.leng
             :to="store.meta.to"
             :total="store.meta.total"
             item-label="problemas"
-            @update:page="store.setFilters({ page: $event })"
+            :reveal="results"
+        @update:page="store.setFilters({ page: $event })"
           />
         </template>
       </ProblemsTable>
@@ -142,6 +147,7 @@ const refreshing = computed(() => store.status === 'loading' && store.items.leng
         class="mt-3 md:hidden"
         :current-page="store.meta.current_page"
         :last-page="store.meta.last_page"
+        :reveal="results"
         @update:page="store.setFilters({ page: $event })"
       />
     </div>

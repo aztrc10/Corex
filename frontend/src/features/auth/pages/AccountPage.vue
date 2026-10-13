@@ -16,12 +16,13 @@ const store = useAuthStore()
     <div class="grid items-start gap-4 md:grid-cols-2">
       <AccountProfileCard v-if="store.user" :user="store.user" />
 
+      <!-- Goal and rating change far more often than the password, so they come first. -->
+      <PracticeProfileCard v-if="store.user?.role === 'user'" />
+
       <BaseCard>
         <h2 class="mb-4 text-base font-semibold text-on-surface">Cambiar contraseña</h2>
         <ChangePasswordForm />
       </BaseCard>
-
-      <PracticeProfileCard v-if="store.user?.role === 'user'" />
     </div>
   </section>
 </template>
