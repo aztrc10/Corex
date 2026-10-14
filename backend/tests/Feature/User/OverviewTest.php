@@ -40,7 +40,7 @@ it('summarizes the user metrics and their last practiced pattern', function (): 
         'user_id' => $user->id,
         'pattern_id' => $pattern->id,
         'state' => 'review',
-        'stability' => 2.0,
+        'stability' => 4.0,
         'next_review_due' => now()->subDay(),
     ]);
     Report::factory()->create([
@@ -56,6 +56,31 @@ it('summarizes the user metrics and their last practiced pattern', function (): 
         ->assertJsonPath('data.strength_breakdown.fragile', 1)
         ->assertJsonPath('data.last_practiced.pattern.id', $pattern->id)
         ->assertJsonPath('data.last_practiced.state.state', 'review');
+});
+
+it('breaks patterns down by strength from their stability', function (): void {
+    $user = User::factory()->create();
+    $states = [
+        ['review', 0.21],  // a first failed attempt
+        ['review', 2.31],  // a first solved attempt
+        ['learning', 10.0], // saved in a minute step by an older version
+        ['review', 4.0],
+        ['review', 10.0],
+        ['review', 30.0],
+        ['review', 400.0],
+    ];
+    foreach ($states as [$state, $stability]) {
+        PatternState::factory()->reviewed()->create([
+            'user_id' => $user->id,
+            'state' => $state,
+            'step' => $state === 'review' ? null : 0,
+            'stability' => $stability,
+        ]);
+    }
+
+    $this->actingAs($user)->getJson('/api/user/overview')
+        ->assertOk()
+        ->assertJsonPath('data.strength_breakdown', ['building' => 3, 'fragile' => 1, 'growing' => 1, 'solid' => 2]);
 });
 
 it('breaks reports down by result and counts those solved without a hint', function (): void {

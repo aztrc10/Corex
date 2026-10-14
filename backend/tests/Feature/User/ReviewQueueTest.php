@@ -35,6 +35,21 @@ function duePattern(User $user, float $hours, int $problems = 1): array
     return [$pattern, $linked];
 }
 
+/**
+ * A due pattern with a given memory: its stability, how long ago it was reviewed and when it falls due.
+ */
+function patternWithMemory(User $user, ?float $stability, int $daysSinceReview, float $hoursUntilDue): Pattern
+{
+    [$pattern] = duePattern($user, $hoursUntilDue);
+    $user->patternStates()->where('pattern_id', $pattern->id)->update([
+        'stability' => $stability,
+        'last_review' => now()->subDays($daysSinceReview),
+        'next_review_due' => now()->addHours($hoursUntilDue),
+    ]);
+
+    return $pattern;
+}
+
 it('rejects unauthenticated access to the review queue', function (): void {
     $this->getJson('/api/user/review-queue')->assertStatus(401);
 });
@@ -45,19 +60,56 @@ it('rejects an admin from the user review queue', function (): void {
     $this->actingAs($admin)->getJson('/api/user/review-queue')->assertStatus(403);
 });
 
-it('returns due patterns ordered by their review date, most overdue first', function (): void {
-    [$dueSoon] = duePattern($this->user, 2);
-    [$overdue] = duePattern($this->user, -48);
+it('returns due patterns least remembered first, before those that only fell due earlier', function (): void {
+    // Stable and three days overdue, yet still remembered at ~90%.
+    $stable = patternWithMemory($this->user, 60.0, 63, -72);
+    // Fragile and only one day overdue, already down to ~85%.
+    $fragile = patternWithMemory($this->user, 1.0, 2, -24);
+    $dueSoon = patternWithMemory($this->user, 30.0, 30, 2);
 
     $response = $this->actingAs($this->user)->getJson('/api/user/review-queue')
         ->assertOk()
-        ->assertJsonPath('data.items.0.pattern.id', $overdue->id)
+        ->assertJsonPath('data.items.0.pattern.id', $fragile->id)
         ->assertJsonPath('data.items.0.is_overdue', true)
-        ->assertJsonPath('data.items.1.pattern.id', $dueSoon->id)
-        ->assertJsonPath('data.items.1.is_overdue', false);
+        ->assertJsonPath('data.items.1.pattern.id', $stable->id)
+        ->assertJsonPath('data.items.1.is_overdue', true)
+        ->assertJsonPath('data.items.2.pattern.id', $dueSoon->id)
+        ->assertJsonPath('data.items.2.is_overdue', false);
 
-    expect($response->json('data.items'))->toHaveCount(2);
+    expect($response->json('data.items'))->toHaveCount(3);
     expect($response->json('data.horizon_hours'))->toBe(ReviewCooldown::HOURS);
+});
+
+it('offers a pattern failed moments ago, after the overdue ones', function (): void {
+    $justFailed = patternWithMemory($this->user, 0.21, 0, 4);
+    $overdue = patternWithMemory($this->user, 10.0, 12, -48);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonCount(2, 'data.items')
+        ->assertJsonPath('data.items.0.pattern.id', $overdue->id)
+        ->assertJsonPath('data.items.1.pattern.id', $justFailed->id)
+        ->assertJsonPath('data.items.1.is_overdue', false);
+});
+
+it('keeps patterns with the same recall in the order they were started', function (): void {
+    $first = patternWithMemory($this->user, 5.0, 6, -24);
+    $second = patternWithMemory($this->user, 5.0, 6, -24);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.pattern.id', $first->id)
+        ->assertJsonPath('data.items.1.pattern.id', $second->id);
+});
+
+it('puts a pattern with no measured memory first', function (): void {
+    $fading = patternWithMemory($this->user, 1.0, 5, -96);
+    $unmeasured = patternWithMemory($this->user, null, 0, 1);
+
+    $this->actingAs($this->user)->getJson('/api/user/review-queue')
+        ->assertOk()
+        ->assertJsonPath('data.items.0.pattern.id', $unmeasured->id)
+        ->assertJsonPath('data.items.1.pattern.id', $fading->id);
 });
 
 it('excludes patterns scheduled beyond the cooldown horizon', function (): void {

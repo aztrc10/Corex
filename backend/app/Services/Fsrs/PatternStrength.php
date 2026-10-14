@@ -9,6 +9,12 @@ namespace App\Services\Fsrs;
 final class PatternStrength
 {
     /**
+     * Below this stability (in days), a pattern is still being built: a first attempt short of easy, or one
+     * just forgotten.
+     */
+    public const BUILDING_THRESHOLD_DAYS = 3.0;
+
+    /**
      * Below this stability (in days), a "review" pattern is still fragile.
      */
     public const FRAGILE_THRESHOLD_DAYS = 7.0;
@@ -20,7 +26,7 @@ final class PatternStrength
 
     public static function for(string $state, ?float $stability): string
     {
-        if ($state !== 'review' || $stability === null) {
+        if ($state !== 'review' || $stability === null || $stability < self::BUILDING_THRESHOLD_DAYS) {
             return 'building';
         }
 

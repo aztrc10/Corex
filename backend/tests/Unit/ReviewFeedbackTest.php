@@ -58,7 +58,7 @@ it('gives a supportive message on a failed result, never a celebratory one', fun
 */
 
 it('warns that a fragile pattern still needs prompt review even when it advanced', function (): void {
-    $feedback = ReviewFeedback::for(0.5, 'solved', fsrsResult(['state' => 'review', 'stability' => 0.66]));
+    $feedback = ReviewFeedback::for(4.0, 'solved', fsrsResult(['state' => 'review', 'stability' => 4.4]));
 
     expect($feedback->scheduleAdvanced)->toBeTrue()
         ->and($feedback->strength)->toBe('fragile')
@@ -88,7 +88,7 @@ it('reports that the schedule did not advance on a same-day repeat', function ()
     $feedback = ReviewFeedback::for(4.9, 'solved', fsrsResult(['state' => 'review', 'stability' => 4.9]));
 
     expect($feedback->scheduleAdvanced)->toBeFalse()
-        ->and($feedback->message)->toContain('Practicar más problemas');
+        ->and($feedback->message)->toBe('Practicar más problemas te ayuda a entenderlo, pero tu próximo repaso es el 18 de septiembre de 2026.');
 });
 
 it('does not count a marginal stability bump as a real advance', function (): void {
@@ -117,7 +117,9 @@ it('classifies strength by the stability thresholds', function (float $stability
 
     expect($feedback->strength)->toBe($expected);
 })->with([
-    'just below fragile threshold' => [6.9, 'fragile'],
+    'just below fragile threshold' => [2.9, 'building'],
+    'exactly at fragile threshold' => [3.0, 'fragile'],
+    'just below growing threshold' => [6.9, 'fragile'],
     'exactly at growing threshold' => [7.0, 'growing'],
     'just below solid threshold' => [20.9, 'growing'],
     'exactly at solid threshold' => [21.0, 'solid'],
@@ -125,19 +127,42 @@ it('classifies strength by the stability thresholds', function (float $stability
 
 /*
 |--------------------------------------------------------------------------
-| Imminent review: relative phrasing instead of a date
+| Next review phrasing: calendar days in the display timezone
 |--------------------------------------------------------------------------
 */
 
-it('phrases an imminent (sub-day) review in minutes, not a date', function (): void {
+afterEach(function (): void {
+    Carbon::setTestNow();
+});
+
+it('phrases the next review by calendar day in the display timezone', function (string $now, string $due, string $phrase): void {
+    Carbon::setTestNow(Carbon::parse($now));
+
+    $feedback = ReviewFeedback::for(null, 'solved', fsrsResult(['nextReviewDue' => Carbon::parse($due)]), 'America/Mexico_City');
+
+    expect($feedback->message)->toEndWith("tu próximo repaso es {$phrase}.");
+})->with([
+    'a failed retry later today' => ['2026-10-13T18:18:00-06:00', '2026-10-13T22:18:00-06:00', 'hoy a las 22:18'],
+    'a failed retry past midnight' => ['2026-10-13T22:30:00-06:00', '2026-10-14T02:30:00-06:00', 'mañana a las 02:30'],
+    'a day away, written a moment later' => ['2026-10-13T18:18:05-06:00', '2026-10-14T18:18:00-06:00', 'mañana a las 18:18'],
+    'the next day in UTC, still today locally' => ['2026-10-13T20:00:00-06:00', '2026-10-14T03:00:00Z', 'hoy a las 21:00'],
+    'tomorrow locally, already the day after in UTC' => ['2026-10-13T12:00:00-06:00', '2026-10-15T01:00:00Z', 'mañana a las 19:00'],
+    'two days away' => ['2026-10-13T18:18:00-06:00', '2026-10-15T18:18:00-06:00', 'el 15 de octubre de 2026'],
+]);
+
+it('tells a failed pattern it comes back later today', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-10-13T18:18:00-06:00'));
+
     $feedback = ReviewFeedback::for(
-        null,
-        'solved',
-        fsrsResult(['state' => 'learning', 'stability' => 2.3, 'nextReviewDue' => now()->addMinutes(10)]),
+        38.9,
+        'failed',
+        fsrsResult(['stability' => 2.73, 'nextReviewDue' => Carbon::parse('2026-10-13T22:18:00-06:00')]),
         'America/Mexico_City',
     );
 
-    expect($feedback->message)->toContain('minuto'); // e.g. "en 10 minutos", not a calendar date
+    expect($feedback->scheduleAdvanced)->toBeFalse()
+        ->and($feedback->strength)->toBe('building')
+        ->and($feedback->message)->toBe('Se te complicó este patrón; es normal. Lo repasarás pronto, hoy a las 22:18, para reforzarlo.');
 });
 
 it('phrases a review days away as an absolute date', function (): void {
