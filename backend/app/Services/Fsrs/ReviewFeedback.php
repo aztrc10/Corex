@@ -94,15 +94,18 @@ final readonly class ReviewFeedback
 
     /**
      * Phrase for the next review, by calendar day in the display timezone: "hoy a las 22:18", "mañana a las
-     * 18:18" or "el 20 de octubre de 2026". Presentation only; the API still returns the raw UTC value.
+     * 18:18" or "el 20 de octubre de 2026". A review at the start of a day (one an interview moved into its final
+     * week) is due that day, not at midnight, so it gets no time. Presentation only; the API still returns the raw
+     * UTC value.
      */
     private static function humanizeDue(Carbon $due, string $displayTimezone): string
     {
         $due = $due->copy()->locale('es')->timezone($displayTimezone);
+        $time = $due->equalTo($due->copy()->startOfDay()) ? '' : ' a las '.$due->format('H:i');
 
         return match (true) {
-            $due->isToday() => 'hoy a las '.$due->format('H:i'),
-            $due->isTomorrow() => 'mañana a las '.$due->format('H:i'),
+            $due->isToday() => 'hoy'.$time,
+            $due->isTomorrow() => 'mañana'.$time,
             default => 'el '.$due->isoFormat('LL'),
         };
     }

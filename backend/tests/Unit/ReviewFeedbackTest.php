@@ -148,6 +148,8 @@ it('phrases the next review by calendar day in the display timezone', function (
     'the next day in UTC, still today locally' => ['2026-10-13T20:00:00-06:00', '2026-10-14T03:00:00Z', 'hoy a las 21:00'],
     'tomorrow locally, already the day after in UTC' => ['2026-10-13T12:00:00-06:00', '2026-10-15T01:00:00Z', 'mañana a las 19:00'],
     'two days away' => ['2026-10-13T18:18:00-06:00', '2026-10-15T18:18:00-06:00', 'el 15 de octubre de 2026'],
+    'an interview slot at the start of tomorrow' => ['2026-10-13T19:00:00-06:00', '2026-10-14T00:00:00-06:00', 'mañana'],
+    'an interview slot further into its final week' => ['2026-10-13T19:00:00-06:00', '2026-10-16T00:00:00-06:00', 'el 16 de octubre de 2026'],
 ]);
 
 it('tells a failed pattern it comes back later today', function (): void {
@@ -163,6 +165,20 @@ it('tells a failed pattern it comes back later today', function (): void {
     expect($feedback->scheduleAdvanced)->toBeFalse()
         ->and($feedback->strength)->toBe('building')
         ->and($feedback->message)->toBe('Se te complicó este patrón; es normal. Lo repasarás pronto, hoy a las 22:18, para reforzarlo.');
+});
+
+it('tells a review moved before the interview which day it falls, without a midnight time', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-10-13T19:00:00-06:00'));
+
+    $feedback = ReviewFeedback::for(
+        10.0,
+        'solved',
+        fsrsResult(['stability' => 20.0, 'nextReviewDue' => Carbon::parse('2026-10-14T00:00:00-06:00')]),
+        'America/Mexico_City',
+        deadlineApplied: true,
+    );
+
+    expect($feedback->message)->toBe('¡Bien! Vas afianzando este patrón. Tu próximo repaso es mañana. Lo adelantamos para que llegues fresco a tu entrevista.');
 });
 
 it('phrases a review days away as an absolute date', function (): void {
