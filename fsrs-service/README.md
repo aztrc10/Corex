@@ -81,6 +81,26 @@ before `reviewed_at` is ignored. Stability and difficulty never change because o
 `result` maps to an FSRS rating **inside this service**:
 `failed→Again(1)`, `hinted→Hard(2)`, `solved→Good(3)`, `easy_solved→Easy(4)`.
 
+## Scheduling policy
+
+Corex is meant to be used often, not necessarily every day, and one attempt is a whole problem rather
+than a flashcard. So the scheduler (constants in `app/engine.py`) runs **without learning or relearning
+steps**: no review is ever due minutes later, and FSRS sets every interval from stability, one day at
+least. The one exception is `failed`: the pattern comes back the same day, **4 hours** later
+(`FAILED_RETRY`), whether it was new or already mastered; only the date moves, never the stability.
+Intervals are capped at **60 days** (`MAXIMUM_INTERVAL_DAYS`), so a mastered pattern stays in rotation;
+stability keeps growing past it. With fuzzing off, reviewing on each due date gives:
+
+| Every review | Days until the next one |
+|---|---|
+| `solved` | 2 → 11 → 46 → 60 → 60 |
+| `easy_solved` | 8 → 60 → 60 |
+| `hinted` | 1 → 3 → 7 → 12 → 18 |
+| `failed` | always 4 hours |
+
+A state saved in `learning` or `relearning` by an older version graduates to `review` on its next
+review.
+
 ## Integration (Phase 5, not here)
 
 Laravel maps a `Report` → this contract, calls `/review`, and upserts the result into

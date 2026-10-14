@@ -9,7 +9,7 @@ The flow is always the same:
     4. hand back a plain dict Laravel can store.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fsrs import Card, Rating, Scheduler, State
 
@@ -20,6 +20,17 @@ RESULT_TO_RATING: dict[str, Rating] = {
     "solved": Rating.Good,  # 3 - solved it
     "easy_solved": Rating.Easy,  # 4 - solved it easily
 }
+
+# An attempt is a whole problem, not a flashcard: no minute-long steps, so FSRS sets every interval
+# from stability, one day at least.
+LEARNING_STEPS: tuple = ()
+RELEARNING_STEPS: tuple = ()
+
+# Keeps a mastered pattern in rotation: it comes back within two months, however stable it grows.
+MAXIMUM_INTERVAL_DAYS = 60
+
+# A failed pattern comes back the same day, once the solution has had time to settle.
+FAILED_RETRY = timedelta(hours=4)
 
 # Our string state names <-> FSRS State enum.
 _STATE_BY_NAME: dict[str, State] = {
@@ -90,7 +101,13 @@ def review(
     date moves: stability and difficulty stay as FSRS computed them, since the next review is
     measured from `last_review`, so reviewing earlier than planned is still a valid review.
     """
-    scheduler = Scheduler(desired_retention=desired_retention, enable_fuzzing=enable_fuzzing)
+    scheduler = Scheduler(
+        desired_retention=desired_retention,
+        learning_steps=LEARNING_STEPS,
+        relearning_steps=RELEARNING_STEPS,
+        maximum_interval=MAXIMUM_INTERVAL_DAYS,
+        enable_fuzzing=enable_fuzzing,
+    )
 
     card = _build_card(state)
     reviewed_at = _as_utc(reviewed_at)
@@ -110,6 +127,11 @@ def review(
     )
 
     retrievability = scheduler.get_card_retrievability(card, reviewed_at)
+
+    # FSRS never schedules under a day, so this only brings the retry forward; stability stays as
+    # computed, since the next review is measured from `last_review`.
+    if result == "failed":
+        card.due = reviewed_at + FAILED_RETRY
 
     # A cap already behind the review cannot hold it: the review keeps the date FSRS gave.
     natural_due = None

@@ -82,7 +82,7 @@ final readonly class ReviewFeedback
         }
 
         if (! $scheduleAdvanced) {
-            return "Practicar más problemas te ayuda a entenderlo, pero tu próximo repaso es el {$when}.";
+            return "Practicar más problemas te ayuda a entenderlo, pero tu próximo repaso es {$when}.";
         }
 
         return match ($strength) {
@@ -93,15 +93,17 @@ final readonly class ReviewFeedback
     }
 
     /**
-     * Phrase for the next review: relative ("en 10 minutos") when it's sub-day (a learning step),
-     * otherwise an absolute date. Presentation only; the API still returns the raw UTC value.
+     * Phrase for the next review, by calendar day in the display timezone: "hoy a las 22:18", "mañana a las
+     * 18:18" or "el 20 de octubre de 2026". Presentation only; the API still returns the raw UTC value.
      */
     private static function humanizeDue(Carbon $due, string $displayTimezone): string
     {
         $due = $due->copy()->locale('es')->timezone($displayTimezone);
 
-        return $due->lt(now()->addDay())
-            ? $due->diffForHumans()
-            : 'el '.$due->isoFormat('LL');
+        return match (true) {
+            $due->isToday() => 'hoy a las '.$due->format('H:i'),
+            $due->isTomorrow() => 'mañana a las '.$due->format('H:i'),
+            default => 'el '.$due->isoFormat('LL'),
+        };
     }
 }

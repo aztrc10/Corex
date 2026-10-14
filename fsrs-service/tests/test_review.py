@@ -52,6 +52,27 @@ def test_review_accepts_every_result(client, result):
     assert 0.0 <= response.json()["retrievability"] <= 1.0
 
 
+@pytest.mark.parametrize(
+    ("result", "next_review_due"),
+    [
+        ("failed", "2026-09-06T14:00:00Z"),
+        ("hinted", "2026-09-07T10:00:00Z"),
+        ("solved", "2026-09-08T10:00:00Z"),
+        ("easy_solved", "2026-09-14T10:00:00Z"),
+    ],
+)
+def test_review_schedules_a_first_attempt_by_its_result(client, result, next_review_due):
+    response = client.post("/review", json=_payload(result, with_state=False), headers=AUTH_HEADER)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["state"] == "review"
+    assert body["step"] is None
+    assert datetime.fromisoformat(body["next_review_due"]) == datetime.fromisoformat(
+        next_review_due
+    )
+
+
 def test_review_rejects_an_invalid_result(client):
     response = client.post("/review", json=_payload("cheated"), headers=AUTH_HEADER)
 

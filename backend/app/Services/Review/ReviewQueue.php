@@ -3,6 +3,7 @@
 namespace App\Services\Review;
 
 use App\Models\PatternState;
+use App\Services\Fsrs\Retrievability;
 use App\Services\Fsrs\ReviewCooldown;
 use App\Services\Practice\PracticeProfile;
 use App\Services\Practice\ProblemFit;
@@ -44,8 +45,9 @@ final class ReviewQueue
     }
 
     /**
-     * Soonest review first, with a unique tie-breaker so two reviews due at the same instant
-     * keep a stable order between requests.
+     * Least remembered first: after a few days away, a pattern close to being forgotten comes before a
+     * stable one that merely fell due earlier. The id breaks ties so the order stays stable between
+     * requests.
      *
      * @return Collection<int, PatternState>
      */
@@ -56,10 +58,12 @@ final class ReviewQueue
             ->whereNotNull('next_review_due')
             ->where('next_review_due', '<', $now->copy()->addHours(ReviewCooldown::HOURS))
             ->with('pattern')
-            ->orderBy('next_review_due')
-            ->orderBy('id')
             ->get()
             ->filter(fn (PatternState $state): bool => $state->pattern !== null)
+            ->sortBy(fn (PatternState $state): array => [
+                Retrievability::at($state->stability, $state->last_review, $now) ?? 0.0,
+                $state->id,
+            ])
             ->values();
     }
 

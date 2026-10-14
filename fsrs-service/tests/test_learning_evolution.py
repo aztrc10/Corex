@@ -2,13 +2,13 @@
 
 Each test drives the real FSRS engine (fuzzing off = deterministic) through a sequence of reviews,
 feeding every result back as the next input, and asserts the qualitative laws of spaced repetition:
-stability grows, intervals lengthen, a lapse hurts, and spacing beats cramming. Run with
-`pytest -s tests/test_learning_evolution.py` to print the evolution tables.
+stability grows, intervals lengthen up to the cap, a lapse hurts, and spacing beats cramming. Run
+with `pytest -s tests/test_learning_evolution.py` to print the evolution tables.
 """
 
 from datetime import datetime, timedelta, timezone
 
-from app.engine import review
+from app.engine import FAILED_RETRY, MAXIMUM_INTERVAL_DAYS, review
 
 START = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 RETENTION = 0.9
@@ -53,6 +53,10 @@ def on_time(out: dict) -> datetime:
 
 def cram_daily(out: dict) -> datetime:
     return out["last_review"] + timedelta(days=1)
+
+
+def two_days_late(out: dict) -> datetime:
+    return out["next_review_due"] + timedelta(days=2)
 
 
 class Trajectory:
@@ -107,21 +111,19 @@ def test_on_time_reviews_grow_stability_and_intervals():
     _print("Scenario 1 - diligent, always on time (all 'solved')", t.steps)
 
     stability = [s["stability"] for s in t.steps]
-    intervals = [s["interval"].total_seconds() for s in t.steps]
-    spaced_stability = [s["stability"] for s in t.steps if s["gap"] >= timedelta(days=1)]
+    intervals = [s["interval"] for s in t.steps]
+    cap = timedelta(days=MAXIMUM_INTERVAL_DAYS)
 
-    # A success never weakens the memory, and the next review always moves further out.
-    assert stability == sorted(stability)
-    assert intervals == sorted(intervals) and len(set(intervals)) == len(intervals)
-    assert t.steps[-1]["state"] == "review"
-    # Reviewing minutes later (a learning step) adds no lasting stability; spaced reviews do.
-    assert spaced_stability == sorted(spaced_stability)
-    assert len(set(spaced_stability)) == len(spaced_stability)
+    # A success always strengthens the memory, and the next review moves further out until the cap.
+    assert stability == sorted(stability) and len(set(stability)) == len(stability)
+    assert intervals == sorted(intervals) and max(intervals) == cap
+    assert all(s["state"] == "review" for s in t.steps)
 
-    # Once in review phase (day-scale intervals), landing on the due date hits the ~90% target.
-    for s in t.steps:
-        if s["gap"] >= timedelta(days=1):
-            assert 0.88 <= s["r_before"] <= 0.93
+    # Landing on the date FSRS gave hits the ~90% target; a capped one arrives earlier, above it.
+    for s in t.steps[1:]:
+        assert s["r_before"] >= 0.88
+        if s["gap"] < cap:
+            assert s["r_before"] <= 0.93
 
 
 def test_easy_outpaces_good():
@@ -133,9 +135,10 @@ def test_easy_outpaces_good():
     _print("Scenario 2a - 'solved' every time", good.steps)
     _print("Scenario 2b - 'easy_solved' every time", easy.steps)
 
-    # Rating a pattern "easy" builds stronger memory (and longer intervals) than plain "solved".
+    # Rating a pattern "easy" builds stronger memory (and longer intervals, until both reach the
+    # cap) than plain "solved".
     assert easy.steps[-1]["stability"] > good.steps[-1]["stability"]
-    assert easy.steps[-1]["interval"] > good.steps[-1]["interval"]
+    assert easy.steps[0]["interval"] > good.steps[0]["interval"]
 
 
 def test_a_lapse_drops_stability_and_collapses_the_interval():
@@ -144,14 +147,16 @@ def test_a_lapse_drops_stability_and_collapses_the_interval():
         t.do(result)
     _print("Scenario 3 - a lapse in the middle ('failed' at #4)", t.steps)
 
-    before, lapse, after = t.steps[2], t.steps[3], t.steps[4]
+    before, lapse, retry, spaced = t.steps[2], t.steps[3], t.steps[4], t.steps[5]
 
-    # Forgetting weakens the memory, drops it into relearning, and collapses the next interval...
+    # Forgetting weakens the memory and brings the pattern back the same day...
     assert lapse["stability"] < before["stability"]
-    assert lapse["state"] == "relearning"
-    assert lapse["interval"] < before["interval"]
-    # ...but a successful review afterwards starts rebuilding it.
-    assert after["stability"] > lapse["stability"]
+    assert lapse["state"] == "review"
+    assert lapse["interval"] == FAILED_RETRY
+    # ...a same-day retry keeps what is left, and the next spaced review starts rebuilding it.
+    assert retry["stability"] >= lapse["stability"]
+    assert spaced["gap"] >= timedelta(days=1)
+    assert spaced["stability"] > lapse["stability"]
 
 
 def test_spacing_beats_cramming():
@@ -167,3 +172,42 @@ def test_spacing_beats_cramming():
     # This is the evidence behind the report cooldown (freeze patterns scheduled far out).
     assert spaced.steps[-1]["stability"] > crammer.steps[-1]["stability"]
     assert spaced.steps[-1]["interval"] > crammer.steps[-1]["interval"]
+
+
+def test_reviewing_a_couple_of_days_late_still_builds_memory():
+    late = Trajectory(two_days_late)
+    on_schedule = Trajectory(on_time)
+    for _ in range(8):
+        late.do("solved")
+        on_schedule.do("solved")
+    _print("Scenario 5 - often, not daily (every review two days late)", late.steps)
+
+    stability = [s["stability"] for s in late.steps]
+    cap = timedelta(days=MAXIMUM_INTERVAL_DAYS)
+
+    # Coming back late on a pattern still remembered costs nothing: the memory grows at least as
+    # much as on schedule, the cap still holds, and recall on arrival never falls far.
+    assert stability == sorted(stability) and len(set(stability)) == len(stability)
+    assert all(s["interval"] <= cap for s in late.steps)
+    assert all(s["r_before"] >= 0.8 for s in late.steps[1:])
+    assert late.steps[-1]["stability"] >= on_schedule.steps[-1]["stability"]
+
+
+def test_a_failed_first_attempt_recovers_more_slowly():
+    failed_first = Trajectory(on_time)
+    solved_first = Trajectory(on_time)
+    for result in ["failed", "solved", "solved", "solved", "solved", "solved"]:
+        failed_first.do(result)
+        solved_first.do("solved")
+    _print("Scenario 6 - failed first, retried the same day, then on time", failed_first.steps)
+
+    first, retry, rest = failed_first.steps[0], failed_first.steps[1], failed_first.steps[1:]
+    intervals = [s["interval"] for s in rest]
+
+    # The failure comes back the same day, the retry waits a day, then the schedule spreads out...
+    assert first["interval"] == FAILED_RETRY
+    assert retry["interval"] == timedelta(days=1)
+    assert intervals == sorted(intervals) and len(set(intervals)) == len(intervals)
+    # ...but the pattern stays marked as harder, so it grows more slowly than one solved at once.
+    assert failed_first.steps[-1]["difficulty"] > solved_first.steps[-1]["difficulty"]
+    assert failed_first.steps[-1]["interval"] < solved_first.steps[-1]["interval"]

@@ -139,15 +139,15 @@ it('reports that the schedule did not advance on a same-day repeat', function ()
 });
 
 it('warns that a fragile pattern still needs prompt review even when it advanced', function (): void {
-    // Stability grew (0.5 -> 0.66) but is still well below the "fragile" threshold.
-    Http::fake(['*/review' => Http::response(fsrsResponse(['stability' => 0.66]))]);
+    // Stability grew (4.0 -> 4.4) but is still below the "growing" threshold.
+    Http::fake(['*/review' => Http::response(fsrsResponse(['stability' => 4.4]))]);
     [$user, $pattern, $problem] = reportFixtures();
 
     PatternState::factory()->create([
         'user_id' => $user->id,
         'pattern_id' => $pattern->id,
         'state' => 'review',
-        'stability' => 0.5,
+        'stability' => 4.0,
     ]);
 
     $response = $this->actingAs($user)->postJson('/api/user/reports', [
@@ -795,6 +795,65 @@ it('applies the twelve-hour cooldown boundary when recording a report', function
     'one second before the boundary' => [43199, false, 30.0, 1],
     'exactly at the boundary' => [43200, true, 4.9, 0],
 ]);
+
+it('lets a failed pattern be retried at once, then freezes the day the retry schedules', function (): void {
+    $this->travelTo(Carbon::parse('2026-10-13T18:18:00Z'));
+    Http::preventStrayRequests();
+    Http::fake(['http://127.0.0.1:8001/review' => Http::sequence()
+        ->push(fsrsResponse(['stability' => 0.21, 'last_review' => '2026-10-13T18:18:00Z', 'next_review_due' => '2026-10-13T22:18:00Z']))
+        ->push(fsrsResponse(['stability' => 0.25, 'last_review' => '2026-10-13T18:18:00Z', 'next_review_due' => '2026-10-14T18:18:00Z'])),
+    ]);
+    [$user, $pattern, $problem] = reportFixtures();
+    $report = fn (string $result) => $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => $result,
+    ])->assertCreated();
+
+    // Back four hours later, shown in the display timezone (12:18 -> 16:18 in Mexico City).
+    $failed = $report('failed')->assertJsonPath('meta.cooldown_active', false);
+    expect($failed->json('message'))->toContain('hoy a las 16:18');
+
+    $report('solved')->assertJsonPath('meta.cooldown_active', false);
+
+    $report('solved')
+        ->assertJsonPath('meta.cooldown_active', true)
+        ->assertJsonPath('meta.cooldown_remaining_hours', 12);
+
+    expect($user->reports()->count())->toBe(3)
+        ->and($user->patternStates()->sole()->stability)->toBe(0.25);
+    Http::assertSentCount(2);
+});
+
+it('freezes a pattern just hinted until twelve hours before its review', function (): void {
+    $this->travelTo(Carbon::parse('2026-10-13T18:18:00Z'));
+    Http::preventStrayRequests();
+    Http::fake(['http://127.0.0.1:8001/review' => Http::sequence()
+        ->push(fsrsResponse(['stability' => 1.29, 'last_review' => '2026-10-13T18:18:00Z', 'next_review_due' => '2026-10-14T18:18:00Z']))
+        ->push(fsrsResponse(['stability' => 4.1, 'last_review' => '2026-10-14T06:18:01Z', 'next_review_due' => '2026-10-18T06:18:01Z'])),
+    ]);
+    [$user, $pattern, $problem] = reportFixtures();
+    $report = fn (string $result) => $this->actingAs($user)->postJson('/api/user/reports', [
+        'problem_id' => $problem->id,
+        'pattern_id' => $pattern->id,
+        'result' => $result,
+    ])->assertCreated();
+
+    $hinted = $report('hinted')->assertJsonPath('meta.cooldown_active', false);
+    expect($hinted->json('message'))->toContain('mañana a las 12:18');
+
+    $this->travelTo(Carbon::parse('2026-10-14T06:00:00Z'));
+    $frozen = $report('solved')
+        ->assertJsonPath('meta.cooldown_active', true)
+        ->assertJsonPath('meta.cooldown_remaining_hours', 1);
+    expect($frozen->json('message'))->toContain('tu próximo repaso es el 14 de octubre de 2026');
+
+    $this->travelTo(Carbon::parse('2026-10-14T06:18:01Z'));
+    $report('solved')->assertJsonPath('meta.cooldown_active', false);
+
+    expect($user->patternStates()->sole()->stability)->toBe(4.1);
+    Http::assertSentCount(2);
+});
 
 it('preserves existing memory and history with 503 when FSRS is unavailable', function (): void {
     $this->travelTo(Carbon::parse('2026-09-06T10:00:00Z'));
