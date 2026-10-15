@@ -106,7 +106,8 @@ describe('public landing', () => {
       expect(wrapper.get('.landing-hero-actions .landing-action').text()).toContain(label);
       expect(wrapper.findAll('[data-chapter]')).toHaveLength(3);
       expect(wrapper.findAll('[data-step]')).toHaveLength(3);
-      expect(wrapper.findAll('details')).toHaveLength(7);
+      expect(wrapper.findAll('details')).toHaveLength(6);
+      expect(wrapper.findAll('.landing-access-note')).toHaveLength(role === 'guest' ? 2 : 0);
       expect(wrapper.findAll('[inert], .pin-spacer')).toHaveLength(0);
       expect(apiClient.get).not.toHaveBeenCalled();
       expect(apiClient.post).not.toHaveBeenCalled();
@@ -151,18 +152,23 @@ describe('public landing', () => {
     expect(document.activeElement?.id).toBe('fsrs');
   });
 
-  it('explains the workflow before the method and prioritizes the next review', async () => {
+  it('says who it is for, then the workflow before the method, and prioritizes the next review', async () => {
     const { wrapper } = await render();
     const sections = wrapper.findAll('main > section').map((section) => section.attributes('id'));
-    expect(sections).toEqual(['inicio', 'como-funciona', 'el-metodo', 'preguntas', 'empezar']);
+    expect(sections).toEqual([
+      'inicio',
+      'para-quien',
+      'como-funciona',
+      'el-metodo',
+      'preguntas',
+      'empezar',
+    ]);
     expect(wrapper.get('.landing-panel').element.firstElementChild?.textContent).toContain(
       'Mañana',
     );
     expect(wrapper.get('#como-funciona').text()).toContain('Un patrón es una estrategia');
     expect(wrapper.get('#preguntas').text()).toContain('¿Me sirve si estoy empezando?');
-    expect(wrapper.get('#preguntas').text()).toContain(
-      '¿Qué aporta si ya resuelvo problemas avanzados?',
-    );
+    expect(wrapper.get('#preguntas').text()).toContain('¿Dónde resuelvo los problemas?');
   });
 
   it('opens and focuses a deep link', async () => {

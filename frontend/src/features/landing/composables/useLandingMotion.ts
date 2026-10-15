@@ -376,8 +376,37 @@ export function useLandingMotion(root: Ref<HTMLElement | null>) {
         scrollTrigger: { trigger: heading, start: 'top 85%', once: true },
       });
     });
-    if (desktop) return;
-    qa('[data-fade-up], [data-chapter-fade]').forEach((target) => {
+    // A listed row draws its hairline from the left while its content rises into place.
+    qa('[data-row]').forEach((row) => {
+      if (passed(row)) return;
+      gsap
+        .timeline({
+          onStart: () => {
+            revealed.add(row);
+          },
+          scrollTrigger: { trigger: row, start: 'top 88%', once: true },
+        })
+        .fromTo(
+          row,
+          { '--row-line': 0 },
+          { '--row-line': 1, duration: 1.1, ease: landingEase, clearProps: '--row-line' },
+          0,
+        )
+        .from(
+          row.querySelectorAll('[data-row-item]'),
+          {
+            y: 16,
+            opacity: 0,
+            duration: 0.8,
+            ease: landingEase,
+            stagger: 0.06,
+            clearProps: 'transform,opacity',
+          },
+          0.1,
+        );
+    });
+    // Pinned chapters fade their own text on desktop.
+    qa(desktop ? '[data-fade-up]' : '[data-fade-up], [data-chapter-fade]').forEach((target) => {
       if (passed(target)) return;
       gsap.from(target, {
         y: 16,

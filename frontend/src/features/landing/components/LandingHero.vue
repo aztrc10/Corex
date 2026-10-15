@@ -3,7 +3,9 @@ import LandingAction from '@/features/landing/components/LandingAction.vue';
 import LandingHeadingLines from '@/features/landing/components/LandingHeadingLines.vue';
 import InteractivePatternField from '@/features/landing/components/InteractivePatternField.vue';
 import ProductPreview from '@/features/landing/components/ProductPreview.vue';
-import { heroTitle } from '@/features/landing/data/content';
+import { useLandingAccess } from '@/features/landing/composables/useLandingAccess';
+import { accessNote, heroTitle } from '@/features/landing/data/content';
+const { isAuthenticated } = useLandingAccess();
 </script>
 
 <template>
@@ -11,12 +13,13 @@ import { heroTitle } from '@/features/landing/data/content';
     <InteractivePatternField />
     <div class="landing-hero-glow" aria-hidden="true" data-hero-glow />
     <div class="landing-hero-content" data-hero-content>
-      <p class="landing-eyebrow" data-hero-fade>
-        <span class="landing-dot landing-dot--pulse" />REPASO ESPACIADO PARA ALGORITMOS
+      <p class="landing-eyebrow landing-hero-label" data-hero-fade>
+        <span class="landing-dot landing-dot--pulse" />Tu compañero de práctica en algoritmos
       </p>
       <h1 id="landing-title"><LandingHeadingLines :text="heroTitle" :accent-from="2" /></h1>
       <p class="landing-hero-description" data-hero-fade>
-        Resuelve problemas, registra cómo te fue y Corex te dice qué patrón repasar y cuándo.
+        Para entrevistas técnicas, programación competitiva o para mejorar tu lógica. Tú resuelves
+        donde siempre; Corex te dice qué patrón repasar y cuándo, antes de que se te olvide.
       </p>
       <div class="landing-hero-actions" data-hero-fade>
         <LandingAction data-magnetic />
@@ -24,6 +27,7 @@ import { heroTitle } from '@/features/landing/data/content';
           >Ver cómo funciona <i class="bi bi-arrow-down" aria-hidden="true"
         /></a>
       </div>
+      <p v-if="!isAuthenticated" class="landing-access-note" data-hero-fade>{{ accessNote }}</p>
     </div>
     <div class="landing-hero-stage" data-hero-stage>
       <div class="landing-hero-card" data-hero-card>

@@ -18,9 +18,9 @@ const benefits = [
     text: 'Ve cuánto recuerdas de cada patrón, día a día.',
   },
   {
-    icon: 'bi-diagram-3',
-    title: 'Progreso por patrón',
-    text: 'Sabes cuáles dominas y cuáles se debilitan.',
+    icon: 'bi-bullseye',
+    title: 'Para tu objetivo',
+    text: 'Entrevistas, competitiva o mejorar tu lógica: lo eliges al empezar.',
   },
 ]
 

@@ -12,6 +12,7 @@ const { isAuthenticated } = useLandingAccess();
       <span class="landing-wordmark">corex<span class="landing-brand-dot">.</span></span>
     </a>
     <nav class="landing-nav-links" aria-label="Secciones de la landing">
+      <a href="#para-quien">Para quién</a>
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#el-metodo">El método</a>
       <a href="#preguntas">Preguntas</a>

@@ -15,9 +15,9 @@ export interface PublicPage {
 export const publicPages: readonly PublicPage[] = [
   {
     path: '/',
-    title: 'Corex — Repaso espaciado para LeetCode y algoritmos',
+    title: 'Corex — Repaso espaciado para LeetCode y Codeforces',
     description:
-      'Corex usa repaso espaciado para que no olvides los patrones de LeetCode: resuelve un problema, registra cómo te fue y repasa justo antes de olvidarlo.',
+      'Prepara entrevistas, programación competitiva o mejora tu lógica sin olvidar lo que resolviste. Corex te dice qué patrón repasar y cuándo.',
   },
   {
     path: '/privacidad',

@@ -16,7 +16,7 @@ onBeforeUnmount(() => clearTimeout(refresh));
 <template>
   <section id="preguntas" class="landing-questions" aria-labelledby="questions-title">
     <div class="landing-questions-heading">
-      <p class="landing-eyebrow">03 / PREGUNTAS</p>
+      <p class="landing-eyebrow">04 / PREGUNTAS</p>
       <h2 id="questions-title" data-reveal><LandingHeadingLines :text="questionsTitle" /></h2>
     </div>
     <div class="landing-question-list">
@@ -26,10 +26,13 @@ onBeforeUnmount(() => clearTimeout(refresh));
         :id="item.id"
         name="landing-questions"
         :open="index === 0"
+        data-row
         @toggle="remeasure"
       >
-        <summary>{{ item.question }}<i class="bi bi-plus-lg" aria-hidden="true" /></summary>
-        <p>{{ item.answer }}</p>
+        <summary data-row-item>
+          {{ item.question }}<i class="bi bi-plus-lg" aria-hidden="true" />
+        </summary>
+        <p data-row-item>{{ item.answer }}</p>
       </details>
     </div>
   </section>

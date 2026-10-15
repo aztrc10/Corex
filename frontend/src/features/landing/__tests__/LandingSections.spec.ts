@@ -3,6 +3,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import ProductPreview from '@/features/landing/components/ProductPreview.vue';
 import ProductStory from '@/features/landing/components/ProductStory.vue';
 import LandingQuestions from '@/features/landing/components/LandingQuestions.vue';
+import LandingAudiences from '@/features/landing/components/LandingAudiences.vue';
 import { landingStepsKey } from '@/features/landing/composables/useLandingMotion';
 import { ref } from 'vue';
 
@@ -112,22 +113,35 @@ describe('workflow steps', () => {
   });
 });
 
+describe('audiences', () => {
+  it('names each goal the way the practice setup does', () => {
+    const wrapper = mount(LandingAudiences);
+    const rows = wrapper.findAll('.landing-audience');
+    expect(rows.map((row) => row.get('h3').text())).toEqual([
+      'Entrevistas',
+      'Programación competitiva',
+      'Mejorar mi lógica',
+    ]);
+    expect(rows.map((row) => row.get('.landing-audience-index i').classes())).toEqual([
+      ['bi', 'bi-briefcase'],
+      ['bi', 'bi-trophy'],
+      ['bi', 'bi-lightbulb'],
+    ]);
+    expect(wrapper.text()).toContain('Corex no te enseña los temas: te acompaña mientras practicas.');
+  });
+});
+
 describe('questions', () => {
   it('opens the first answer and keeps the accordion exclusive', () => {
     const wrapper = mount(LandingQuestions);
     const details = wrapper.findAll('details');
-    expect(details).toHaveLength(7);
+    expect(details).toHaveLength(6);
     expect(details.map((item) => item.attributes('name'))).toEqual(
-      Array(7).fill('landing-questions'),
+      Array(6).fill('landing-questions'),
     );
     expect(details.map((item) => item.attributes('open') !== undefined)).toEqual([
       true,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
+      ...Array(5).fill(false),
     ]);
     expect(wrapper.get('h2').text()).toBe('Antes de empezar.');
   });

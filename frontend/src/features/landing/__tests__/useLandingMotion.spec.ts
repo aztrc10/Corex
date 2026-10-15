@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import LandingNavigation from '@/features/landing/components/LandingNavigation.vue';
 import LandingHero from '@/features/landing/components/LandingHero.vue';
+import LandingAudiences from '@/features/landing/components/LandingAudiences.vue';
 import MemoryStory from '@/features/landing/components/MemoryStory.vue';
 import ProductStory from '@/features/landing/components/ProductStory.vue';
 import LandingClosing from '@/features/landing/components/LandingClosing.vue';
@@ -106,7 +107,14 @@ afterEach(() => {
 
 let steps: LandingSteps;
 const Host = defineComponent({
-  components: { LandingNavigation, LandingHero, MemoryStory, ProductStory, LandingClosing },
+  components: {
+    LandingNavigation,
+    LandingHero,
+    LandingAudiences,
+    MemoryStory,
+    ProductStory,
+    LandingClosing,
+  },
   setup() {
     const root = ref<HTMLElement | null>(null);
     const motion = useLandingMotion(root);
@@ -116,7 +124,7 @@ const Host = defineComponent({
     return { root };
   },
   template: `<div ref="root" class="landing"><LandingNavigation /><main>
-    <LandingHero /><MemoryStory /><ProductStory /><LandingClosing /></main></div>`,
+    <LandingHero /><LandingAudiences /><MemoryStory /><ProductStory /><LandingClosing /></main></div>`,
 });
 
 function render(attachTo: Element = document.body) {
@@ -218,6 +226,28 @@ describe('landing motion lifecycle', () => {
       expect(pins()).toHaveLength(3);
     },
   );
+
+  it('draws the audience rows in on desktop and phones, and leaves them static with reduced motion', async () => {
+    const wrapper = render();
+    await flushPromises();
+    const row = wrapper.get<HTMLElement>('[data-row]').element;
+    const item = wrapper.get<HTMLElement>('[data-row-item]').element;
+    const intro = wrapper.get<HTMLElement>('#para-quien [data-fade-up]').element;
+    expect(row.style.getPropertyValue('--row-line')).toBe('0');
+    expect(item.style.opacity).toBe('0');
+    expect(intro.style.opacity).toBe('0');
+
+    desktop = false;
+    await changeMedia();
+    expect(row.style.getPropertyValue('--row-line')).toBe('0');
+    expect(item.style.opacity).toBe('0');
+
+    reduced = true;
+    await changeMedia();
+    expect(row.style.getPropertyValue('--row-line')).toBe('');
+    expect(item.style.opacity).toBe('');
+    expect(intro.style.opacity).toBe('');
+  });
 
   it('keeps all content static when reduced motion is enabled before mounting', async () => {
     reduced = true;
