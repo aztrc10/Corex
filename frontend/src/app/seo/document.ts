@@ -6,7 +6,7 @@ const OG_IMAGE = {
   path: '/media/og-image.png',
   width: 1200,
   height: 630,
-  alt: 'Corex: repaso espaciado por patrón para LeetCode',
+  alt: 'Corex: repaso espaciado por patrón para LeetCode y Codeforces',
 };
 
 function escapeHtml(value: string): string {

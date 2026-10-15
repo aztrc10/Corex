@@ -13,7 +13,7 @@ function titleAt(path: string) {
 
 describe('syncDocumentTitle', () => {
   it('names each public page as it was prerendered', () => {
-    expect(titleAt('/')).toBe('Corex — Repaso espaciado para LeetCode y algoritmos')
+    expect(titleAt('/')).toBe('Corex — Repaso espaciado para LeetCode y Codeforces')
     expect(titleAt('/privacidad')).toBe('Aviso de privacidad — Corex')
     expect(titleAt('/terminos/')).toBe('Términos de uso — Corex')
   })

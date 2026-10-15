@@ -2,6 +2,7 @@
 import { provide, ref } from 'vue';
 import LandingNavigation from '@/features/landing/components/LandingNavigation.vue';
 import LandingHero from '@/features/landing/components/LandingHero.vue';
+import LandingAudiences from '@/features/landing/components/LandingAudiences.vue';
 import MemoryStory from '@/features/landing/components/MemoryStory.vue';
 import ProductStory from '@/features/landing/components/ProductStory.vue';
 import LandingQuestions from '@/features/landing/components/LandingQuestions.vue';
@@ -22,7 +23,7 @@ useLandingPointer(root);
     <a href="#empezar" class="landing-skip">Saltar la experiencia</a>
     <LandingNavigation />
     <main id="main-content">
-      <LandingHero /><ProductStory /><MemoryStory /><LandingQuestions /><LandingClosing />
+      <LandingHero /><LandingAudiences /><ProductStory /><MemoryStory /><LandingQuestions /><LandingClosing />
     </main>
   </div>
 </template>

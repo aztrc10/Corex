@@ -18,7 +18,7 @@ const first = memoryChapters[0]!;
     data-memory
   >
     <div class="landing-section-heading">
-      <span class="landing-eyebrow">02 / EL MÉTODO</span
+      <span class="landing-eyebrow">03 / EL MÉTODO</span
       ><span class="landing-mono">LA MEMORIA NO ES ESTÁTICA</span>
     </div>
     <div class="landing-memory-layout">

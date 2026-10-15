@@ -31,7 +31,7 @@ function seek(index: number) {
   <section id="como-funciona" class="landing-workflow" aria-labelledby="workflow-title">
     <div class="landing-workflow-intro">
       <div class="landing-section-heading">
-        <span class="landing-eyebrow">01 / CÓMO FUNCIONA</span
+        <span class="landing-eyebrow">02 / CÓMO FUNCIONA</span
         ><span class="landing-mono">DE UN INTENTO AL SIGUIENTE</span>
       </div>
       <div class="landing-workflow-heading">

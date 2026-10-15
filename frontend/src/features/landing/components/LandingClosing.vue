@@ -2,7 +2,7 @@
 import LandingAction from '@/features/landing/components/LandingAction.vue';
 import OrbitalScene from '@/features/landing/components/OrbitalScene.vue';
 import { useLandingAccess } from '@/features/landing/composables/useLandingAccess';
-import { closingWords } from '@/features/landing/data/content';
+import { accessNote, closingWords } from '@/features/landing/data/content';
 const { isAuthenticated } = useLandingAccess();
 </script>
 
@@ -30,6 +30,7 @@ const { isAuthenticated } = useLandingAccess();
           >Ya tengo cuenta <i class="bi bi-arrow-right" aria-hidden="true"
         /></RouterLink>
       </div>
+      <p v-if="!isAuthenticated" class="landing-access-note">{{ accessNote }}</p>
     </div>
   </section>
   <footer class="landing-footer">
