@@ -621,6 +621,11 @@ body {
 .landing #inicio {
   scroll-margin-top: 0;
 }
+/* Land on the section's label, as the pinned method does: the bar slides away on the way down, so
+   its height is not kept free above the section's own padding. */
+.landing :is(#para-quien, #como-funciona, #preguntas) {
+  scroll-margin-top: 8px;
+}
 .landing-skip {
   position: fixed;
   z-index: 30;
@@ -1879,6 +1884,11 @@ body {
     line-height: 1.7;
   }
 
+  /* The sections' 160px of padding, less the 96px the label keeps from the top. */
+  .landing :is(#para-quien, #como-funciona, #preguntas) {
+    scroll-margin-top: -64px;
+  }
+
   /* The heading and every row share one grid, so the intro starts where the points do. */
   .landing-audiences {
     --audience-columns: 48px minmax(0, 5fr) minmax(0, 6fr);
@@ -2034,6 +2044,10 @@ body {
     }
     & .landing-hero-content a {
       pointer-events: auto;
+    }
+    /* Also bound by the height, so on short screens the text clears the panel's opening frame. */
+    & .landing-hero h1 {
+      font-size: clamp(48px, min(7.6vw, 32vh - 166px), 120px);
     }
     & .landing-hero-stage {
       position: absolute;
